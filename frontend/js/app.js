@@ -279,8 +279,8 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     amber_hazard: {
       bodyClass: "theme-amber",
-      status: "3D FRAME: AMBER HAZARD WARNING",
-      name: "Amber Hazard"
+      status: "3D FRAME: CYBER ORANGE ONLINE",
+      name: "Cyber Orange"
     },
     quantum_violet: {
       bodyClass: "theme-quantum",
@@ -300,12 +300,12 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const THEME_KEYS = ["cyber_cyan", "amber_hazard", "quantum_violet", "cleanroom_white", "matrix_emerald"];
-  let currentThemeIdx = 0;
+  let currentThemeIdx = 1; // Default: Cyber Orange / Amber Hazard
 
   function applyTheme(themeKey) {
-    const info = THEME_DATA[themeKey] || THEME_DATA["cyber_cyan"];
+    const info = THEME_DATA[themeKey] || THEME_DATA["amber_hazard"];
     currentThemeIdx = THEME_KEYS.indexOf(themeKey);
-    if (currentThemeIdx === -1) currentThemeIdx = 0;
+    if (currentThemeIdx === -1) currentThemeIdx = 1;
 
     // Trigger 3D Frame Theme Switching Glitch Animation
     const hudStage = document.getElementById("robot-hud-stage");
@@ -343,6 +343,9 @@ document.addEventListener("DOMContentLoaded", () => {
       applyTheme(themeKey);
     });
   });
+
+  // Apply default Cyber Orange theme on load
+  applyTheme("amber_hazard");
 
   // Telemetry sensor readout on HUD (Clean, no cursor tracer/reticle)
   const hudStage = document.getElementById("robot-hud-stage");
@@ -386,7 +389,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const camCommandBtn = document.getElementById("cam-command-btn");
   const camLegsBtn = document.getElementById("cam-legs-btn");
-  const camCoreBtn = document.getElementById("cam-core-btn");
   const camOrbitBtn = document.getElementById("cam-orbit-btn");
   const toggleGridBtn = document.getElementById("toggle-grid-btn");
   const frameThemeBtn = document.getElementById("frame-theme-btn");
@@ -410,20 +412,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) {
         if (robot.isOrbiting) robot.toggleOrbit();
         robot.setCameraView("legs");
-      }
-      if (camOrbitBtn) {
-        camOrbitBtn.classList.remove("active");
-        camOrbitBtn.innerHTML = "🔄 ORBIT";
-      }
-      window.AudioEngine.playHydraulicClick();
-    });
-  }
-
-  if (camCoreBtn) {
-    camCoreBtn.addEventListener("click", () => {
-      if (robot) {
-        if (robot.isOrbiting) robot.toggleOrbit();
-        robot.setCameraView("eyes");
       }
       if (camOrbitBtn) {
         camOrbitBtn.classList.remove("active");
@@ -496,61 +484,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Dynamic Muscle Hypertrophy Controls
-  const musclePills = document.querySelectorAll(".muscle-pill");
-  const gainMuscleBtn = document.getElementById("gain-muscle-btn");
-
-  const syncMuscleUI = (levelKey) => {
-    musclePills.forEach((p) => {
-      if (p.dataset.level === levelKey) p.classList.add("active");
-      else p.classList.remove("active");
-    });
-    const status = document.getElementById("frame-system-status");
-    if (status && robot) {
-      const name = robot.getMuscleLevelName ? robot.getMuscleLevelName() : levelKey;
-      status.textContent = `3D FRAME: MUSCLE HYPERTROPHY [${name.toUpperCase()}]`;
-    }
-  };
-
-  musclePills.forEach((pill) => {
-    pill.addEventListener("click", () => {
-      const level = pill.dataset.level;
-      if (robot) {
-        robot.setMuscleLevel(level);
-        syncMuscleUI(level);
-        if (window.AudioEngine) {
-          if (window.AudioEngine.playClick) window.AudioEngine.playClick();
-          if (window.AudioEngine.voiceEnabled) {
-            const name = robot.getMuscleLevelName ? robot.getMuscleLevelName() : level;
-            window.AudioEngine.speak(`Muscle hypertrophy set to ${name} physique.`);
-          }
-        }
-      }
-    });
-  });
-
-  if (gainMuscleBtn) {
-    gainMuscleBtn.addEventListener("click", () => {
-      if (robot) {
-        const nextLevel = robot.gainMuscle();
-        syncMuscleUI(nextLevel);
-        if (window.AudioEngine) {
-          if (window.AudioEngine.playServoHum) window.AudioEngine.playServoHum();
-          if (window.AudioEngine.voiceEnabled) {
-            const name = robot.getMuscleLevelName ? robot.getMuscleLevelName() : nextLevel;
-            window.AudioEngine.speak(`Gaining muscle! Hypertrophy advanced to ${name} build!`);
-          }
-        }
-        if (nextLevel === "muscular" || nextLevel === "bodybuilder") {
-          setTimeout(() => { if (robot) robot.flex(); }, 350);
-        }
-      }
-    });
-  }
-
   // Robot Interactive Actions & Gestures
   const actionConfigs = [
-    { id: "act-flex-btn", action: "flex" },
     { id: "act-hifi-btn", action: "hifi" },
     { id: "act-hello-btn", action: "hello" },
     { id: "act-bye-btn", action: "bye" },
@@ -590,11 +525,15 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (action === "outfit-suit") {
         syncOutfitUI("suit");
         if (robot) robot.setOutfit("suit");
-      } else if (action === "gesture-flex") {
-        if (robot) robot.flex();
-      } else if (action === "camera-eyes") {
-        if (camCoreBtn) camCoreBtn.click();
-        else if (robot) robot.setCameraView("eyes");
+      } else if (action === "outfit-physique") {
+        syncOutfitUI("physique");
+        if (robot) robot.setOutfit("physique");
+      } else if (action === "muscle-slim") {
+        if (robot) robot.setMuscleLevel("slim");
+      } else if (action === "gesture-wave") {
+        if (robot) robot.doAction("hello");
+      } else if (action === "gesture-salute") {
+        if (robot) robot.doAction("salute");
       } else if (action === "voice-toggle") {
         if (voiceCmdBtn) voiceCmdBtn.click();
       } else if (action === "camera-orbit") {
@@ -730,9 +669,322 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  // ── VOICE CALL WITH AXIOM SUBSYSTEM ─────────────────────────────────────────
+  let isVoiceCallActive = false;
+  let isCallMuted = false;
+  let callTimerInterval = null;
+  let callSeconds = 0;
+  let callConnectingTimeout = null;
+  let incomingCallRingTimeout = null;
+
+  const callAxiomBtn = document.getElementById("call-axiom-btn");
+  const hudCallBtn = document.getElementById("hud-call-btn");
+  const callOverlay = document.getElementById("call-overlay");
+  const callStatusLabel = document.getElementById("call-status-label");
+  const callTimer = document.getElementById("call-timer");
+  const callWaveVisual = document.getElementById("call-wave-visual");
+  const callMuteBtn = document.getElementById("call-mute-btn");
+  const callHangupBtn = document.getElementById("call-hangup-btn");
+  const incomingCallDialog = document.getElementById("incoming-call-dialog");
+  const acceptCallBtn = document.getElementById("accept-call-btn");
+  const declineCallBtn = document.getElementById("decline-call-btn");
+
+  const formatCallTime = (totalSecs) => {
+    const mins = Math.floor(totalSecs / 60).toString().padStart(2, "0");
+    const secs = (totalSecs % 60).toString().padStart(2, "0");
+    return `${mins}:${secs}`;
+  };
+
+  const setCallWaveActive = (isActive) => {
+    if (!callWaveVisual) return;
+    if (isActive) {
+      callWaveVisual.classList.add("active");
+    } else {
+      callWaveVisual.classList.remove("active");
+    }
+  };
+
+  const startCallTimer = () => {
+    if (callTimerInterval) clearInterval(callTimerInterval);
+    callSeconds = 0;
+    if (callTimer) callTimer.textContent = "00:00";
+    callTimerInterval = setInterval(() => {
+      callSeconds++;
+      if (callTimer) callTimer.textContent = formatCallTime(callSeconds);
+    }, 1000);
+  };
+
+  const stopCallTimer = () => {
+    if (callTimerInterval) {
+      clearInterval(callTimerInterval);
+      callTimerInterval = null;
+    }
+  };
+
+  const syncCallUI = (inCall, isConnecting = false) => {
+    if (inCall) {
+      if (callAxiomBtn) {
+        callAxiomBtn.classList.add("in-call");
+        callAxiomBtn.innerHTML = "🔴 HANG UP";
+      }
+      if (hudCallBtn) {
+        hudCallBtn.classList.add("in-call");
+        hudCallBtn.innerHTML = "🔴 END";
+      }
+      if (callOverlay) {
+        callOverlay.classList.remove("hidden");
+      }
+      if (callStatusLabel) {
+        callStatusLabel.textContent = isConnecting ? "📞 CALLING AXIOM..." : "🟢 IN CALL: AXIOM";
+      }
+    } else {
+      if (callAxiomBtn) {
+        callAxiomBtn.classList.remove("in-call");
+        callAxiomBtn.innerHTML = "📞 CALL AXIOM";
+      }
+      if (hudCallBtn) {
+        hudCallBtn.classList.remove("in-call");
+        hudCallBtn.innerHTML = "📞 CALL";
+      }
+      if (callOverlay) {
+        callOverlay.classList.add("hidden");
+      }
+      if (incomingCallDialog) {
+        incomingCallDialog.classList.add("hidden");
+      }
+      setCallWaveActive(false);
+    }
+  };
+
+  const startCallListening = async () => {
+    if (!isVoiceCallActive || isCallMuted) return;
+    try {
+      const perm = await window.AudioEngine.requestMicrophonePermission();
+      if (!perm.ok) return;
+      window.AudioEngine.startListening(
+        (transcript) => {
+          if (!isVoiceCallActive || isCallMuted) return;
+          setCallWaveActive(true);
+          setTimeout(() => setCallWaveActive(false), 900);
+          handleVoiceInput(transcript, true);
+        },
+        () => {
+          if (isVoiceCallActive && !isCallMuted) {
+            setTimeout(() => startCallListening(), 250);
+          }
+        },
+        (err) => {
+          console.warn("Call speech recognition error:", err);
+        },
+        true
+      );
+    } catch (e) {
+      console.warn("Call listening error:", e);
+    }
+  };
+
+  const startVoiceCall = (isDirectAnswer = false) => {
+    if (isVoiceCallActive && !isDirectAnswer) {
+      endVoiceCall();
+      return;
+    }
+
+    if (incomingCallDialog) incomingCallDialog.classList.add("hidden");
+    if (incomingCallRingTimeout) {
+      clearTimeout(incomingCallRingTimeout);
+      incomingCallRingTimeout = null;
+    }
+
+    if (isDirectAnswer) {
+      window.AudioEngine.stopCallRingtone();
+      window.AudioEngine.playCallConnect();
+      isVoiceCallActive = true;
+      syncCallUI(true, false);
+      startCallTimer();
+      setCallWaveActive(true);
+
+      if (robot) {
+        robot.hello();
+        robot.setExpression("speaking");
+      }
+      appendMessage("bot", `📞 <em>[Voice Call Connected with Axiom]</em><br><strong>Axiom:</strong> "Connected! Hi there, Axiom on the line. I can hear you clearly—how can I assist you today?"`);
+      window.AudioEngine.speak(
+        "Connected! Hi there, Axiom on the line. I can hear you clearly, how can I assist you today?",
+        () => {
+          if (robot) robot.setExpression("speaking");
+          setCallWaveActive(true);
+        },
+        () => {
+          if (robot) robot.setExpression("idle");
+          setCallWaveActive(false);
+          startCallListening();
+        }
+      );
+      return;
+    }
+
+    // Outgoing call with telephony ring tone
+    syncCallUI(true, true);
+    window.AudioEngine.playCallRingtone();
+    showVoiceToast("📞 Calling Axiom... Connecting live line", "listening", 2500);
+
+    if (robot) {
+      robot.setExpression("happy");
+      robot.nod();
+    }
+
+    callConnectingTimeout = setTimeout(() => {
+      window.AudioEngine.stopCallRingtone();
+      window.AudioEngine.playCallConnect();
+      isVoiceCallActive = true;
+      syncCallUI(true, false);
+      startCallTimer();
+      setCallWaveActive(true);
+
+      if (robot) {
+        robot.hello();
+        robot.setExpression("speaking");
+      }
+
+      appendMessage("bot", `📞 <em>[Voice Call Connected with Axiom]</em><br><strong>Axiom:</strong> "Hey there! Axiom on the line. I can hear you loud and clear. Ask me anything or give me a command!"`);
+      window.AudioEngine.speak(
+        "Hey there! Axiom on the line. I can hear you loud and clear. Ask me anything or give me a command!",
+        () => {
+          if (robot) robot.setExpression("speaking");
+          setCallWaveActive(true);
+        },
+        () => {
+          if (robot) robot.setExpression("idle");
+          setCallWaveActive(false);
+          startCallListening();
+        }
+      );
+    }, 1800);
+  };
+
+  const showIncomingCallDialog = () => {
+    if (isVoiceCallActive) return;
+    if (incomingCallDialog) incomingCallDialog.classList.remove("hidden");
+    window.AudioEngine.playCallRingtone();
+    showVoiceToast("📲 Incoming voice call from Axiom...", "listening", 4000);
+
+    if (incomingCallRingTimeout) clearTimeout(incomingCallRingTimeout);
+    incomingCallRingTimeout = setTimeout(() => {
+      endVoiceCall();
+    }, 25000);
+  };
+
+  const endVoiceCall = () => {
+    if (callConnectingTimeout) {
+      clearTimeout(callConnectingTimeout);
+      callConnectingTimeout = null;
+    }
+    if (incomingCallRingTimeout) {
+      clearTimeout(incomingCallRingTimeout);
+      incomingCallRingTimeout = null;
+    }
+    window.AudioEngine.stopCallRingtone();
+
+    if (isVoiceCallActive) {
+      window.AudioEngine.playCallEnd();
+      appendMessage("bot", `📞 <em>[Voice Call Ended with Axiom - Duration: ${formatCallTime(callSeconds)}]</em>`);
+      showVoiceToast("🔴 Call ended with Axiom.", "executing", 2000);
+      if (robot) {
+        robot.bye();
+        robot.setExpression("idle");
+      }
+    }
+
+    isVoiceCallActive = false;
+    isCallMuted = false;
+    stopCallTimer();
+    syncCallUI(false);
+    if (callMuteBtn) {
+      callMuteBtn.classList.remove("muted");
+      callMuteBtn.textContent = "🎤";
+    }
+  };
+
+  const toggleMuteCall = () => {
+    if (!isVoiceCallActive) return;
+    isCallMuted = !isCallMuted;
+    if (callMuteBtn) {
+      if (isCallMuted) {
+        callMuteBtn.classList.add("muted");
+        callMuteBtn.textContent = "🔇";
+        showVoiceToast("🔇 Call Muted", "executing", 1500);
+      } else {
+        callMuteBtn.classList.remove("muted");
+        callMuteBtn.textContent = "🎤";
+        showVoiceToast("🎤 Microphone Active", "executing", 1500);
+      }
+    }
+  };
+
+  // Expose call triggers on window
+  window.startVoiceCall = startVoiceCall;
+  window.endVoiceCall = endVoiceCall;
+  window.simulateIncomingCall = showIncomingCallDialog;
+
   const matchAndExecuteVoiceCommand = (rawText) => {
     if (!rawText || typeof rawText !== "string") return null;
     const text = rawText.trim().toLowerCase();
+
+    // 0. LIVE VOICE CALL & WAKE WORD COMMANDS WITH AXIOM
+    // A. Incoming call simulation
+    if (/\b(?:call\s+come\s+with\s+axiom|incoming\s+call(?:\s+from\s+axiom)?|call\s+me\s+axiom|axiom\s+call\s+me)\b/i.test(text)) {
+      setTimeout(() => showIncomingCallDialog(), 60);
+      return {
+        label: "Incoming Call from Axiom",
+        spoken: "Simulating incoming voice call from Axiom. Answer when ready!",
+        feedback: "📲 Incoming Voice Call: Axiom"
+      };
+    }
+
+    // B. Outgoing call to Axiom
+    if (/^(?:call(?:ing)?(?:\s+to)?|start\s+(?:a\s+)?call(?:\s+with)?|dial|ring|phone)\s+axiom\b/i.test(text) ||
+        /^call\s*$/i.test(text)) {
+      setTimeout(() => startVoiceCall(false), 60);
+      return {
+        label: "Call Axiom",
+        spoken: "Calling Axiom now. Connecting live interactive voice line.",
+        feedback: "📞 Voice Call: Dialing Axiom..."
+      };
+    }
+
+    // C. Hang up voice call
+    if (/^(?:end|hang\s*up|stop|disconnect|terminate|finish)\s+(?:the\s+)?call\b/i.test(text) ||
+        /^hang\s*up\b/i.test(text)) {
+      setTimeout(() => endVoiceCall(), 60);
+      return {
+        label: "Hang Up Call",
+        spoken: "Ending voice call. Have a wonderful day!",
+        feedback: "🔴 Voice Call: Ended"
+      };
+    }
+
+    // D. Direct Wake Word / Calling Axiom: "Axiom", "Hey Axiom", "Hi Axiom", "Hello Axiom", "Axiom are you there"
+    if (/^(?:(?:hey|hi|hello|ok|okay|yo)\s+)?axiom(?:[,!?. ]+(?:are\s+you\s+there|can\s+you\s+hear\s+me|wake\s+up|listen|speak|respond|online|here))?[?!.]*$/i.test(text)) {
+      if (robot) {
+        robot.hello();
+        robot.setExpression("happy");
+      }
+      return {
+        label: "Axiom Voice Assistant",
+        spoken: "Yes! Axiom here, fully online and listening. How can I assist you today?",
+        feedback: "🤖 Axiom: Online & Listening"
+      };
+    }
+
+    // E. Wake word prefix stripping for robot commands (e.g., "Axiom wear suit", "Hey Axiom salute")
+    const wakePrefix = /^(?:(?:hey|hi|hello|ok|okay)\s+)?axiom[,:\s]+/i;
+    if (wakePrefix.test(text)) {
+      const remainder = text.replace(wakePrefix, "").trim();
+      if (remainder) {
+        const subCmd = matchAndExecuteVoiceCommand(remainder);
+        if (subCmd) return subCmd;
+      }
+    }
 
     // 1. WARDROBE / DRESSES COMMANDS
     if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:disciplined\s*)?(?:bespoke\s*)?(?:tailored\s*)?suit\b/i.test(text) ||
@@ -796,28 +1048,38 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
+    if (/\b(?:make\s*(?:the\s*)?robot\s*(?:into\s*)?slim|slim\s*(?:down|robot|body)|make\s*(?:it\s*)?slim|be\s*slim|lean\s*(?:physique|body|robot))\b/i.test(text)) {
+      if (robot) robot.setMuscleLevel("slim");
+      return {
+        label: "Slim Aesthetic",
+        spoken: "Sculpting into a slender, slim, athletic human aesthetic.",
+        feedback: "🧍 Aesthetic: Slender & Slim Human Physique"
+      };
+    }
+
+    if (/\b(?:gain\s*muscle|build\s*muscle|get\s*muscular|muscle\s*up|bulk\s*up)\b/i.test(text)) {
+      const level = robot ? robot.gainMuscle() : "muscular";
+      return {
+        label: "Muscle Hypertrophy",
+        spoken: `Engaging muscular hypertrophy. Level set to ${level}.`,
+        feedback: `💪 Muscle: ${level.toUpperCase()}`
+      };
+    }
+
     if (/\b(?:show|reveal|display|switch to)?\s*(?:pure\s*)?(?:muscular\s*)?physique\b/i.test(text) ||
+        /\b(?:human\s*(?:body|being|skin|look)|body\s*like\s*human|show\s*(?:skin|human)|skin\s*body)\b/i.test(text) ||
         /\b(?:remove|take off)\s*(?:clothes|dresses|outfit|suit)\b/i.test(text) ||
         /\b(?:no|without)\s*(?:clothes|dresses)\b/i.test(text)) {
       if (robot) robot.setOutfit("physique");
       syncOutfitUI("physique");
       return {
-        label: "Muscular Physique",
-        spoken: "Displaying pure muscular physique and sculpted anatomy.",
-        feedback: "💪 Equipped: Pure Muscular Physique"
+        label: "Human Body",
+        spoken: "Displaying anatomical human physique with natural skin and slim proportions.",
+        feedback: "🧍 Equipped: Anatomical Human Skin Body"
       };
     }
 
     // 2. GESTURES & ACTIONS
-    if (/\b(?:flex|show muscles?|biceps?|workout pose|double bicep)\b/i.test(text)) {
-      if (robot) robot.flex();
-      return {
-        label: "Double-Biceps Flex",
-        spoken: "Executing front double-biceps flex! Peak hypertrophy engaged!",
-        feedback: "💪 Action: Double-Biceps Flex"
-      };
-    }
-
     if (/\b(?:high[\s-]*five|hifi|give me five|clap hands?|slap hand)\b/i.test(text)) {
       if (robot) robot.hifi();
       return {
@@ -890,53 +1152,7 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
-    // 3. MUSCLE HYPERTROPHY
-    if (/\b(?:gain|grow|build|level up|increase)\s+muscles?\b/i.test(text) || /\bhypertrophy\b/i.test(text)) {
-      let nextName = "athletic";
-      if (robot) nextName = robot.gainMuscle();
-      syncMuscleUI(nextName);
-      return {
-        label: "Gain Muscle",
-        spoken: `Muscle hypertrophy advanced to ${nextName} build!`,
-        feedback: `⚡ Hypertrophy: ${nextName.toUpperCase()}`
-      };
-    }
-
-    if (/\blean(?:\s+physique|\s+body|\s+level)?\b/i.test(text)) {
-      if (robot) robot.setMuscleLevel("lean");
-      syncMuscleUI("lean");
-      return { label: "Lean Physique", spoken: "Set to lean athletic build.", feedback: "⚡ Level: LEAN (0.75x)" };
-    }
-    if (/\bathletic(?:\s+physique|\s+body|\s+level)?\b/i.test(text)) {
-      if (robot) robot.setMuscleLevel("athletic");
-      syncMuscleUI("athletic");
-      return { label: "Athletic Physique", spoken: "Set to canonical athletic physique.", feedback: "⚡ Level: ATHLETIC (1.0x)" };
-    }
-    if (/\bmuscular(?:\s+physique|\s+body|\s+level)?\b/i.test(text)) {
-      if (robot) robot.setMuscleLevel("muscular");
-      syncMuscleUI("muscular");
-      return { label: "Muscular Physique", spoken: "Set to muscular bodybuilder physique.", feedback: "⚡ Level: MUSCULAR (1.38x)" };
-    }
-    if (/\bbodybuilder(?:\s+physique|\s+mode|\s+level)?\b/i.test(text)) {
-      if (robot) robot.setMuscleLevel("bodybuilder");
-      syncMuscleUI("bodybuilder");
-      return { label: "Bodybuilder Physique", spoken: "Maximum heavyweight bodybuilder physique activated!", feedback: "⚡ Level: BODYBUILDER (1.75x)" };
-    }
-
-    // 4. CAMERA & PERSPECTIVES
-    if (/\b(?:zoom\s+in|zoom\s+to|focus\s+(?:on\s+)?|look\s+at\s+|show\s+|view\s+)?(?:the\s*)?(?:face|eyes|head|facial)\b/i.test(text) ||
-        /\b(?:face|eyes)\s*view\b/i.test(text) || /\bzoom\s+in\b/i.test(text)) {
-      if (robot) {
-        if (robot.isOrbiting) robot.toggleOrbit();
-        robot.setCameraView("eyes");
-      }
-      return {
-        label: "Focus Face & Eyes",
-        spoken: "Focusing on realistic human face, eyes, nose, teeth, and tongue.",
-        feedback: "👁️ Camera: Face & Eyes Close-Up"
-      };
-    }
-
+    // 3. CAMERA & PERSPECTIVES
     if (/\b(?:look at|focus on|show|view)\s*(?:the\s*)?(?:legs|boots|feet)\b/i.test(text) ||
         /\blegs\s*view\b/i.test(text)) {
       if (robot) {
@@ -1017,21 +1233,56 @@ document.addEventListener("DOMContentLoaded", () => {
       return { label: "Toggle Platform", spoken: "Hologram stage toggled.", feedback: "🛸 Stage: Toggled" };
     }
 
+    // 7. AXIOM IDENTITY & WAKE CALLS
+    if (/\b(?:who are you|what is your name|tell me about yourself|who created you|who made you)\b/i.test(text)) {
+      if (robot) {
+        robot.setExpression("happy");
+        robot.doAction("hello");
+      }
+      return {
+        label: "Axiom Identity",
+        spoken: "I am Axiom, your voice-controlled 3D AI companion and study assistant created by Abhijeeth! Say Hey Axiom to command me anytime.",
+        feedback: "🤖 Identity: AXIOM-AI"
+      };
+    }
+
     return null;
   };
 
-  const handleVoiceInput = (transcript, isFromVoiceCmdMode = false) => {
-    if (!transcript) return;
-    const cmd = matchAndExecuteVoiceCommand(transcript);
+  const WAKE_WORD_MATCH = /^(?:(?:hey|hi|hello|ok|okay)\s+)?(?:axiom|axion|a[\s-]?xiom)\b[,:]?\s*/i;
+  const IS_STANDALONE_WAKE = /^(?:(?:hey|hi|hello|ok|okay)\s+)?(?:axiom|axion|a[\s-]?xiom)[!?,.]*$/i;
 
-    if (cmd) {
-      if (window.AudioEngine.playVoiceCommandChime) {
+  const handleVoiceInput = (rawTranscript, isFromVoiceCmdMode = false) => {
+    if (!rawTranscript) return;
+    const transcript = rawTranscript.trim();
+
+    // 1. Check if user called the Wake Word ("Hey Axiom")
+    const hasWakeWord = WAKE_WORD_MATCH.test(transcript);
+    const isStandaloneWake = IS_STANDALONE_WAKE.test(transcript);
+
+    if (isStandaloneWake) {
+      if (window.AudioEngine.playAxiomWakeChime) {
+        window.AudioEngine.playAxiomWakeChime();
+      } else if (window.AudioEngine.playVoiceCommandChime) {
         window.AudioEngine.playVoiceCommandChime();
       }
-      showVoiceToast(`✨ ${cmd.feedback}`, "executing", 3200);
+
+      if (robot) {
+        robot.setExpression("happy");
+        robot.doAction("hello");
+      }
+
+      showVoiceToast("✨ AXIOM AWAKE: Listening for your command or query...", "listening", 3500);
+
+      const greetings = [
+        "Yes, I am Axiom! I am listening. How can I help you?",
+        "Hello! Axiom online. What would you like to explore or solve?",
+        "Axiom at your service! Ready for your question or command."
+      ];
+      const greeting = greetings[Math.floor(Math.random() * greetings.length)];
 
       if (window.AudioEngine.voiceEnabled) {
-        window.AudioEngine.speak(cmd.spoken, () => {
+        window.AudioEngine.speak(greeting, () => {
           if (robot) robot.setExpression("speaking");
         }, () => {
           if (robot) robot.setExpression("idle");
@@ -1039,99 +1290,254 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       appendMessage("user", `🎙️ "${transcript}"`);
-      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${cmd.feedback}</span><p>${cmd.spoken}</p></div>`);
+      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">⚡ WAKE WORD: "HEY AXIOM" DETECTED</span><p>${greeting}</p></div>`);
+      return true;
+    }
+
+    // 2. Strip wake word prefix if spoken as a compound phrase:
+    // e.g. "Hey Axiom, wear suit" -> "wear suit"
+    // e.g. "Hey Axiom, explain quantum physics" -> "explain quantum physics"
+    let cleanPrompt = transcript;
+    if (hasWakeWord) {
+      cleanPrompt = transcript.replace(WAKE_WORD_MATCH, "").trim();
+    }
+
+    if (!cleanPrompt) {
+      return true;
+    }
+
+    // Check if the prompt is a direct robot command
+    const cmd = matchAndExecuteVoiceCommand(cleanPrompt);
+
+    if (cmd) {
+      if (hasWakeWord && window.AudioEngine.playAxiomWakeChime) {
+        window.AudioEngine.playAxiomWakeChime();
+      } else if (window.AudioEngine.playVoiceCommandChime) {
+        window.AudioEngine.playVoiceCommandChime();
+      }
+
+      showVoiceToast(`✨ ${cmd.feedback}`, "executing", 3200);
+
+      const spokenResponse = hasWakeWord ? `Axiom executing: ${cmd.spoken}` : cmd.spoken;
+
+      if (window.AudioEngine.voiceEnabled) {
+        window.AudioEngine.speak(spokenResponse, () => {
+          if (robot) robot.setExpression("speaking");
+        }, () => {
+          if (robot) robot.setExpression("idle");
+        });
+      }
+
+      appendMessage("user", `🎙️ "${transcript}"`);
+      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${cmd.feedback}</span><p>${spokenResponse}</p></div>`);
       return true;
     }
 
     // Not a direct robot command: forward as conversational/academic inquiry
-    if (isFromVoiceCmdMode) {
-      showVoiceToast(`🔍 Academic query: "${transcript}"`, "executing", 2500);
+    if (hasWakeWord && window.AudioEngine.playAxiomWakeChime) {
+      window.AudioEngine.playAxiomWakeChime();
     }
-    chatInput.value = transcript;
+    showVoiceToast(`🔍 Axiom Query: "${cleanPrompt}"`, "executing", 2500);
+    chatInput.value = cleanPrompt;
     sendMessage();
     return false;
   };
 
-  // Continuous Hands-Free Voice Command Mode Toggle
-  if (voiceCmdBtn) {
-    voiceCmdBtn.addEventListener("click", () => {
-      if (isVoiceCommandModeActive) {
-        // Deactivate Voice Command Mode
-        isVoiceCommandModeActive = false;
-        voiceCmdBtn.classList.remove("listening");
-        voiceCmdBtn.innerHTML = "🎙️ VOICE CMD";
-        window.AudioEngine.stopListening();
-        showVoiceToast("Voice command mode deactivated.", "listening", 1800);
-        setTimeout(() => { if (voiceToast) voiceToast.classList.add("hidden"); }, 1800);
-      } else {
-        // Activate Voice Command Mode
-        isVoiceCommandModeActive = true;
+  // Voice Assistant Access & Two-Way Hands-Free Engine
+  const voiceAssistantMasterBtn = document.getElementById("voice-assistant-master-btn");
+  const voiceModal = document.getElementById("voice-modal");
+  const closeVoiceModalBtn = document.getElementById("close-voice-modal-btn");
+  const cancelVoiceModalBtn = document.getElementById("cancel-voice-modal-btn");
+  const grantMicPermissionBtn = document.getElementById("grant-mic-permission-btn");
+  const voicePermissionFeedback = document.getElementById("voice-permission-feedback");
+
+  const syncVoiceAssistantUI = (isActive) => {
+    isVoiceCommandModeActive = isActive;
+    if (isActive) {
+      if (voiceAssistantMasterBtn) {
+        voiceAssistantMasterBtn.classList.add("active");
+        voiceAssistantMasterBtn.innerHTML = "🟢 ASSISTANT ACTIVE";
+      }
+      if (voiceCmdBtn) {
         voiceCmdBtn.classList.add("listening");
         voiceCmdBtn.innerHTML = "🔴 LISTENING...";
-        showVoiceToast("🎙️ Listening... Say 'Wear suit', 'Salute', 'Zoom face', 'Flex'...", "listening", 0);
+      }
+      if (micBtn) {
+        micBtn.classList.add("listening");
+      }
+      document.querySelectorAll('.quick-chip[data-action="voice-toggle"]').forEach(c => c.classList.add("active"));
+      if (voiceToggleBtn) {
+        voiceToggleBtn.classList.add("active");
+        voiceToggleBtn.textContent = "🗣️ VOICE: ON";
+      }
+      showVoiceToast("🟢 Voice Assistant Online: Listening... Speak naturally!", "listening", 0);
+    } else {
+      if (voiceAssistantMasterBtn) {
+        voiceAssistantMasterBtn.classList.remove("active");
+        voiceAssistantMasterBtn.innerHTML = "🎙️ VOICE ASSISTANT";
+      }
+      if (voiceCmdBtn) {
+        voiceCmdBtn.classList.remove("listening");
+        voiceCmdBtn.innerHTML = "🎙️ VOICE CMD";
+      }
+      if (micBtn) {
+        micBtn.classList.remove("listening");
+      }
+      document.querySelectorAll('.quick-chip[data-action="voice-toggle"]').forEach(c => c.classList.remove("active"));
+      if (voiceToast) voiceToast.classList.add("hidden");
+    }
+  };
 
-        if (window.AudioEngine.voiceEnabled) {
-          window.AudioEngine.speak("Voice command mode active. Ready for your command.");
+  async function activateVoiceAssistant(forceState = null) {
+    const shouldActivate = (forceState !== null) ? forceState : !isVoiceCommandModeActive;
+
+    if (!shouldActivate) {
+      // Deactivate Voice Assistant
+      syncVoiceAssistantUI(false);
+      window.AudioEngine.stopListening();
+      showVoiceToast("Voice Assistant deactivated.", "listening", 1800);
+      return;
+    }
+
+    // 1. Explicitly request microphone access from browser
+    showVoiceToast("🎙️ Requesting microphone permission...", "listening", 0);
+    const permResult = await window.AudioEngine.requestMicrophonePermission();
+
+    if (!permResult.ok) {
+      syncVoiceAssistantUI(false);
+      showVoiceToast("⚠️ Microphone access needed. Opening permission setup...", "executing", 2800);
+      if (voiceModal) {
+        voiceModal.classList.add("active");
+        if (voicePermissionFeedback) {
+          voicePermissionFeedback.style.display = "block";
+          voicePermissionFeedback.style.background = "rgba(239, 68, 68, 0.15)";
+          voicePermissionFeedback.style.border = "1px solid #ef4444";
+          voicePermissionFeedback.style.color = "#fca5a5";
+          voicePermissionFeedback.innerHTML = `⚠️ <strong>Microphone Access Needed (${permResult.error})</strong><br>Please click <strong>"Allow"</strong> in your browser popup, or enable microphone permissions in the URL bar settings.`;
         }
+      }
+      return;
+    }
 
-        window.AudioEngine.startListening(
-          (transcript) => {
-            handleVoiceInput(transcript, true);
-          },
-          () => {
-            if (!isVoiceCommandModeActive) {
-              voiceCmdBtn.classList.remove("listening");
-              voiceCmdBtn.innerHTML = "🎙️ VOICE CMD";
-              if (voiceToast) voiceToast.classList.add("hidden");
+    // 2. Microphone access granted!
+    if (voiceModal) voiceModal.classList.remove("active");
+    window.AudioEngine.setVoiceEnabled(true);
+    syncVoiceAssistantUI(true);
+
+    if (window.AudioEngine.playVoiceCommandChime) {
+      window.AudioEngine.playVoiceCommandChime();
+    }
+
+    // Speak welcome confirmation
+    window.AudioEngine.speak(
+      "Voice assistant access granted! I can hear you clearly. Ask me any question or tell me what to do!",
+      () => { if (robot) robot.setExpression("speaking"); },
+      () => { if (robot) robot.setExpression("idle"); }
+    );
+
+    // 3. Start Speech Recognition Engine (Continuous Hands-Free)
+    window.AudioEngine.startListening(
+      (transcript) => {
+        handleVoiceInput(transcript, true);
+      },
+      () => {
+        if (!isVoiceCommandModeActive) {
+          syncVoiceAssistantUI(false);
+        }
+      },
+      (err) => {
+        console.warn("Voice assistant recognition error:", err);
+        if (err === "not-allowed" || err === "permission-denied") {
+          syncVoiceAssistantUI(false);
+          if (voiceModal) {
+            voiceModal.classList.add("active");
+            if (voicePermissionFeedback) {
+              voicePermissionFeedback.style.display = "block";
+              voicePermissionFeedback.innerHTML = `⚠️ <strong>Microphone Access Blocked</strong><br>Please click the 🔒 icon next to localhost in the address bar and set Microphone to "Allow".`;
             }
-          },
-          (err) => {
-            console.warn("Voice command recognition error:", err);
-            if (!isVoiceCommandModeActive) {
-              voiceCmdBtn.classList.remove("listening");
-              voiceCmdBtn.innerHTML = "🎙️ VOICE CMD";
-              if (voiceToast) voiceToast.classList.add("hidden");
-            }
-          },
-          true // continuous = true
-        );
+          }
+        }
+      },
+      true // continuous hands-free listening
+    );
+  }
+
+  // Master Voice Assistant Button Listener
+  if (voiceAssistantMasterBtn) {
+    voiceAssistantMasterBtn.addEventListener("click", () => activateVoiceAssistant());
+  }
+
+  // Voice Assistant Modal Listeners
+  if (closeVoiceModalBtn) {
+    closeVoiceModalBtn.addEventListener("click", () => {
+      if (voiceModal) voiceModal.classList.remove("active");
+    });
+  }
+
+  if (cancelVoiceModalBtn) {
+    cancelVoiceModalBtn.addEventListener("click", () => {
+      if (voiceModal) voiceModal.classList.remove("active");
+    });
+  }
+
+  if (grantMicPermissionBtn) {
+    grantMicPermissionBtn.addEventListener("click", async () => {
+      if (voiceModal) voiceModal.classList.remove("active");
+      await activateVoiceAssistant(true);
+    });
+  }
+
+  if (voiceModal) {
+    voiceModal.addEventListener("click", (e) => {
+      if (e.target === voiceModal) voiceModal.classList.remove("active");
+    });
+  }
+
+  // Bottom Bar Voice CMD Button
+  if (voiceCmdBtn) {
+    voiceCmdBtn.addEventListener("click", () => activateVoiceAssistant());
+  }
+
+  // Live Voice Call with Axiom Listeners
+  if (callAxiomBtn) {
+    callAxiomBtn.addEventListener("click", () => {
+      if (isVoiceCallActive) {
+        endVoiceCall();
+      } else {
+        startVoiceCall(false);
       }
     });
   }
 
-  // 8. Microphone Input (Quick single-shot speech input in chat box)
-  if (micBtn) {
-    micBtn.addEventListener("click", () => {
-      if (window.AudioEngine.isListening) {
-        window.AudioEngine.stopListening();
-        micBtn.classList.remove("listening");
-        if (voiceToast) voiceToast.classList.add("hidden");
+  if (hudCallBtn) {
+    hudCallBtn.addEventListener("click", () => {
+      if (isVoiceCallActive) {
+        endVoiceCall();
       } else {
-        micBtn.classList.add("listening");
-        showVoiceToast("🎙️ Listening for speech input...", "listening", 0);
-        if (robot) robot.setExpression("surprised");
-
-        window.AudioEngine.startListening(
-          (transcript) => {
-            micBtn.classList.remove("listening");
-            if (robot) robot.setExpression("idle");
-            handleVoiceInput(transcript, false);
-          },
-          () => {
-            micBtn.classList.remove("listening");
-            if (robot) robot.setExpression("idle");
-            if (voiceToast) voiceToast.classList.add("hidden");
-          },
-          (err) => {
-            micBtn.classList.remove("listening");
-            if (robot) robot.setExpression("idle");
-            if (voiceToast) voiceToast.classList.add("hidden");
-            console.warn("Speech error:", err);
-          },
-          false
-        );
+        startVoiceCall(false);
       }
     });
+  }
+
+  if (callMuteBtn) {
+    callMuteBtn.addEventListener("click", toggleMuteCall);
+  }
+
+  if (callHangupBtn) {
+    callHangupBtn.addEventListener("click", endVoiceCall);
+  }
+
+  if (acceptCallBtn) {
+    acceptCallBtn.addEventListener("click", () => startVoiceCall(true));
+  }
+
+  if (declineCallBtn) {
+    declineCallBtn.addEventListener("click", endVoiceCall);
+  }
+
+  // 8. Microphone Input (Quick single-shot speech input in chat box)
+  if (micBtn) {
+    micBtn.addEventListener("click", () => activateVoiceAssistant());
   }
 
   // 9. Send Message on Enter or Click
@@ -1161,11 +1567,13 @@ document.addEventListener("DOMContentLoaded", () => {
         window.AudioEngine.playVoiceCommandChime();
       }
       showVoiceToast(`✨ ${directCmd.feedback}`, "executing", 3200);
-      if (window.AudioEngine.voiceEnabled) {
+      if (window.AudioEngine.voiceEnabled || isVoiceCallActive || /axiom/i.test(text)) {
         window.AudioEngine.speak(directCmd.spoken, () => {
           if (robot) robot.setExpression("speaking");
+          setCallWaveActive(true);
         }, () => {
           if (robot) robot.setExpression("idle");
+          setCallWaveActive(false);
         });
       }
       appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${directCmd.feedback}</span><p>${directCmd.spoken}</p></div>`);
@@ -1186,12 +1594,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const hasLiveKey = !!customApiKey || serverHasOpenAI;
     const shouldBypassLocal = hasLiveKey && preferLiveAI;
 
+    // Detect wake word prefix in user's query: e.g. "Axiom what is photosynthesis?"
+    const wakePrefix = /^(?:(?:hey|hi|hello|ok|okay)\s+)?axiom[,:\s]+/i;
+    const hasWakePrefix = wakePrefix.test(text);
+    const queryText = hasWakePrefix ? text.replace(wakePrefix, "").trim() : text;
+
     // STEP A: Check Sub-millisecond Client Academic Knowledge Base first (unless Live AI is preferred)
-    const localMatch = !shouldBypassLocal && window.findAcademicTopic ? window.findAcademicTopic(text) : null;
+    const localMatch = !shouldBypassLocal && window.findAcademicTopic ? (window.findAcademicTopic(queryText) || window.findAcademicTopic(text)) : null;
 
     if (localMatch) {
       const elapsed = Math.round((performance.now() - startTime) * 10) / 10;
-      updateLatencyBadge(elapsed, "NOVA-AI v2.0 Academic Engine (Sub-10ms Verified)");
+      updateLatencyBadge(elapsed, "Axiom Academic Engine (Sub-10ms Verified)");
 
       // Format response based on mode
       const formattedHtml = formatAcademicTopic(localMatch, state.mode);
@@ -1202,11 +1615,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (robot) robot.setExpression("speaking");
         window.AudioEngine.playClick();
         
-        // Voice reading if enabled
-        if (window.AudioEngine.voiceEnabled) {
+        // Voice reading if enabled, in call, or addressed by name
+        if (window.AudioEngine.voiceEnabled || isVoiceCallActive || hasWakePrefix) {
+          setCallWaveActive(true);
           window.AudioEngine.speak(localMatch.core, () => {
             if (robot) robot.setExpression("speaking");
+            setCallWaveActive(true);
           }, () => {
+            setCallWaveActive(false);
             if (robot) {
               robot.setExpression("happy");
               setTimeout(() => { if (robot) robot.setExpression("idle"); }, 1200);
@@ -1296,6 +1712,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (robot) {
                   robot.setExpression("happy");
                   setTimeout(() => { if (robot) robot.setExpression("idle"); }, 1500);
+                }
+                if (window.AudioEngine.voiceEnabled || isVoiceCallActive || hasWakePrefix) {
+                  const plainText = fullText.replace(/[*_#`~\[\]]/g, "").replace(/\$[^$]+\$/g, "").trim();
+                  setCallWaveActive(true);
+                  window.AudioEngine.speak(plainText.slice(0, 360), () => {
+                    if (robot) robot.setExpression("speaking");
+                    setCallWaveActive(true);
+                  }, () => {
+                    setCallWaveActive(false);
+                    if (robot) robot.setExpression("idle");
+                  });
                 }
               }
             } catch (err) {

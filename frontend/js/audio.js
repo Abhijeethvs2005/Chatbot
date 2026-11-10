@@ -51,6 +51,27 @@ class AudioEngine {
     return this.voiceEnabled;
   }
 
+  setVoiceEnabled(enabled) {
+    this.voiceEnabled = !!enabled;
+    if (!this.voiceEnabled && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    return this.voiceEnabled;
+  }
+
+  async requestMicrophonePermission() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return { ok: false, error: "MediaDevices API not supported in this browser." };
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.name || err.message || "Microphone access blocked." };
+    }
+  }
+
   // --- Procedural Robotics SFX ---
 
   playClick() {
@@ -389,6 +410,31 @@ class AudioEngine {
     }
   }
 
+  playAxiomWakeChime() {
+    if (!this.soundEnabled) return;
+    try {
+      const ctx = this.getAudioContext();
+      const now = ctx.currentTime;
+      // Ascending futuristic chord: F#5 (739.99Hz), A5 (880.0Hz), C#6 (1108.73Hz)
+      const freqs = [739.99, 880.0, 1108.73];
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const t0 = now + idx * 0.08;
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.22, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.32);
+      });
+    } catch (err) {
+      // AudioContext unavailable
+    }
+  }
+
   initSpeechRecognition() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) return;
@@ -467,6 +513,96 @@ class AudioEngine {
       this.isListening = false;
     }
     this.notifyWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+  }
+
+  // ── TELEPHONY & LIVE VOICE CALL SFX ──────────────────────────────────────────
+
+  playCallRingtone() {
+    if (!this.soundEnabled) return;
+    this.stopCallRingtone();
+
+    const ringCycle = () => {
+      try {
+        const ctx = this.getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Telephony Dual Tone Multi-Frequency: 440Hz + 480Hz
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(440, now);
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(480, now);
+
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.setValueAtTime(0.09, now + 1.2);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 1.25);
+        osc2.stop(now + 1.25);
+      } catch (e) {}
+    };
+
+    ringCycle();
+    this.ringInterval = setInterval(ringCycle, 2800);
+  }
+
+  stopCallRingtone() {
+    if (this.ringInterval) {
+      clearInterval(this.ringInterval);
+      this.ringInterval = null;
+    }
+  }
+
+  playCallConnect() {
+    if (!this.soundEnabled) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, i) => { // C5, E5, G5 ascending chord
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.12, now + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + 0.28);
+      });
+    } catch (e) {}
+  }
+
+  playCallEnd() {
+    if (!this.soundEnabled) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [392.00, 261.63].forEach((freq, i) => { // G4 -> C4 descending
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + i * 0.12);
+        gain.gain.setValueAtTime(0.12, now + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.26);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.12);
+        osc.stop(now + i * 0.12 + 0.26);
+      });
+    } catch (e) {}
   }
 }
 

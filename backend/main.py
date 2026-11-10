@@ -50,9 +50,9 @@ if not (STATIC_DIR / "index.html").exists() and (APP_DIR / "static" / "index.htm
     STATIC_DIR = APP_DIR / "static"
 
 app = FastAPI(
-    title="NOVA-AI v2.0 - Next-Gen 3D Cyber Android & AI Study Companion",
-    description="3D Cyber Android System & High-Speed Multi-Domain Academic AI Engine created by Abhijeeth",
-    version="5.8.0",
+    title="AXIOM - Voice-Controlled 3D Cyber Android & AI Companion",
+    description="3D Cyber Android & High-Speed Voice-Controlled Academic AI Engine created by Abhijeeth (Wake Command: 'Hey Axiom')",
+    version="6.1.0",
 )
 
 app.add_middleware(
@@ -973,19 +973,20 @@ def lookup_factual_knowledge(query: str) -> Optional[Dict[str, Any]]:
     q = query.lower().strip()
     
     FACTS_CATALOG = [
-# 1. PERSONA & IDENTITY: CHATBOT ABHI
-    (r'^(?:who\s+are\s+you|what\s+is\s+your\s+name|who\s+(?:made|created|built|developed)\s+you|tell\s+me\s+about\s+yourself|who\s+is\s+chatbot\s+abhi)', {
-        "title": "Interactive Assistant: Chatbot Abhi",
-        "core": "I am **Chatbot Abhi**, an intelligent, interactive 3D AI educational assistant created by **Abhijeeth V S**.",
+    # 1. PERSONA & IDENTITY: AXIOM
+    (r'^(?:who\s+are\s+you|what\s+is\s+your\s+name|who\s+(?:made|created|built|developed)\s+you|tell\s+me\s+about\s+yourself|who\s+is\s+axiom|who\s+is\s+chatbot\s+abhi|hey\s+axiom)', {
+        "title": "Voice-Controlled 3D Assistant: Axiom",
+        "core": "I am **Axiom**, an intelligent, voice-controlled 3D AI assistant and academic companion created by **Abhijeeth V S**. You can command me hands-free anytime simply by speaking: **'Hey Axiom'**!",
         "formulas": [],
         "steps": [
-            "1. **Creator & Purpose**: Conceived, designed, and developed by **Abhijeeth V S** to provide students and learners with an ultra-responsive, highly accurate, and engaging STEM study companion.",
-            "2. **3D Interactive Avatar**: Features an articulated humanoid 3D avatar sculpted with athletic masculine human anatomy and dressed in tailored modern menswear (navy blazer, collared dress shirt, silk tie, leather belt, slacks, and classic leather dress shoes) with animated head-tracking, expressive eyes, five customizable wardrobe uniforms, and real-time physical gestures (✋ High-Five, 👋 Hello, 👋 Bye, 💋 Flying Kiss, 🫡 Salute).",
-            "3. **Multi-Discipline Intelligence**: Equipped with sub-millisecond symbolic mathematical solvers (Calculus, Polynomial Integration, Differentiation, Molar Mass chemistry), comprehensive physics/biology/computer science encyclopedias, and professional communication skills coaching.",
-            "4. **Zero-Latency Architecture**: Answers common academic and factual queries deterministically in under 1 millisecond, complete with step-by-step reasoning, KaTeX mathematical formulas, intuitive analogies, and exam pitfalls."
+            "1. **Voice Wake Word**: Say **'Hey Axiom'** anytime to trigger hands-free speech recognition and spoken audio answers.",
+            "2. **Creator & Purpose**: Conceived, designed, and developed by **Abhijeeth V S** to provide learners with an ultra-responsive, highly accurate, and engaging STEM study companion.",
+            "3. **3D Interactive Avatar**: Articulated humanoid 3D robot avatar with reactive expressions, customizable wardrobe uniforms, and real-time physical gestures (✋ High-Five, 👋 Hello, 👋 Bye, 💋 Flying Kiss, 🫡 Salute).",
+            "4. **Multi-Discipline Intelligence**: Equipped with sub-millisecond symbolic mathematical solvers (Calculus, Polynomial Integration, Differentiation, Molar Mass chemistry), comprehensive physics/biology/computer science encyclopedias, and authoritative standard English lexicon intelligence.",
+            "5. **Zero-Latency Architecture**: Answers common academic and factual queries deterministically in under 1 millisecond, complete with step-by-step reasoning, KaTeX mathematical formulas, intuitive analogies, and exam pitfalls."
         ],
         "analogy": "Like having an enthusiastic, personal futuristic robot tutor sitting right beside you at your study desk, ready to tackle any problem together!",
-        "pitfalls": "I am **Chatbot Abhi** created by **Abhijeeth V S**—never a generic template bot or standard off-the-shelf chatbot!",
+        "pitfalls": "I am **Axiom**, activated by **'Hey Axiom'**, created by **Abhijeeth V S**—never a generic template bot or standard off-the-shelf chatbot!",
         "confidence": "100% Core Identity Verified"
     }),
 
@@ -1008,25 +1009,25 @@ def lookup_factual_knowledge(query: str) -> Optional[Dict[str, Any]]:
         "confidence": "100% Kinematic Geometry Verified"
     }),
 
-    # 1C. ACCURATE HUMAN BODY SHAPE & DISCIPLINED DRESS ARCHITECTURE
-    (r'(?:(?:handsome(?:\s+guy)?(?:\s+look)?)|(?:displine|discipline|disciplined)(?:\s+dress)?|(?:tailored\s+suit)|(?:gentleman\s+suit)|(?:robot\s+dress)|(?:robot\s+clothes)|(?:(?:accurate\s+)?human\s+body(?:\s+shape)?)|(?:body\s+shape)|(?:accurate\s+body)|(?:human\s+proportions?)|(?:body\s+proportions?))', {
-        "title": "3D Humanoid Robot: Accurate Human Body Shape & Disciplined Formal Menswear",
-        "core": "Chatbot Abhi features an anatomically proportioned **8-Head Athletic Male Human Body Shape** dressed in an immaculate **Disciplined Bespoke Formal Suit**.",
+    # 1C. ACCURATE NATURAL HUMAN BODY SHAPE & PROPORTIONS
+    (r'(?:(?:handsome(?:\s+guy)?(?:\s+look)?)|(?:displine|discipline|disciplined)(?:\s+dress)?|(?:tailored\s+suit)|(?:gentleman\s+suit)|(?:robot\s+dress)|(?:robot\s+clothes)|(?:(?:accurate\s+)?human\s+body(?:\s+shape)?)|(?:body\s+shape)|(?:accurate\s+body)|(?:human\s+proportions?)|(?:body\s+proportions?)|(?:normal\s+body)|(?:normal\s+shape)|(?:remove\s+muscle))', {
+        "title": "3D Humanoid Robot: Accurate Natural Human Body Shape & Proportions",
+        "core": "Axiom features an anatomically proportioned **Normal Human Body Shape** with natural human contours, smooth ribcage, continuous abdomen, and balanced limbs calibrated to realistic human proportions.",
         "formulas": [
-            r"\text{Total Stature} = 8 \times H_{\text{head}} \quad \text{(Canonical 8-Head Human Proportion Standard)}",
-            r"\text{Shoulder-to-Head Ratio} \approx 2.7 : 1 \quad \text{(Athletic Masculine V-Taper)}",
-            r"\text{Disciplined Dress} = \text{Blazer} + \text{Epaulettes} + \text{Shirt} + \text{Windsor Tie} + \text{Belt} + \text{Creased Slacks} + \text{Oxford Shoes}"
+            r"\text{Total Stature} = 7.8 \times H_{\text{head}} \quad \text{(Canonical Natural Human Proportion Standard)}",
+            r"\text{Shoulder Span} \approx 2.4 \times H_{\text{head}} \quad \text{(Balanced Natural Human Frame)}",
+            r"\text{Wardrobe Matrix} = \text{Cyber Android} \mid \text{Suit} \mid \text{Student} \mid \text{Scientist} \mid \text{Hoodie} \mid \text{Astronaut}"
         ],
         "steps": [
-            "1. **Canonical 8-Head Athletic Human Proportions**: Modeled after the classical artistic canon (Leonardo da Vinci / Andrew Loomis athletic mesomorph standard). The head height is proportioned to exactly 1/7.8th of total stature, eliminating cartoonish distortion and achieving true anatomical fidelity.",
-            "2. **Athletic V-Taper Torso & Shoulders**: Broad thoracic ribcage spanning 2.7x head width, sculpted with clavicle S-curves, acromion shoulder bridges, firm pectoralis major chest slabs, latissimus dorsi back wings, and chiseled 6-pack rectus abdominis tapering down to a lean waist and Apollo's belt (inguinal crease).",
-            "3. **Anatomical Arms & Legs**: Deltoid shoulder caps smoothly transitioning into biceps/triceps and brachioradialis forearms with 5-digit articulated hands reaching mid-thigh. Quadriceps with vastus medialis teardrop, patella kneecaps, gastrocnemius calf bellies, and articulated feet.",
-            "4. **Handsome Masculine Facial Sculpt**: Designed with golden-ratio facial architecture—sculpted frontal bone, defined cheekbones with model warmth, sharp jawline with cleft chin, symmetrical almond eyes with specular catchlights, modern swept pompadour quiff, straight dorsal nose, and charismatic resting smile.",
-            "5. **Disciplined Formal Suit (Active by Default)**: Bespoke midnight navy fine wool blazer with structured shoulder epaulettes, gold buttons, crisp poplin dress shirt with stiff spread collar, crimson silk tie with gold tie bar, 3-tier merit ribbon bar, folded pocket square, dark leather belt with buckle, creased trousers, and Oxford dress shoes."
+            "1. **Canonical Natural Human Proportions**: Proportioned after natural human anatomy, calibrated to realistic human dimensions without excessive hypertrophy or exaggerated muscular bulges.",
+            "2. **Natural Torso & Ribcage**: Smooth thoracic ribcage, natural collarbones, smooth continuous abdomen with subtle navel, and proportionate pelvis.",
+            "3. **Proportional Limbs**: Smooth upper arms and forearms tapering into natural 5-digit articulated hands, and continuous thighs tapering through patella kneecaps down to calves, ankles, and grounded feet.",
+            "4. **Complete Facial Anatomy**: Symmetrical almond eyes with corneas, irises, pupils, eyelids, and eyelashes, dorsal nose, anatomical ears, quiff hair, and articulated mouth with tongue, teeth, and lips that move during speech.",
+            "5. **Wardrobe System**: Six versatile outfits (Cyber Android V2, Disciplined Suit, Student Uniform, Scientist Lab Coat, Streetwear Hoodie, Astronaut Suit) tailored snugly to the normal human frame."
         ],
-        "analogy": "Like an athletic, disciplined presenter or officer whose physical proportions, posture, and tailoring match real human anatomy with effortless elegance!",
-        "pitfalls": "The 8-head anatomical scale is fully synchronized with the Three.js kinematic rig, maintaining realistic crease lines, joint rotations, and posture without clipping or distortion.",
-        "confidence": "100% Anatomical Human Canon Verified"
+        "analogy": "Like a real person standing in front of you—natural, dignified, and gracefully proportioned!",
+        "pitfalls": "All body dimensions are smoothly continuous without artificial ab blocks or muscle bulges, providing an authentic humanoid companion.",
+        "confidence": "100% Natural Human Proportion Standard Verified"
     }),
 
     # 2. AERODYNAMICS: HOW PLANES FLY
@@ -2852,7 +2853,8 @@ async def chat_endpoint(payload: ChatRequest):
                         # Strict 2.5s timeout and 0 retries to prevent blocking UI if quota exhausted
                         client = AsyncOpenAI(api_key=active_key, timeout=2.5, max_retries=0)
                         sys_prompt = (
-                            f"You are NOVA-AI v2.0, an ultra-fast, friendly, highly accurate educational AI study companion created by Abhijeeth. "
+                            f"You are Axiom, an ultra-fast, friendly, highly accurate voice-controlled 3D AI companion created by Abhijeeth. "
+                            f"Your voice wake command is 'Hey Axiom'. "
                             f"Subject: {subject}. Mode: {mode}. "
                             f"Format answers with: 1. Core summary, 2. Step-by-step breakdown with KaTeX math ($...$), 3. Intuitive analogy, 4. Exam pitfall."
                         )
@@ -3041,15 +3043,17 @@ async def health_check():
     has_key = bool(api_key and api_key.startswith("sk-") and not api_key.startswith("sk-proj-Your") and not OPENAI_KEY_EXHAUSTED)
     return {
         "status": "operational",
-        "name": "NOVA-AI v2.0",
+        "name": "Axiom",
         "creator": "Abhijeeth V S",
-        "version": "5.8.0",
+        "version": "6.1.0",
         "openai_configured": has_key,
         "features": [
+            "Voice-Controlled Operation via Wake Command 'Hey Axiom' (Speech-to-Text & Spoken TTS Output)",
             "NOVA-X Gen-2 Cybernetic Humanoid Android Chassis with Aerodynamic Ceramic Armor & Quantum Arc Reactor",
-            "Continuous Hands-Free Voice Command Operation with Spoken Execution & Audio HUD Feedback",
-            "Photorealistic Cornea, Realistic Facial Anatomy, Quiff Hair & Full Dynamic Hypertrophy Flex Poses",
-            "Complete Wardrobe Matrix (Cyber Android V2, Disciplined Suit, Student Uniform, Scientist Lab Coat, Hoodie, Space Suit, Muscular Physique)",
+            "Two-Way Hands-Free Voice Assistant with One-Click Microphone Permission Access & Spoken Audio Output",
+            "Continuous Voice Command Operation with Spoken Execution & Audio HUD Feedback",
+            "Photorealistic Cornea, Realistic Facial Anatomy, Expressive Articulated Lips & Quiff Hair",
+            "Complete Wardrobe Matrix (Cyber Android V2, Disciplined Suit, Student Uniform, Scientist Lab Coat, Hoodie, Space Suit)",
             "Integrated Neural Waveform Equalizer & Modern Glassmorphism Quick Action Chips",
             "Advanced Lexicon & Historical Etymological Intelligence",
             "Deterministic Math & Quadratic Equation Solver",

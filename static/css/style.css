@@ -376,96 +376,10 @@ body.theme-matrix .robot-hud-stage {
   font-weight: 700;
 }
 
-/* Dynamic Muscle Hypertrophy Control Bar */
-.hud-muscle-bar {
-  position: absolute;
-  top: 94px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(6, 11, 24, 0.90);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  padding: 4px 10px;
-  border-radius: 20px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
-  z-index: 30;
-  pointer-events: auto;
-  max-width: 95%;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.muscle-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  color: #f59e0b;
-  letter-spacing: 0.5px;
-  margin-right: 4px;
-  white-space: nowrap;
-}
-
-.muscle-pill {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 3px 9px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  white-space: nowrap;
-  user-select: none;
-}
-
-.muscle-pill:hover {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: #f59e0b;
-  color: var(--text-main);
-  transform: translateY(-1px);
-}
-
-.muscle-pill.active {
-  background: rgba(245, 158, 11, 0.25);
-  border-color: #f59e0b;
-  color: #fbbf24;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
-  font-weight: 700;
-}
-
-.muscle-gain-btn {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.35));
-  border: 1px solid #f59e0b;
-  color: #fef3c7;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  white-space: nowrap;
-}
-
-.muscle-gain-btn:hover {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.45), rgba(239, 68, 68, 0.55));
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.5);
-  transform: translateY(-1px) scale(1.03);
-}
-
 /* 3D Orbit & Zoom Control Hint */
 .hud-control-hint {
   position: absolute;
-  top: 134px;
+  top: 92px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -1144,6 +1058,39 @@ input:checked + .slider:before { transform: translateX(16px); }
   box-shadow: 0 0 10px var(--accent-glow);
 }
 
+.voice-assistant-glow-btn {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(99, 102, 241, 0.35));
+  border: 1px solid var(--accent);
+  color: #38bdf8;
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+  transition: all 0.25s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.voice-assistant-glow-btn:hover {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.50), rgba(99, 102, 241, 0.60));
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.6);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.voice-assistant-glow-btn.active {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.35), rgba(16, 185, 129, 0.45));
+  border-color: #22c55e;
+  color: #4ade80;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.6);
+  animation: pulse-voice-btn 1.4s infinite alternate;
+}
+
+@keyframes pulse-voice-btn {
+  0% { box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+  100% { box-shadow: 0 0 20px rgba(34, 197, 94, 0.9); }
+}
+
 /* Quick Prompts Bar */
 .quick-prompts-row {
   padding: 6px 18px;
@@ -1461,13 +1408,321 @@ input:checked + .slider:before { transform: translateX(16px); }
   .robot-hud-stage { height: 440px; border-right: none; border-bottom: 1px solid var(--border-color); }
   .study-terminal { height: 650px; }
   .hud-wardrobe-bar { top: 48px; max-width: 96%; padding: 2px 6px; }
-  .hud-muscle-bar { top: 82px; max-width: 96%; padding: 2px 6px; }
-  .muscle-pill { font-size: 10px; padding: 2px 6px; }
-  .muscle-gain-btn { font-size: 10px; padding: 2px 7px; }
   .outfit-pill { font-size: 10.5px; padding: 3px 7px; }
   .hud-control-hint { display: none; }
   .hud-actions-bar { bottom: 50px; max-width: 96%; }
   .action-btn { font-size: 10.5px; padding: 3px 7px; }
   .hud-bottom-bar { bottom: 10px; }
   .hud-btn { font-size: 10px; padding: 3px 6px; }
+}
+
+/* ==========================================================================
+   Voice Call with Axiom (Live Interactive Phone & Full Duplex Call HUD)
+   ========================================================================== */
+
+.call-btn {
+  background: rgba(16, 185, 129, 0.15) !important;
+  border-color: #10b981 !important;
+  color: #34d399 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
+  transition: all 0.25s ease;
+}
+
+.call-btn:hover {
+  background: rgba(16, 185, 129, 0.3) !important;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
+  transform: translateY(-1px);
+}
+
+.call-btn.in-call {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border-color: #ef4444 !important;
+  color: #fca5a5 !important;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.4);
+  animation: pulse-call-btn 1.4s infinite ease-in-out;
+}
+
+.call-hud-pill {
+  background: rgba(16, 185, 129, 0.15) !important;
+  border-color: #10b981 !important;
+  color: #34d399 !important;
+  font-weight: 700;
+}
+
+.call-hud-pill:hover {
+  background: rgba(16, 185, 129, 0.3) !important;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+}
+
+.call-hud-pill.in-call {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border-color: #ef4444 !important;
+  color: #fca5a5 !important;
+  animation: pulse-call-btn 1.4s infinite ease-in-out;
+}
+
+@keyframes pulse-call-btn {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.3);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+    transform: scale(1.03);
+  }
+}
+
+/* Call Overlay Banner inside 3D Viewport */
+.call-overlay-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px;
+  background: rgba(10, 15, 29, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 9999px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 189, 248, 0.25);
+  font-family: var(--font-mono);
+  animation: slideDownCall 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: auto;
+}
+
+.call-overlay-banner.hidden {
+  display: none !important;
+}
+
+@keyframes slideDownCall {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.call-pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981;
+  animation: pulse-call-dot 1.2s infinite alternate;
+}
+
+@keyframes pulse-call-dot {
+  0% { opacity: 0.4; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 14px #10b981; }
+}
+
+.call-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.call-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.5px;
+}
+
+.call-timer {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.call-wave-visual {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 4px;
+}
+
+.call-wave-visual span {
+  display: inline-block;
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: #38bdf8;
+  transition: height 0.1s ease;
+}
+
+.call-wave-visual.active span {
+  animation: callWaveBounce 0.8s infinite ease-in-out;
+}
+
+.call-wave-visual.active span:nth-child(1) { animation-delay: 0.0s; }
+.call-wave-visual.active span:nth-child(2) { animation-delay: 0.15s; }
+.call-wave-visual.active span:nth-child(3) { animation-delay: 0.3s; }
+.call-wave-visual.active span:nth-child(4) { animation-delay: 0.45s; }
+.call-wave-visual.active span:nth-child(5) { animation-delay: 0.6s; }
+
+@keyframes callWaveBounce {
+  0%, 100% { height: 4px; }
+  50% { height: 16px; background: #a855f7; }
+}
+
+.call-btn-mini {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border-radius: 9999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s ease;
+}
+
+.call-btn-mini:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.call-btn-mini.muted {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: #f59e0b;
+  color: #fbbf24;
+}
+
+.call-btn-mini.hangup {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+.call-btn-mini.hangup:hover {
+  background: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+}
+
+/* Incoming Call Pop-up Modal */
+.incoming-call-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 32px;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(20px);
+  border: 2px solid #38bdf8;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.4);
+  font-family: var(--font-sans);
+  text-align: center;
+  animation: bounceInCall 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.incoming-call-modal.hidden {
+  display: none !important;
+}
+
+@keyframes bounceInCall {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.caller-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #38bdf8 0%, #1e293b 80%);
+  border: 2px solid #38bdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.6);
+  position: relative;
+  margin-bottom: 12px;
+  animation: avatarRingPulse 1.6s infinite ease-out;
+}
+
+@keyframes avatarRingPulse {
+  0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+  70% { box-shadow: 0 0 0 20px rgba(56, 189, 248, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+}
+
+.caller-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+
+.caller-sub {
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: #94a3b8;
+  margin-bottom: 20px;
+}
+
+.caller-actions {
+  display: flex;
+  gap: 16px;
+}
+
+.call-action-btn {
+  padding: 10px 22px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.call-action-btn.accept {
+  background: #10b981;
+  color: white;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+}
+
+.call-action-btn.accept:hover {
+  background: #059669;
+  transform: scale(1.05);
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.7);
+}
+
+.call-action-btn.decline {
+  background: #ef4444;
+  color: white;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.4);
+}
+
+.call-action-btn.decline:hover {
+  background: #dc2626;
+  transform: scale(1.05);
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.7);
 }
