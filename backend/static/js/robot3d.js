@@ -13,7 +13,8 @@
  *   - TWO REAL HUMANOID ARTICULATED LEGS (Pelvis, Dual Thighs/Femurs, Patellar Chrome Knee Caps with Glowing Halos, Dual Calves/Shins with Cooling Vents & Hydraulic Shocks, Dual-Axis Ankle Gimbals, Grounded Cyber Combat Boots)
  *   - Ground Holographic Projector Stage with Grid Projections & Concentric Light Rings
  * - Wardrobe & Outfits Engine:
- *   - "cyber": High-Tech Titanium Exoskeleton Armor with Chrome Hydraulics & Neon Conduits
+ *   - "suit": Disciplined Bespoke Tailored Suit, Collar, Crimson Silk Tie, Trousers & Oxford Shoes
+ *   - "physique": Natural Humanoid Body with Normal Proportions
  *   - "student": School Uniform Blazer, Shirt Collar, Red Necktie, Trousers & Dress Shoes
  *   - "scientist": White Research Lab Coat, Stethoscope, Smart Glasses, ID Badge & Tailored Slacks
  *   - "hoodie": Urban Streetwear Hoodie, Kangaroo Pocket, Tech Denim Jeans & High-Top Sneakers
@@ -76,9 +77,9 @@ class Robot3D {
     this.coreLight = null;
     this.holoStage = null;
 
-    // Wardrobe Outfits Container & Active Outfit (Defaults to Next-Gen V2.0 Cyber Android)
+    // Wardrobe Outfits Container & Active Outfit (Defaults to Disciplined Bespoke Suit)
     this.wardrobeGroup = null;
-    this.currentOutfit = "cyber"; // 'cyber' (V2 Next-Gen Android), 'suit', 'student', 'scientist', 'hoodie', 'astronaut', 'physique'
+    this.currentOutfit = "suit"; // 'suit' (Disciplined Bespoke Suit), 'student', 'scientist', 'hoodie', 'astronaut', 'physique'
     this.outfitMeshes = {};
 
     // Dynamic Muscle Hypertrophy System (Default: Slim & Slender)
@@ -257,28 +258,28 @@ class Robot3D {
   }
 
   setupLights() {
-    // Soft ambient wrap light (simulates sky bounce / environment)
-    this.ambientLight = new THREE.AmbientLight(0xfff8f0, 0.52);
+    // Soft warm ambient wrap
+    this.ambientLight = new THREE.AmbientLight(0xfff7f0, 0.60);
     this.scene.add(this.ambientLight);
 
-    // Key light — primary skin illumination (warm natural sunlight angle)
-    this.keyLight = new THREE.DirectionalLight(0xfff5e8, 1.05);
-    this.keyLight.position.set(3.5, 6, 5.5);
+    // Key light — studio sunlight angle with clear crisp dermal modeling
+    this.keyLight = new THREE.DirectionalLight(0xfff5ea, 1.15);
+    this.keyLight.position.set(3.0, 5.0, 4.5);
     this.scene.add(this.keyLight);
 
-    // Fill light — soft warm bounce from left (lifts shadow side of face)
-    this.fillLight = new THREE.DirectionalLight(0xffe8d0, 0.52);
-    this.fillLight.position.set(-4, 4, 4);
+    // Fill light — soft warm bounce lifting facial shadows
+    this.fillLight = new THREE.DirectionalLight(0xffe8d8, 0.55);
+    this.fillLight.position.set(-3.5, 3.5, 3.5);
     this.scene.add(this.fillLight);
 
-    // Portrait front light — dedicated soft frontal fill for facial clarity
-    this.faceLight = new THREE.DirectionalLight(0xfff8f0, 0.55);
-    this.faceLight.position.set(0, 0.8, 4.5);
+    // Dedicated portrait frontal light — delivers high clarity on facial features & skin
+    this.faceLight = new THREE.DirectionalLight(0xfff8f2, 0.70);
+    this.faceLight.position.set(0.2, 0.9, 3.2);
     this.scene.add(this.faceLight);
 
-    // Eye-level portrait light — specifically illuminates the eye sockets
-    this.eyePortraitLight = new THREE.DirectionalLight(0xfff2e8, 0.42);
-    this.eyePortraitLight.position.set(0, 0.3, 4.0);
+    // Dedicated eye-level clarity light — illuminates eye sockets for sparkling clear eyes
+    this.eyePortraitLight = new THREE.DirectionalLight(0xfff5ed, 0.55);
+    this.eyePortraitLight.position.set(0, 0.75, 2.5);
     this.scene.add(this.eyePortraitLight);
 
     // Rim / hair light — separates head from background
@@ -390,31 +391,31 @@ class Robot3D {
     });
 
     // --- REALISTIC HUMAN DERMAL & MUSCLE SHADING ---
-    // Primary human skin: Warm natural masculine undertones with realistic hemoglobin subsurface warmth
+    // Primary human skin: Crystal-clear natural healthy human skin with clean dermal scatter
     this.matSkin = new THREE.MeshStandardMaterial({
-      color: 0xd69974,       // Warm natural masculine human skin
-      roughness: 0.48,
+      color: 0xdfaa8e,       // Healthy, warm natural human skin tone
+      roughness: 0.52,
       metalness: 0.0,
-      emissive: 0x3d170a,    // Rich biological hemoglobin warmth
-      emissiveIntensity: 0.20
+      emissive: 0x1f0e08,    // Subtle clean subcutaneous warmth
+      emissiveIntensity: 0.05
     });
 
-    // Muscle highlight: specular dermal sheen on facial high points (brow, cheekbones, nose bridge, chin)
+    // Facial high points: clean specular dermal highlight (forehead, cheekbones, nose bridge, chin)
     this.matSkinHighlight = new THREE.MeshStandardMaterial({
-      color: 0xebd0ba,       // Natural biological highlight for facial prominence
-      roughness: 0.35,
+      color: 0xf2d2c0,       // Crisp biological highlight for facial definition
+      roughness: 0.38,
       metalness: 0.0,
-      emissive: 0x3d180a,
-      emissiveIntensity: 0.16
+      emissive: 0x1f0e08,
+      emissiveIntensity: 0.04
     });
 
-    // Muscle shadow/separation: soft warm anatomical contours and creases
+    // Anatomical separation: soft warm shadow contours and creases
     this.matSkinShadow = new THREE.MeshStandardMaterial({
-      color: 0xaa6448,       // Natural warm anatomical shadow tone
-      roughness: 0.68,
+      color: 0xb0755a,       // Warm anatomical shadow tone
+      roughness: 0.65,
       metalness: 0.0,
-      emissive: 0x220c06,
-      emissiveIntensity: 0.12
+      emissive: 0x120603,
+      emissiveIntensity: 0.03
     });
 
     // Subtle natural masculine vascularity (veins on pumped biceps/forearms)
@@ -464,19 +465,17 @@ class Robot3D {
     });
 
     this.matLips = new THREE.MeshStandardMaterial({
-      color: 0xbe686c, // Healthy natural masculine vermilion lips
-      roughness: 0.40,
+      color: 0xc46e72, // Healthy natural masculine vermilion lips
+      roughness: 0.38,
       metalness: 0.0,
-      emissive: 0x3a0c0c,
-      emissiveIntensity: 0.14
+      emissive: 0x240a0c,
+      emissiveIntensity: 0.06
     });
 
     this.matSclera = new THREE.MeshStandardMaterial({
-      color: 0xf6f3ee,       // Warm biological off-white
-      roughness: 0.08,
-      metalness: 0.0,
-      emissive: 0x0c0806,
-      emissiveIntensity: 0.04
+      color: 0xffffff,       // Pure brilliant white biological sclera
+      roughness: 0.12,
+      metalness: 0.0
     });
 
     this.matCaruncle = new THREE.MeshStandardMaterial({
@@ -529,21 +528,21 @@ class Robot3D {
     });
 
     this.matHumanIris = new THREE.MeshStandardMaterial({
-      color: 0x2b4e6d, // Rich natural hazel-slate biological human iris
-      roughness: 0.28,
-      metalness: 0.05
+      color: 0x2b5b7e, // Brilliant, clear, luminous hazel-slate human iris
+      roughness: 0.20,
+      metalness: 0.04
     });
 
     this.matHumanIrisCollarette = new THREE.MeshStandardMaterial({
-      color: 0x1e3d55, // Pupillary collarette & striae ring
-      roughness: 0.25,
-      metalness: 0.06
+      color: 0x1a384f, // Pupillary collarette & striae ring
+      roughness: 0.22,
+      metalness: 0.04
     });
 
     this.matHumanIrisFibers = new THREE.MeshStandardMaterial({
-      color: 0x5a82a0, // Radial ciliary fibers
-      roughness: 0.25,
-      metalness: 0.04
+      color: 0x5588aa, // Radial ciliary fibers
+      roughness: 0.22,
+      metalness: 0.03
     });
 
     // --- REFINED HUMAN MENSWEAR CLOTHING MATERIALS ---
@@ -753,6 +752,12 @@ class Robot3D {
     forehead.rotation.x = -0.10;
     this.headGroup.add(forehead);
 
+    // Dermal Frontal Highlight (Gives clear, living dimension to the forehead)
+    const foreheadHighlight = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), this.matSkinHighlight);
+    foreheadHighlight.scale.set(1.10, 0.65, 0.60);
+    foreheadHighlight.position.set(0, 0.23, 0.32);
+    this.headGroup.add(foreheadHighlight);
+
     // Central Glabella (Depression between the brows above nasal root)
     const glabella = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), this.matSkin);
     glabella.scale.set(1.2, 0.8, 0.6);
@@ -808,6 +813,12 @@ class Robot3D {
       nasolabial.rotation.z = isLeft ? -0.32 : 0.32;
       nasolabial.rotation.y = isLeft ? 0.15 : -0.15;
       this.headGroup.add(nasolabial);
+
+      // High Cheekbone Specular Sheen (Catches studio light for distinct facial planes)
+      const cheekHighlight = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), this.matSkinHighlight);
+      cheekHighlight.scale.set(0.9, 0.8, 0.6);
+      cheekHighlight.position.set(cx * 0.95, -0.015, 0.380);
+      this.headGroup.add(cheekHighlight);
     });
 
     // ==========================================
@@ -854,6 +865,12 @@ class Robot3D {
     const chinCleft = new THREE.Mesh(chinCleftGeo, this.matSkinShadow);
     chinCleft.position.set(0, -0.325, 0.428);
     this.headGroup.add(chinCleft);
+
+    // Mental Eminence Chin Highlight
+    const chinHighlight = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 14), this.matSkinHighlight);
+    chinHighlight.scale.set(1.1, 0.8, 0.7);
+    chinHighlight.position.set(0, -0.315, 0.420);
+    this.headGroup.add(chinHighlight);
 
     // ==========================================
     // 4. NORMAL HUMAN HAIR GROWTH SYSTEM
@@ -1235,6 +1252,12 @@ class Robot3D {
     bridge.position.set(0, 0.025, 0.035);
     noseGroup.add(bridge);
 
+    // Straight Nasal Dorsal Light Ridge (Defines straight masculine nose profile)
+    const bridgeHighlight = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.135, 10), this.matSkinHighlight);
+    bridgeHighlight.position.set(0, 0.025, 0.052);
+    bridgeHighlight.rotation.x = 0.30;
+    noseGroup.add(bridgeHighlight);
+
     // Lateral Nasal Sidewalls (Smooth anatomical bridge slope)
     [-0.032, 0.032].forEach((nx) => {
       const isLeft = nx < 0;
@@ -1316,8 +1339,6 @@ class Robot3D {
     const philtrumGrooveGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.070, 10);
     philtrumGrooveGeo.scale(1.2, 1.0, 0.45);
     const philtrumGroove = new THREE.Mesh(philtrumGrooveGeo, this.matSkinShadow);
-    philtrumGroove.position.set(0, -0.125, 0.058);
-    noseGroup.add(philtrumGroove);
     philtrumGroove.position.set(0, -0.125, 0.058);
     noseGroup.add(philtrumGroove);
 
@@ -1626,340 +1647,272 @@ class Robot3D {
     const eyeGroup = new THREE.Group();
     eyeGroup.position.set(xPos, 0.065, 0.44);
 
-    // ── 1. DEEP ORBITAL SOCKET CAVITY SHADOW ──────────────────────────────────
-    const socketShadowGeo = new THREE.SphereGeometry(0.108, 24, 24);
-    const socketShadow = new THREE.Mesh(socketShadowGeo, new THREE.MeshStandardMaterial({
-      color: 0x1a0e08,
+    // ── 1. RECESSED POSTERIOR ORBITAL BOWL (Strictly behind eyeball) ─────────
+    const socketBowlGeo = new THREE.SphereGeometry(0.092, 24, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5);
+    const socketBowl = new THREE.Mesh(socketBowlGeo, new THREE.MeshStandardMaterial({
+      color: 0x1f100a,
       roughness: 0.95,
       metalness: 0.0
     }));
-    socketShadow.position.set(0, 0, -0.045);
-    eyeGroup.add(socketShadow);
+    socketBowl.position.set(0, 0, -0.055);
+    eyeGroup.add(socketBowl);
 
-    // ── 2. ALMOND-SHAPED PALPEBRAL ORBITAL RIM & CANTHI ──────────────────────
-    const almondArchGeo = new THREE.TorusGeometry(0.106, 0.012, 18, 36);
-    almondArchGeo.scale(1.22, 0.84, 1.0);
-    const socketRim = new THREE.Mesh(almondArchGeo, this.matSkin);
-    socketRim.rotation.z = isLeft ? 0.08 : -0.08; // Positive natural canthal tilt
-    socketRim.position.set(0, 0, 0.018);
+    // ── 2. CRISP ALMOND-SHAPED PALPEBRAL OPENING RIM & CANTHI ────────────────
+    const almondRimGeo = new THREE.TorusGeometry(0.096, 0.009, 16, 36);
+    almondRimGeo.scale(1.22, 0.76, 1.0);
+    const socketRim = new THREE.Mesh(almondRimGeo, this.matSkin);
+    socketRim.rotation.z = isLeft ? 0.07 : -0.07; // Natural positive canthal tilt
+    socketRim.position.set(0, 0, 0.022);
     eyeGroup.add(socketRim);
 
-    // Inner Corner (Medial Canthus) with natural tear duct prominence
-    const innerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.015, 14, 14), this.matSkin);
+    // Inner Corner (Medial Canthus) with natural tear duct (Lacrimal Caruncle)
+    const innerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.014, 14, 14), this.matCaruncle);
     innerCorner.scale.set(1.4, 0.75, 0.75);
-    innerCorner.position.set(isLeft ? 0.086 : -0.086, -0.006, 0.016);
+    innerCorner.position.set(isLeft ? 0.082 : -0.082, -0.004, 0.020);
     eyeGroup.add(innerCorner);
 
     // Outer Corner (Lateral Canthus)
-    const outerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 12), this.matSkin);
-    outerCorner.scale.set(1.2, 0.75, 0.75);
-    outerCorner.position.set(isLeft ? -0.088 : 0.088, 0.008, 0.014);
+    const outerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), this.matSkin);
+    outerCorner.scale.set(1.2, 0.70, 0.70);
+    outerCorner.position.set(isLeft ? -0.084 : 0.084, 0.008, 0.018);
     eyeGroup.add(outerCorner);
 
-    // Lacrimal Caruncle (Natural pink inner tear gland node)
-    const caruncle = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), this.matCaruncle);
-    caruncle.scale.set(1.15, 0.80, 0.85);
-    caruncle.position.set(isLeft ? 0.076 : -0.076, -0.006, 0.022);
-    eyeGroup.add(caruncle);
-
-    // Lacrimal Lake (Moist tear fluid pool at inner corner)
-    const lakeGeo = new THREE.SphereGeometry(0.0065, 10, 10);
-    const lake = new THREE.Mesh(lakeGeo, new THREE.MeshStandardMaterial({
-      color: 0xc8e8f0,
-      roughness: 0.0,
-      metalness: 0.25,
-      transparent: true,
-      opacity: 0.65
-    }));
+    // Moist Tear Lake at inner corner
+    const lake = new THREE.Mesh(
+      new THREE.SphereGeometry(0.006, 10, 10),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.0,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false
+      })
+    );
     lake.scale.set(1.2, 0.5, 0.9);
-    lake.position.set(isLeft ? 0.072 : -0.072, -0.005, 0.026);
+    lake.position.set(isLeft ? 0.076 : -0.076, -0.004, 0.024);
     eyeGroup.add(lake);
 
-    // ── 3. WHITE EYEBALL SCLERA GLOBE ─────────────────────────────────────────
-    // Eyeball globe sits cleanly inside socket with anterior pole at z = +0.030
-    const eyeballGeo = new THREE.SphereGeometry(0.092, 36, 36);
+    // ── 3. PURE BRILLIANT WHITE BIOLOGICAL EYEBALL SCLERA ────────────────────
+    const eyeballGeo = new THREE.SphereGeometry(0.088, 36, 36);
     const eyeball = new THREE.Mesh(eyeballGeo, this.matSclera);
-    eyeball.position.set(0, 0, -0.062);
+    eyeball.position.set(0, 0, -0.055);
     eyeGroup.add(eyeball);
 
-    // Scleral Upper Eyelid Cast Shadow (Soft anatomical depth shadow across top of globe)
-    const scleraShadowGeo = new THREE.TorusGeometry(0.080, 0.007, 10, 28, Math.PI * 0.85);
-    scleraShadowGeo.scale(1.22, 0.80, 1.0);
+    // Soft upper scleral shadow cast by upper orbital brow
+    const scleraShadowGeo = new THREE.TorusGeometry(0.078, 0.006, 10, 28, Math.PI * 0.85);
+    scleraShadowGeo.scale(1.20, 0.76, 1.0);
     const scleraShadow = new THREE.Mesh(scleraShadowGeo, new THREE.MeshStandardMaterial({
-      color: 0x9e7a68,
-      roughness: 0.65,
+      color: 0x906854,
+      roughness: 0.75,
       metalness: 0.0,
       transparent: true,
-      opacity: 0.42
+      opacity: 0.32,
+      depthWrite: false
     }));
-    scleraShadow.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    scleraShadow.position.set(0, 0.024, 0.026);
+    scleraShadow.rotation.z = Math.PI + (isLeft ? 0.07 : -0.07);
+    scleraShadow.position.set(0, 0.022, 0.025);
     eyeGroup.add(scleraShadow);
 
-    // Scleral Blood Vessels (Fine red episcleral capillary branches)
+    // Fine delicate episcleral micro-vessels
     const veinData = [
-      { x:  0.052, y:  0.018, a:  0.55 },
-      { x: -0.048, y:  0.015, a: -0.48 },
-      { x:  0.028, y: -0.038, a: -1.25 },
-      { x: -0.022, y: -0.034, a:  1.15 },
-      { x:  0.038, y:  0.032, a:  0.85 },
-      { x: -0.035, y: -0.024, a: -0.95 }
+      { x:  0.048, y:  0.016, a:  0.55 },
+      { x: -0.045, y:  0.014, a: -0.48 },
+      { x:  0.026, y: -0.034, a: -1.25 },
+      { x: -0.020, y: -0.030, a:  1.15 }
     ];
     veinData.forEach(vp => {
-      const veinGeo = new THREE.CylinderGeometry(0.0004, 0.0008, 0.028, 4);
+      const veinGeo = new THREE.CylinderGeometry(0.0004, 0.0006, 0.024, 4);
       const vein = new THREE.Mesh(veinGeo, this.matScleraVein);
-      vein.position.set(vp.x, vp.y, 0.034);
+      vein.position.set(vp.x, vp.y, 0.031);
       vein.rotation.z = vp.a;
       eyeGroup.add(vein);
     });
 
-    // ── 4. GAZE ASSEMBLY (Human Iris, Limbal Ring, Ciliary Fibers, Pupil) ─────
-    // Gaze group sits directly on anterior pole of eyeball and moves with eye tracking
+    // ── 4. HIGH-CLARITY GAZE ASSEMBLY (Iris, Limbal Ring, Pupil, Catchlights) ──
     const gazeGroup = new THREE.Group();
-    gazeGroup.position.set(0, 0, 0.030);
+    gazeGroup.position.set(0, 0, 0.0335);
     eyeGroup.add(gazeGroup);
 
-    // 4a. Deep Obsidian Limbal Ring (Defines biological boundary of iris)
-    const limbalRingGeo = new THREE.TorusGeometry(0.0485, 0.0035, 16, 40);
+    // 4a. Deep Obsidian Limbal Ring (High contrast iris border)
+    const limbalRingGeo = new THREE.TorusGeometry(0.046, 0.0032, 16, 40);
     const limbalRing = new THREE.Mesh(limbalRingGeo, this.matIrisRing);
     limbalRing.position.set(0, 0, 0.0010);
     gazeGroup.add(limbalRing);
 
-    // 4b. Biological Iris Stroma Base (Rich natural hazel-slate human iris)
-    const irisDisk = new THREE.Mesh(new THREE.CircleGeometry(0.0480, 48), this.matHumanIris);
+    // 4b. Luminous Biological Iris Stroma (Brilliant hazel-slate blue)
+    const irisDisk = new THREE.Mesh(new THREE.CircleGeometry(0.0455, 48), this.matHumanIris);
     irisDisk.position.set(0, 0, 0.0012);
     gazeGroup.add(irisDisk);
 
-    // 4c. Radial Ciliary Fibers (32 delicate spokes giving rich biological iris depth)
-    const fiberColors = [0x5a82a0, 0x8a6d3b, 0x355a7a, 0x426858];
+    // 4c. Radial Ciliary Fibers (Detailed authentic human iris depth)
+    const fiberColors = [0x5084a8, 0x8c724c, 0x3d688a, 0x5a8572];
     for (let f = 0; f < 32; f++) {
       const angle = (f / 32) * Math.PI * 2;
-      const fiberLen = 0.016 + (f % 3) * 0.003;
-      const fiberGeo = new THREE.PlaneGeometry(0.0011, fiberLen);
-      const fiberMat = new THREE.MeshStandardMaterial({
+      const fiberLen = 0.015 + (f % 3) * 0.003;
+      const fiberGeo = new THREE.PlaneGeometry(0.0012, fiberLen);
+      const fiberMat = new THREE.MeshBasicMaterial({
         color: fiberColors[f % 4],
-        roughness: 0.25,
-        metalness: 0.04,
         transparent: true,
-        opacity: 0.65
+        opacity: 0.72
       });
       const fiber = new THREE.Mesh(fiberGeo, fiberMat);
-      const rad = 0.036;
-      fiber.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad, 0.0020);
+      const rad = 0.033;
+      fiber.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad, 0.0018);
       fiber.rotation.z = angle + Math.PI / 2;
       gazeGroup.add(fiber);
     }
 
-    // 4d. Pupillary Collarette (Natural zigzag ring dividing iris zones)
+    // 4d. Pupillary Collarette Ring
     const collarette = new THREE.Mesh(
-      new THREE.TorusGeometry(0.027, 0.0022, 12, 36),
+      new THREE.TorusGeometry(0.025, 0.0020, 12, 36),
       this.matHumanIrisCollarette
     );
-    collarette.position.set(0, 0, 0.0024);
+    collarette.position.set(0, 0, 0.0022);
     gazeGroup.add(collarette);
 
-    // 4e. Inner Pupillary Zone (Subtle warm hazel gradient ring near pupil)
-    const innerZoneMat = new THREE.MeshStandardMaterial({
-      color: 0x261e16,
-      roughness: 0.28,
-      metalness: 0.02
-    });
-    const innerZone = new THREE.Mesh(new THREE.RingGeometry(0.017, 0.027, 36), innerZoneMat);
-    innerZone.position.set(0, 0, 0.0026);
+    // 4e. Inner Warm Amber Pupillary Zone
+    const innerZoneMat = new THREE.MeshBasicMaterial({ color: 0x3d2716 });
+    const innerZone = new THREE.Mesh(new THREE.RingGeometry(0.016, 0.025, 36), innerZoneMat);
+    innerZone.position.set(0, 0, 0.0024);
     gazeGroup.add(innerZone);
 
-    // 4f. Deep Obsidian Human Pupil (Light-absorbing aperture - dilates cognitively)
+    // 4f. Deep Obsidian Light-Absorbing Pupil Core
     const pupilObsidian = new THREE.Mesh(
-      new THREE.CircleGeometry(0.0180, 36),
+      new THREE.CircleGeometry(0.0165, 36),
       new THREE.MeshBasicMaterial({ color: 0x000000 })
     );
-    pupilObsidian.position.set(0, 0, 0.0030);
+    pupilObsidian.position.set(0, 0, 0.0028);
     gazeGroup.add(pupilObsidian);
 
-    // 4g. Pupil Sphincter Muscle Ring
-    const sphincter = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0185, 0.0012, 10, 32),
-      this.matIrisRing
-    );
-    sphincter.position.set(0, 0, 0.0032);
-    gazeGroup.add(sphincter);
-
-    // 4h. Primary Specular Catchlight (Key light glint at 1:30 o'clock)
+    // 4g. Sparkling Crystal-Clear Specular Catchlights (Glints of life)
     const catchlight1 = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0062, 12, 12),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xffffff,
-        emissiveIntensity: 1.8,
-        roughness: 0.0,
-        metalness: 0.0
-      })
+      new THREE.CircleGeometry(0.0048, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    catchlight1.position.set(0.012, 0.013, 0.010);
+    catchlight1.position.set(0.011, 0.012, 0.0034);
     gazeGroup.add(catchlight1);
 
-    // 4i. Secondary Specular Catchlight (Soft skylight bounce at 7:30 o'clock)
     const catchlight2 = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0032, 10, 10),
-      new THREE.MeshStandardMaterial({
-        color: 0xdceeff,
-        emissive: 0xdceeff,
-        emissiveIntensity: 0.9,
-        roughness: 0.0,
-        metalness: 0.0
-      })
+      new THREE.CircleGeometry(0.0024, 12),
+      new THREE.MeshBasicMaterial({ color: 0xd8eeff })
     );
-    catchlight2.position.set(-0.010, -0.011, 0.008);
+    catchlight2.position.set(-0.010, -0.010, 0.0034);
     gazeGroup.add(catchlight2);
 
-    // ── 5. REFRACTIVE CORNEA DOME (Glassy optical moisture) ───────────────────
-    const corneaGeo = new THREE.SphereGeometry(0.052, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
-    const corneaMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
-      roughness: 0.0,
-      metalness: 0.0,
-      transmission: 0.94,
-      transparent: true,
-      opacity: 0.16,
-      ior: 1.376 // Exact biological human cornea refraction index
-    });
-    const cornea = new THREE.Mesh(corneaGeo, corneaMat);
-    cornea.position.set(0, 0, 0.027);
-    eyeGroup.add(cornea);
-
-    // Outer Scleral Moisture Shell (Glossy living sheen over exposed eye)
-    const moistureShellGeo = new THREE.SphereGeometry(0.093, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
-    const moistureShell = new THREE.Mesh(moistureShellGeo, new THREE.MeshStandardMaterial({
+    // ── 5. ULTRA-CLEAR GLASSY CORNEA DOME (Specular sheen, depthWrite: false) ─
+    const corneaGeo = new THREE.SphereGeometry(0.048, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.45);
+    const corneaMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.02,
       metalness: 0.06,
       transparent: true,
-      opacity: 0.08
-    }));
-    moistureShell.position.set(0, 0, -0.060);
-    eyeGroup.add(moistureShell);
+      opacity: 0.14,
+      depthWrite: false
+    });
+    const cornea = new THREE.Mesh(corneaGeo, corneaMat);
+    cornea.position.set(0, 0, 0.028);
+    eyeGroup.add(cornea);
 
     // ── 6. EYELID TARSAL MARGINS & WATERLINE ──────────────────────────────────
-    // Upper Waterline (Peach mucosal intermarginal strip)
-    const upperWaterlineGeo = new THREE.TorusGeometry(0.076, 0.0038, 10, 32, Math.PI * 0.88);
-    upperWaterlineGeo.scale(1.22, 0.82, 1.0);
+    const upperWaterlineGeo = new THREE.TorusGeometry(0.074, 0.0034, 10, 32, Math.PI * 0.88);
+    upperWaterlineGeo.scale(1.22, 0.80, 1.0);
     const upperWaterline = new THREE.Mesh(upperWaterlineGeo, new THREE.MeshStandardMaterial({
-      color: 0xd69a88,
-      roughness: 0.55,
+      color: 0xdca090,
+      roughness: 0.50,
       metalness: 0.0
     }));
-    upperWaterline.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    upperWaterline.position.set(0, 0.013, 0.028);
+    upperWaterline.rotation.z = Math.PI + (isLeft ? 0.07 : -0.07);
+    upperWaterline.position.set(0, 0.013, 0.026);
     eyeGroup.add(upperWaterline);
 
-    // Lower Waterline
-    const lowerWaterlineGeo = new THREE.TorusGeometry(0.074, 0.0032, 10, 28, Math.PI * 0.78);
-    lowerWaterlineGeo.scale(1.18, 0.78, 1.0);
+    const lowerWaterlineGeo = new THREE.TorusGeometry(0.072, 0.0028, 10, 28, Math.PI * 0.78);
+    lowerWaterlineGeo.scale(1.18, 0.76, 1.0);
     const lowerWaterline = new THREE.Mesh(lowerWaterlineGeo, new THREE.MeshStandardMaterial({
-      color: 0xd09484,
-      roughness: 0.58,
+      color: 0xd49888,
+      roughness: 0.52,
       metalness: 0.0
     }));
-    lowerWaterline.rotation.z = isLeft ? 0.08 : -0.08;
-    lowerWaterline.position.set(0, -0.013, 0.026);
+    lowerWaterline.rotation.z = isLeft ? 0.07 : -0.07;
+    lowerWaterline.position.set(0, -0.013, 0.024);
     eyeGroup.add(lowerWaterline);
 
-    // ── 7. NATURAL EYELID FOLDS & EYELASHES ────────────────────────────────────
-    // Upper Eyelid Fold (wraps top 15% of iris for natural, relaxed human gaze)
-    const upperFoldGeo = new THREE.TorusGeometry(0.082, 0.0075, 12, 32, Math.PI * 0.88);
-    upperFoldGeo.scale(1.24, 0.82, 1.0);
+    // ── 7. NATURAL EYELID FOLDS & CURVED EYELASHES ────────────────────────────
+    const upperFoldGeo = new THREE.TorusGeometry(0.080, 0.0068, 12, 32, Math.PI * 0.88);
+    upperFoldGeo.scale(1.23, 0.80, 1.0);
     const upperFold = new THREE.Mesh(upperFoldGeo, this.matSkin);
-    upperFold.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    upperFold.position.set(0, 0.016, 0.025);
+    upperFold.rotation.z = Math.PI + (isLeft ? 0.07 : -0.07);
+    upperFold.position.set(0, 0.016, 0.024);
     eyeGroup.add(upperFold);
 
-    // Lower Eyelid Fold
-    const lowerFoldGeo = new THREE.TorusGeometry(0.078, 0.0055, 10, 28, Math.PI * 0.78);
-    lowerFoldGeo.scale(1.18, 0.78, 1.0);
+    const lowerFoldGeo = new THREE.TorusGeometry(0.076, 0.0050, 10, 28, Math.PI * 0.78);
+    lowerFoldGeo.scale(1.18, 0.76, 1.0);
     const lowerFold = new THREE.Mesh(lowerFoldGeo, this.matSkin);
-    lowerFold.rotation.z = isLeft ? 0.08 : -0.08;
-    lowerFold.position.set(0, -0.015, 0.023);
+    lowerFold.rotation.z = isLeft ? 0.07 : -0.07;
+    lowerFold.position.set(0, -0.015, 0.022);
     eyeGroup.add(lowerFold);
 
-    // Upper Eyelash Fringe (Dense dark lash base)
-    const lashGeo = new THREE.TorusGeometry(0.082, 0.0055, 8, 30, Math.PI * 0.88);
-    lashGeo.scale(1.23, 0.82, 1.0);
+    // Upper Eyelash Fringe
+    const lashGeo = new THREE.TorusGeometry(0.080, 0.0048, 8, 30, Math.PI * 0.88);
+    lashGeo.scale(1.23, 0.80, 1.0);
     const lash = new THREE.Mesh(lashGeo, this.matEyelash);
-    lash.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    lash.position.set(0, 0.018, 0.027);
+    lash.rotation.z = Math.PI + (isLeft ? 0.07 : -0.07);
+    lash.position.set(0, 0.018, 0.026);
     eyeGroup.add(lash);
 
-    // 10 Individual Upper Eyelash Cilia (Curving outward and upward naturally)
+    // 10 Individual Upper Eyelash Cilia
     for (let li = 0; li < 10; li++) {
       const t = (li / 9) * Math.PI * 0.86 + Math.PI * 0.07;
-      const lx = Math.cos(t + Math.PI) * 0.082 * 1.23;
-      const ly = Math.sin(t + Math.PI) * 0.082 * 0.82 + 0.018;
-      const lashLength = 0.014 + (li % 3) * 0.003;
+      const lx = Math.cos(t + Math.PI) * 0.080 * 1.23;
+      const ly = Math.sin(t + Math.PI) * 0.080 * 0.80 + 0.018;
+      const lashLength = 0.013 + (li % 3) * 0.0025;
       const lashSpike = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0003, 0.0016, lashLength, 4),
+        new THREE.CylinderGeometry(0.0003, 0.0014, lashLength, 4),
         this.matEyelash
       );
-      lashSpike.position.set(lx, ly, 0.030);
-      lashSpike.rotation.z = t + Math.PI + (isLeft ? 0.08 : -0.08);
-      lashSpike.rotation.x = -0.32 - (li % 3) * 0.06;
+      lashSpike.position.set(lx, ly, 0.029);
+      lashSpike.rotation.z = t + Math.PI + (isLeft ? 0.07 : -0.07);
+      lashSpike.rotation.x = -0.30 - (li % 3) * 0.05;
       eyeGroup.add(lashSpike);
     }
 
     // Lower Eyelash Waterline & Fine Lower Lashes
-    const lowerLashGeo = new THREE.TorusGeometry(0.077, 0.0025, 8, 24, Math.PI * 0.76);
-    lowerLashGeo.scale(1.18, 0.78, 1.0);
+    const lowerLashGeo = new THREE.TorusGeometry(0.075, 0.0022, 8, 24, Math.PI * 0.76);
+    lowerLashGeo.scale(1.18, 0.76, 1.0);
     const lowerLash = new THREE.Mesh(lowerLashGeo, this.matSkinShadow);
-    lowerLash.rotation.z = isLeft ? 0.08 : -0.08;
-    lowerLash.position.set(0, -0.016, 0.024);
+    lowerLash.rotation.z = isLeft ? 0.07 : -0.07;
+    lowerLash.position.set(0, -0.016, 0.023);
     eyeGroup.add(lowerLash);
 
-    // 8 Individual Lower Eyelash Cilia
     for (let lli = 0; lli < 8; lli++) {
       const lt = (lli / 7) * Math.PI * 0.74 + Math.PI * 0.13;
-      const llx = Math.cos(lt) * 0.077 * 1.18;
-      const lly = -Math.sin(lt) * 0.077 * 0.78 - 0.016;
+      const llx = Math.cos(lt) * 0.075 * 1.18;
+      const lly = -Math.sin(lt) * 0.075 * 0.76 - 0.016;
       const lowerLashSpike = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0002, 0.0012, 0.009 + (lli % 2) * 0.003, 4),
+        new THREE.CylinderGeometry(0.0002, 0.0010, 0.008 + (lli % 2) * 0.002, 4),
         this.matEyelash
       );
-      lowerLashSpike.position.set(llx, lly, 0.026);
-      lowerLashSpike.rotation.z = lt + (isLeft ? 0.08 : -0.08);
-      lowerLashSpike.rotation.x = 0.28;
+      lowerLashSpike.position.set(llx, lly, 0.025);
+      lowerLashSpike.rotation.z = lt + (isLeft ? 0.07 : -0.07);
+      lowerLashSpike.rotation.x = 0.25;
       eyeGroup.add(lowerLashSpike);
     }
 
-    // ── 8. SUPRATARSAL CREASE & SUB-BROW SHADOW ──────────────────────────────
-    // Supratarsal Crease (Classic human double-eyelid fold)
-    const creaseGeo = new THREE.TorusGeometry(0.092, 0.0065, 12, 28, Math.PI * 0.84);
-    creaseGeo.scale(1.26, 0.82, 1.0);
+    // ── 8. SUPRATARSAL CREASE & SUB-BROW CONTOUR ─────────────────────────────
+    const creaseGeo = new THREE.TorusGeometry(0.090, 0.0055, 12, 28, Math.PI * 0.84);
+    creaseGeo.scale(1.24, 0.80, 1.0);
     const crease = new THREE.Mesh(creaseGeo, this.matSkinShadow);
-    crease.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    crease.position.set(0, 0.038, 0.025);
+    crease.rotation.z = Math.PI + (isLeft ? 0.07 : -0.07);
+    crease.position.set(0, 0.036, 0.024);
     eyeGroup.add(crease);
 
-    // Sub-Brow Shadow (Soft anatomical hollowness under supraorbital rim)
-    const subBrowGeo = new THREE.SphereGeometry(0.060, 14, 14);
-    subBrowGeo.scale(1.6, 0.38, 0.45);
-    const subBrow = new THREE.Mesh(subBrowGeo, this.matSkinShadow);
-    subBrow.position.set(0, 0.058, 0.010);
-    eyeGroup.add(subBrow);
-
-    // ── 9. BLINKING EYELID SHUTTER ────────────────────────────────────────────
-    // Cleanly sweeps down over the eyeball globe during natural blinks
-    const lidGeo = new THREE.SphereGeometry(0.096, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    // ── 9. ARTICULATED BLINKING UPPER EYELID SHUTTER ────────────────────────
+    // Tucked smoothly at top margin of globe, sweeps down only during blinks
+    const lidGeo = new THREE.SphereGeometry(0.091, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.48);
     const eyelid = new THREE.Mesh(lidGeo, this.matSkin);
-    eyelid.position.set(0, 0, -0.058);
-    eyelid.rotation.x = -Math.PI / 2; // Default open
+    eyelid.position.set(0, 0, -0.055);
+    eyelid.rotation.x = 0.65; // Retracted up into socket; eye is 100% OPEN & CLEAR
     eyeGroup.add(eyelid);
-
-    // ── 10. HIGH-DEFINITION PORTRAIT STUDIO EYE LIGHT ─────────────────────────
-    // Soft warm studio illumination for clear, lifelike catchlights without neon glare
-    const eyeLight = new THREE.PointLight(0xfff6ed, 0.65, 1.8);
-    eyeLight.position.set(0, 0.02, 0.16);
-    eyeGroup.add(eyeLight);
-
-    if (isLeft) this.leftEyeLight = eyeLight;
-    else this.rightEyeLight = eyeLight;
 
     eyeGroup.userData = {
       eyelid: eyelid,
@@ -1974,7 +1927,6 @@ class Robot3D {
 
     return eyeGroup;
   }
-
   createEyebrow(xPos, isLeft) {
     const brow = new THREE.Group();
     brow.position.set(xPos, 0.188, 0.468);
@@ -3114,243 +3066,7 @@ class Robot3D {
       });
     }
 
-    // 1. NOVA-X GEN-2 CYBER ANDROID (SLIM-FIT NANO-CERAMIC ARMOR & QUANTUM SINGULARITY)
-    // ==========================================
-    const cyberTorso = new THREE.Group();
-    cyberTorso.position.set(0, 0, 0);
 
-    // 1a. Contoured Aerodynamic Pectoral Shells (Slim Fit)
-    [-0.105, 0.105].forEach((cx) => {
-      const isLeft = cx < 0;
-      const pecShellGeo = new THREE.SphereGeometry(0.12, 20, 20);
-      pecShellGeo.scale(1.05, 0.80, 0.38);
-      const chestPlate = new THREE.Mesh(pecShellGeo, this.matArmor);
-      chestPlate.position.set(cx, 0.115, 0.110);
-      chestPlate.rotation.z = isLeft ? -0.10 : 0.10;
-      chestPlate.rotation.y = isLeft ? 0.10 : -0.10;
-      cyberTorso.add(chestPlate);
-
-      // Polished Chrome Clavicular Border
-      const clavBorder = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.016, 0.025), this.matChrome);
-      clavBorder.position.set(cx, 0.18, 0.12);
-      clavBorder.rotation.z = isLeft ? 0.12 : -0.12;
-      cyberTorso.add(clavBorder);
-
-      // Glowing Chevron Neural Waveguide
-      const chevronGlow = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.10, 0.012), this.matAccent);
-      chevronGlow.position.set(cx + (isLeft ? -0.03 : 0.03), 0.12, 0.14);
-      chevronGlow.rotation.z = isLeft ? -0.25 : 0.25;
-      cyberTorso.add(chevronGlow);
-    });
-
-    // 1b. Multi-Stage Quantum Singularity Core V2 (Toroidal Magnetic Confinement)
-    const coreV2Group = new THREE.Group();
-    coreV2Group.position.set(0, 0.105, 0.130);
-
-    const outerBezel = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.010, 16, 36), this.matChrome);
-    coreV2Group.add(outerBezel);
-
-    const innerAccelerator = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.006, 14, 28), this.matAccent);
-    coreV2Group.add(innerAccelerator);
-
-    const plasmaCore = new THREE.Mesh(new THREE.SphereGeometry(0.030, 18, 18), this.matAccent);
-    coreV2Group.add(plasmaCore);
-
-    cyberTorso.add(coreV2Group);
-
-    // 1c. Anatomical 6-Pack Articulated Abdominal Shells (Slim)
-    [-0.038, 0.038].forEach((ax) => {
-      const isLeft = ax < 0;
-      [0.01, -0.065, -0.135].forEach((ay, idx) => {
-        const abTileGeo = new THREE.BoxGeometry(0.065, 0.042, 0.020);
-        const abTile = new THREE.Mesh(abTileGeo, this.matChassis);
-        abTile.position.set(ax, ay, 0.105 + (2 - idx) * 0.004);
-        abTile.rotation.y = isLeft ? 0.06 : -0.06;
-        cyberTorso.add(abTile);
-
-        // Micro-LED Status Node on each ab tile
-        const abLed = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.006, 0.008), this.matAccent);
-        abLed.position.set(ax + (isLeft ? 0.018 : -0.018), ay, 0.118);
-        cyberTorso.add(abLed);
-      });
-    });
-
-    // Central Glowing Linea Alba Neural Strip
-    const lineaAlbaGlow = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.20, 0.010), this.matAccent);
-    lineaAlbaGlow.position.set(0, -0.065, 0.110);
-    cyberTorso.add(lineaAlbaGlow);
-
-    // Ergonomic Cybernetic Pelvis & Hip Joint Shields
-    const cyberBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.05, 24), this.matJoint);
-    cyberBelt.position.set(0, -0.18, 0.02);
-    cyberTorso.add(cyberBelt);
-
-    [-0.14, 0.14].forEach((hx) => {
-      const isLeft = hx < 0;
-      const hipCowl = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 14), this.matArmor);
-      hipCowl.scale.set(0.70, 1.15, 1.05);
-      hipCowl.position.set(hx, -0.21, 0.04);
-      cyberTorso.add(hipCowl);
-
-      const hipGlow = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.09, 0.009), this.matAccent);
-      hipGlow.position.set(hx + (isLeft ? -0.015 : 0.015), -0.21, 0.065);
-      cyberTorso.add(hipGlow);
-    });
-
-    register("cyber", cyberTorso, this.torsoGroup);
-
-    // 1d. Next-Gen Deltoid Pauldrons & Arm Waveguides
-    [-1, 1].forEach((dir) => {
-      const armGroup = (dir === -1) ? this.leftArm.group : this.rightArm.group;
-      const upperArm = (dir === -1) ? this.leftArm.upperArm : this.rightArm.upperArm;
-      const forearm = (dir === -1) ? this.leftArm.forearm : this.rightArm.forearm;
-      const isLeft = dir === -1;
-
-      // Sculpted Aerodynamic Deltoid Pauldron
-      const shoulderGroup = new THREE.Group();
-      shoulderGroup.position.set(isLeft ? -0.015 : 0.015, 0.03, 0);
-
-      const cyberShoulderGeo = new THREE.SphereGeometry(0.11, 18, 18);
-      cyberShoulderGeo.scale(1.10, 0.95, 1.05);
-      const cyberShoulder = new THREE.Mesh(cyberShoulderGeo, this.matArmor);
-      shoulderGroup.add(cyberShoulder);
-
-      const shoulderHalo = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.008, 12, 28), this.matAccent);
-      shoulderHalo.rotation.y = Math.PI / 2;
-      shoulderGroup.add(shoulderHalo);
-
-      const shoulderChromeFin = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.10, 0.12), this.matChrome);
-      shoulderChromeFin.position.set(isLeft ? -0.055 : 0.055, 0.015, 0);
-      shoulderGroup.add(shoulderChromeFin);
-
-      register("cyber", shoulderGroup, armGroup);
-
-      // Upper Arm Armor Bracer (Slim)
-      const upperBracer = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.056, 0.26, 18), this.matChassis);
-      upperBracer.position.set(0, -0.15, 0);
-      register("cyber", upperBracer, upperArm);
-
-      const upperGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.18, 0.010), this.matAccent);
-      upperGlowStrip.position.set(isLeft ? -0.055 : 0.055, -0.15, 0.015);
-      register("cyber", upperGlowStrip, upperArm);
-
-      // Forearm Tactical Gauntlet & Cybernetic Wrist Display (Slim)
-      const forearmGauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.048, 0.24, 18), this.matArmor);
-      forearmGauntlet.position.set(0, -0.13, 0);
-      register("cyber", forearmGauntlet, forearm);
-
-      const wristHudDisplay = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.026, 0.012), this.matAccent);
-      wristHudDisplay.position.set(0, -0.20, 0.055);
-      register("cyber", wristHudDisplay, forearm);
-    });
-
-    // 1e. Cybernetic Leg Exoskeleton & High-Tech Mag-Lev Combat Boots
-    if (this.leftLeg && this.rightLeg) {
-      [-1, 1].forEach((dir) => {
-        const leg = (dir === -1) ? this.leftLeg : this.rightLeg;
-        const isLeft = dir === -1;
-
-        // Aerodynamic Thigh Armor Shield (Slim)
-        const thighGroup = new THREE.Group();
-        thighGroup.position.set(0, -0.23, 0);
-
-        const thighShieldGeo = new THREE.CylinderGeometry(0.078, 0.066, 0.36, 18);
-        thighShieldGeo.scale(1.10, 1.0, 0.88);
-        const thighShield = new THREE.Mesh(thighShieldGeo, this.matArmor);
-        thighGroup.add(thighShield);
-
-        const thighGlow = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.26, 0.012), this.matAccent);
-        thighGlow.position.set(0, 0, 0.072);
-        thighGroup.add(thighGlow);
-
-        const hydraulicStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.32, 10), this.matChrome);
-        hydraulicStrut.position.set(isLeft ? -0.075 : 0.075, 0, 0);
-        thighGroup.add(hydraulicStrut);
-
-        register("cyber", thighGroup, leg.thigh);
-
-        // Polished Titanium Knee Shield & Dual Blue Halo Rings
-        const kneeGroup = new THREE.Group();
-        kneeGroup.position.set(0, 0.01, 0.03);
-
-        const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.058, 18, 18), this.matChrome);
-        kneeCap.scale.set(1.0, 1.15, 1.25);
-        kneeGroup.add(kneeCap);
-
-        const kneeHalo1 = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.007, 12, 24), this.matAccent);
-        kneeHalo1.position.set(0, 0, 0.042);
-        kneeGroup.add(kneeHalo1);
-
-        const kneeHalo2 = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.005, 10, 20), this.matAccent);
-        kneeHalo2.position.set(0, 0, 0.058);
-        kneeGroup.add(kneeHalo2);
-
-        register("cyber", kneeGroup, leg.knee);
-
-        // Sculpted Shin Greaves with Air-Induction Ducts (Slim)
-        const calfGroup = new THREE.Group();
-        calfGroup.position.set(0, -0.24, 0);
-
-        const shinGreaveGeo = new THREE.CylinderGeometry(0.068, 0.056, 0.38, 18);
-        shinGreaveGeo.scale(1.12, 1.0, 0.85);
-        const shinGuard = new THREE.Mesh(shinGreaveGeo, this.matArmor);
-        calfGroup.add(shinGuard);
-
-        const shinGlow = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.28, 0.012), this.matAccent);
-        shinGlow.position.set(0, 0, 0.070);
-        calfGroup.add(shinGlow);
-
-        register("cyber", calfGroup, leg.calf);
-
-        // Mag-Lev Cyber Combat Boots (Slim Profile)
-        const bootGroup = new THREE.Group();
-        bootGroup.position.set(0, 0, 0.025);
-
-        const bootPlate = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.065, 0.23), this.matChassis);
-        bootGroup.add(bootPlate);
-
-        const bootToeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.054, 0.105, 16), this.matArmor);
-        bootToeCap.rotation.z = Math.PI / 2;
-        bootToeCap.position.set(0, 0.008, 0.110);
-        bootGroup.add(bootToeCap);
-
-        const hoverSolenoid = new THREE.Mesh(new THREE.BoxGeometry(0.120, 0.016, 0.25), this.matAccent);
-        hoverSolenoid.position.set(0, -0.032, 0.005);
-        bootGroup.add(hoverSolenoid);
-
-        const antiGravEmitters = [-0.032, 0.032];
-        antiGravEmitters.forEach((ex) => {
-          const emitter = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 12), this.matChrome);
-          emitter.position.set(ex, -0.040, 0.04);
-          bootGroup.add(emitter);
-        });
-
-        register("cyber", bootGroup, leg.foot);
-      });
-    }
-
-    // 1f. Sleek Cybernetic Cranial Headset & Retractable Neural Antennas
-    const headCyberGroup = new THREE.Group();
-    headCyberGroup.position.set(0, 0, 0);
-
-    const cranialCrown = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.016, 12, 36), this.matChrome);
-    cranialCrown.rotation.x = 0.20;
-    cranialCrown.position.set(0, 0.24, -0.02);
-    headCyberGroup.add(cranialCrown);
-
-    [-0.40, 0.40].forEach((ax) => {
-      const isLeft = ax < 0;
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.14, 0.10), this.matArmor);
-      fin.position.set(ax, 0.14, -0.08);
-      fin.rotation.z = isLeft ? 0.35 : -0.35;
-      headCyberGroup.add(fin);
-
-      const finLight = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.09, 0.012), this.matAccent);
-      finLight.position.set(ax + (isLeft ? -0.005 : 0.005), 0.14, -0.05);
-      headCyberGroup.add(finLight);
-    });
-
-    register("cyber", headCyberGroup, this.headGroup);
 
     // 1. STUDENT SCHOOL UNIFORM (ACADEMIC SHIELD CREST & GRADUATION MORTARBOARD)
     // ==========================================
@@ -3761,10 +3477,7 @@ class Robot3D {
   setOutfit(outfitKey) {
     if (!outfitKey) return this.currentOutfit;
     let cleanKey = outfitKey.toLowerCase().trim();
-    if (cleanKey === "v2" || cleanKey === "v2_cyber" || cleanKey === "android" || cleanKey === "robot" || cleanKey === "new") {
-      cleanKey = "cyber";
-    }
-    const validOutfits = ["suit", "cyber", "student", "scientist", "hoodie", "astronaut", "physique", "none"];
+    const validOutfits = ["suit", "student", "scientist", "hoodie", "astronaut", "physique", "none"];
     if (!validOutfits.includes(cleanKey)) return this.currentOutfit;
     this.currentOutfit = cleanKey;
 
@@ -4286,20 +3999,21 @@ class Robot3D {
         this.rightEye.userData.gazeGroup.position.y = gy;
       }
 
-      // Smooth Natural Eyelid Blinking & Expressive Squinting
-      const blinkCycle = (time % 3.8);
-      let lidOpen = 1.0;
-      if (blinkCycle < 0.14) {
-        const t = blinkCycle / 0.14;
-        lidOpen = 1.0 - Math.sin(t * Math.PI);
+      // Smooth Natural Human Eyelid Blinking & Expressive Squinting
+      const blinkCycle = (time % 3.6);
+      let blinkT = 0; // 0 = open, 1 = fully closed
+      if (blinkCycle < 0.12) {
+        const p = blinkCycle / 0.12;
+        blinkT = Math.sin(p * Math.PI); // Smooth 0 -> 1 -> 0 curve over 0.12s
       }
       if (this.expression === "happy") {
-        lidOpen *= 0.65; // Warm smiling squint
+        blinkT = Math.max(blinkT, 0.22); // Warm smiling squint
       } else if (this.expression === "surprised") {
-        lidOpen = 1.15; // Wide focused gaze
+        blinkT = -0.15; // Wide focused gaze
       }
 
-      const lidAngle = -Math.PI * 0.5 * Math.max(0, Math.min(1.2, lidOpen));
+      // Retracted up (+0.65 rad) when open; sweeps down to 0 when closed
+      const lidAngle = 0.65 * (1.0 - Math.max(0, Math.min(1.0, blinkT)));
       if (this.leftEye.userData.eyelid) this.leftEye.userData.eyelid.rotation.x = lidAngle;
       if (this.rightEye.userData.eyelid) this.rightEye.userData.eyelid.rotation.x = lidAngle;
 
@@ -4317,8 +4031,6 @@ class Robot3D {
 
       if (this.leftEye.userData.pupilCore) this.leftEye.userData.pupilCore.scale.set(pupilScale, pupilScale, 1);
       if (this.rightEye.userData.pupilCore) this.rightEye.userData.pupilCore.scale.set(pupilScale, pupilScale, 1);
-      if (this.leftEyeLight) this.leftEyeLight.intensity = 1.2;
-      if (this.rightEyeLight) this.rightEyeLight.intensity = 1.2;
     }
 
     // 4. Subtle Humanoid Breathing & Idle Weight Shifting on Two Legs

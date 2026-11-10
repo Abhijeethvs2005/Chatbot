@@ -388,6 +388,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const camCommandBtn = document.getElementById("cam-command-btn");
+  const camEyesBtn = document.getElementById("cam-eyes-btn");
   const camLegsBtn = document.getElementById("cam-legs-btn");
   const camOrbitBtn = document.getElementById("cam-orbit-btn");
   const toggleGridBtn = document.getElementById("toggle-grid-btn");
@@ -398,6 +399,20 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) {
         if (robot.isOrbiting) robot.toggleOrbit();
         robot.setCameraView("command");
+      }
+      if (camOrbitBtn) {
+        camOrbitBtn.classList.remove("active");
+        camOrbitBtn.innerHTML = "🔄 ORBIT";
+      }
+      window.AudioEngine.playHydraulicClick();
+    });
+  }
+
+  if (camEyesBtn) {
+    camEyesBtn.addEventListener("click", () => {
+      if (robot) {
+        if (robot.isOrbiting) robot.toggleOrbit();
+        robot.setCameraView("eyes");
       }
       if (camOrbitBtn) {
         camOrbitBtn.classList.remove("active");
@@ -519,17 +534,12 @@ document.addEventListener("DOMContentLoaded", () => {
         window.AudioEngine.playClick();
       }
 
-      if (action === "outfit-cyber") {
-        syncOutfitUI("cyber");
-        if (robot) robot.setOutfit("cyber");
-      } else if (action === "outfit-suit") {
+      if (action === "outfit-suit") {
         syncOutfitUI("suit");
         if (robot) robot.setOutfit("suit");
       } else if (action === "outfit-physique") {
         syncOutfitUI("physique");
         if (robot) robot.setOutfit("physique");
-      } else if (action === "muscle-slim") {
-        if (robot) robot.setMuscleLevel("slim");
       } else if (action === "gesture-wave") {
         if (robot) robot.doAction("hello");
       } else if (action === "gesture-salute") {
@@ -998,13 +1008,23 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
-    if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:cyber|mecha|exoskeleton|armor)\b/i.test(text)) {
-      if (robot) robot.setOutfit("cyber");
-      syncOutfitUI("cyber");
+    if (/\b(?:remove|delete|disable|take off)\s*(?:the\s*)?(?:outfit\s*[:\s]*android|android\s*(?:outfit)?|cyber\s*(?:outfit)?)\b/i.test(text)) {
+      if (robot) robot.setOutfit("suit");
+      syncOutfitUI("suit");
       return {
-        label: "Cyber Mecha",
-        spoken: "Equipping titanium cyber exoskeleton armor and glowing neon conduits.",
-        feedback: "⚡ Equipped: Cyber Mecha Exoskeleton"
+        label: "Remove Outfit: Android",
+        spoken: "The android outfit has been decommissioned and removed. Equipping disciplined tailored suit.",
+        feedback: "🚫 Removed Outfit: Android"
+      };
+    }
+
+    if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:cyber|android|mecha|exoskeleton|armor)\b/i.test(text)) {
+      if (robot) robot.setOutfit("suit");
+      syncOutfitUI("suit");
+      return {
+        label: "Android Outfit Decommissioned",
+        spoken: "The cyber android outfit has been removed from the wardrobe matrix. Equipped disciplined bespoke suit instead.",
+        feedback: "👔 Equipped: Disciplined Bespoke Suit"
       };
     }
 
@@ -1153,6 +1173,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 3. CAMERA & PERSPECTIVES
+    if (/\b(?:look at|focus on|show|view|zoom(?: in)?(?: on)?|inspect)?\s*(?:the\s*)?(?:face|eyes?|head|facial)\b/i.test(text) ||
+        /\b(?:face|eyes?)\s*view\b/i.test(text)) {
+      if (robot) {
+        if (robot.isOrbiting) robot.toggleOrbit();
+        robot.setCameraView("eyes");
+      }
+      return {
+        label: "Inspect Face & Eyes",
+        spoken: "Focusing close-up on crystal-clear eyes, cornea, and facial anatomy.",
+        feedback: "👁️ Camera: Face & Eyes Close-Up View"
+      };
+    }
+
     if (/\b(?:look at|focus on|show|view)\s*(?:the\s*)?(?:legs|boots|feet)\b/i.test(text) ||
         /\blegs\s*view\b/i.test(text)) {
       if (robot) {

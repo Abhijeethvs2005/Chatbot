@@ -1016,14 +1016,14 @@ def lookup_factual_knowledge(query: str) -> Optional[Dict[str, Any]]:
         "formulas": [
             r"\text{Total Stature} = 7.8 \times H_{\text{head}} \quad \text{(Canonical Natural Human Proportion Standard)}",
             r"\text{Shoulder Span} \approx 2.4 \times H_{\text{head}} \quad \text{(Balanced Natural Human Frame)}",
-            r"\text{Wardrobe Matrix} = \text{Cyber Android} \mid \text{Suit} \mid \text{Student} \mid \text{Scientist} \mid \text{Hoodie} \mid \text{Astronaut}"
+            r"\text{Wardrobe Matrix} = \text{Disciplined Suit} \mid \text{Normal Body} \mid \text{Student} \mid \text{Scientist} \mid \text{Hoodie} \mid \text{Astronaut}"
         ],
         "steps": [
             "1. **Canonical Natural Human Proportions**: Proportioned after natural human anatomy, calibrated to realistic human dimensions without excessive hypertrophy or exaggerated muscular bulges.",
             "2. **Natural Torso & Ribcage**: Smooth thoracic ribcage, natural collarbones, smooth continuous abdomen with subtle navel, and proportionate pelvis.",
             "3. **Proportional Limbs**: Smooth upper arms and forearms tapering into natural 5-digit articulated hands, and continuous thighs tapering through patella kneecaps down to calves, ankles, and grounded feet.",
             "4. **Complete Facial Anatomy**: Symmetrical almond eyes with corneas, irises, pupils, eyelids, and eyelashes, dorsal nose, anatomical ears, quiff hair, and articulated mouth with tongue, teeth, and lips that move during speech.",
-            "5. **Wardrobe System**: Six versatile outfits (Cyber Android V2, Disciplined Suit, Student Uniform, Scientist Lab Coat, Streetwear Hoodie, Astronaut Suit) tailored snugly to the normal human frame."
+            "5. **Wardrobe System**: Versatile outfits (Disciplined Suit, Normal Body, Student Uniform, Scientist Lab Coat, Streetwear Hoodie, Astronaut Suit) tailored snugly to the normal human frame (android armor removed)."
         ],
         "analogy": "Like a real person standing in front of you—natural, dignified, and gracefully proportioned!",
         "pitfalls": "All body dimensions are smoothly continuous without artificial ab blocks or muscle bulges, providing an authentic humanoid companion.",
@@ -3053,7 +3053,7 @@ async def health_check():
             "Two-Way Hands-Free Voice Assistant with One-Click Microphone Permission Access & Spoken Audio Output",
             "Continuous Voice Command Operation with Spoken Execution & Audio HUD Feedback",
             "Photorealistic Cornea, Realistic Facial Anatomy, Expressive Articulated Lips & Quiff Hair",
-            "Complete Wardrobe Matrix (Cyber Android V2, Disciplined Suit, Student Uniform, Scientist Lab Coat, Hoodie, Space Suit)",
+            "Complete Wardrobe Matrix (Disciplined Suit, Normal Body, Student Uniform, Scientist Lab Coat, Hoodie, Space Suit)",
             "Integrated Neural Waveform Equalizer & Modern Glassmorphism Quick Action Chips",
             "Advanced Lexicon & Historical Etymological Intelligence",
             "Deterministic Math & Quadratic Equation Solver",
