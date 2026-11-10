@@ -233,7 +233,10 @@ class Robot3D {
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.08;
+    if (THREE.SRGBColorSpace) {
+      this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    }
     this.renderer.shadowMap.enabled = true;
     this.container.appendChild(this.renderer.domElement);
 
@@ -254,35 +257,49 @@ class Robot3D {
   }
 
   setupLights() {
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.95);
+    // Soft ambient wrap light (simulates sky bounce / environment)
+    this.ambientLight = new THREE.AmbientLight(0xfff8f0, 0.52);
     this.scene.add(this.ambientLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
-    this.keyLight.position.set(4, 6, 5);
+    // Key light — primary skin illumination (warm natural sunlight angle)
+    this.keyLight = new THREE.DirectionalLight(0xfff5e8, 1.05);
+    this.keyLight.position.set(3.5, 6, 5.5);
     this.scene.add(this.keyLight);
 
-    // Balanced left fill light to eliminate any dark shadow or discoloration on the left eye
-    this.fillLight = new THREE.DirectionalLight(0xffffff, 1.1);
-    this.fillLight.position.set(-4, 5, 4);
+    // Fill light — soft warm bounce from left (lifts shadow side of face)
+    this.fillLight = new THREE.DirectionalLight(0xffe8d0, 0.52);
+    this.fillLight.position.set(-4, 4, 4);
     this.scene.add(this.fillLight);
 
-    // Front portrait light for clear facial features (eyes, nose, mouth)
-    this.faceLight = new THREE.DirectionalLight(0xfff7ed, 0.85);
-    this.faceLight.position.set(0, 1.2, 3.8);
+    // Portrait front light — dedicated soft frontal fill for facial clarity
+    this.faceLight = new THREE.DirectionalLight(0xfff8f0, 0.55);
+    this.faceLight.position.set(0, 0.8, 4.5);
     this.scene.add(this.faceLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
+    // Eye-level portrait light — specifically illuminates the eye sockets
+    this.eyePortraitLight = new THREE.DirectionalLight(0xfff2e8, 0.42);
+    this.eyePortraitLight.position.set(0, 0.3, 4.0);
+    this.scene.add(this.eyePortraitLight);
+
+    // Rim / hair light — separates head from background
+    this.rimLight = new THREE.DirectionalLight(0x88ccff, 0.65);
     this.rimLight.position.set(-4, 3, -3);
     this.scene.add(this.rimLight);
 
-    this.coreLight = new THREE.PointLight(0x38bdf8, 2.2, 4);
+    // Core chest accent light
+    this.coreLight = new THREE.PointLight(0x38bdf8, 1.1, 4.5);
     this.coreLight.position.set(0, 0.1, 0.6);
     this.scene.add(this.coreLight);
 
-    // Dedicated lower ground light to illuminate the two legs and feet
-    this.groundLight = new THREE.PointLight(0x38bdf8, 1.2, 3);
+    // Ground fill light (bounces up from floor to light legs)
+    this.groundLight = new THREE.PointLight(0x4488cc, 0.70, 3.5);
     this.groundLight.position.set(0, -1.1, 0.8);
     this.scene.add(this.groundLight);
+
+    // Under-chin fill (lifts shadow under jaw/neck for natural look)
+    this.chinFillLight = new THREE.PointLight(0xffe8d0, 0.35, 2.0);
+    this.chinFillLight.position.set(0, 0.55, 1.2);
+    this.scene.add(this.chinFillLight);
   }
 
   initMaterials() {
@@ -373,29 +390,31 @@ class Robot3D {
     });
 
     // --- REALISTIC HUMAN DERMAL & MUSCLE SHADING ---
-    // Primary human skin: Warm masculine undertones, subtle hemoglobin subsurface warmth
+    // Primary human skin: Warm natural masculine undertones with realistic hemoglobin subsurface warmth
     this.matSkin = new THREE.MeshStandardMaterial({
-      color: 0xdfaa8b, // Healthy, warm masculine human skin tone
-      roughness: 0.52,
-      metalness: 0.02,
-      emissive: 0x2e1208, // Subtle subsurface scattering glow (blood warmth)
+      color: 0xd69974,       // Warm natural masculine human skin
+      roughness: 0.48,
+      metalness: 0.0,
+      emissive: 0x3d170a,    // Rich biological hemoglobin warmth
+      emissiveIntensity: 0.20
+    });
+
+    // Muscle highlight: specular dermal sheen on facial high points (brow, cheekbones, nose bridge, chin)
+    this.matSkinHighlight = new THREE.MeshStandardMaterial({
+      color: 0xebd0ba,       // Natural biological highlight for facial prominence
+      roughness: 0.35,
+      metalness: 0.0,
+      emissive: 0x3d180a,
       emissiveIntensity: 0.16
     });
 
-    // Muscle highlight: specular dermal sheen on muscle peaks (deltoid, bicep peak, upper chest, abs)
-    this.matSkinHighlight = new THREE.MeshStandardMaterial({
-      color: 0xefbe9b,
-      roughness: 0.42,
-      metalness: 0.03,
-      emissive: 0x3a180b,
-      emissiveIntensity: 0.14
-    });
-
-    // Muscle shadow/separation: deep anatomical grooves (linea alba, intercostal cuts, serratus, inframammary fold)
+    // Muscle shadow/separation: soft warm anatomical contours and creases
     this.matSkinShadow = new THREE.MeshStandardMaterial({
-      color: 0xb87353,
+      color: 0xaa6448,       // Natural warm anatomical shadow tone
       roughness: 0.68,
-      metalness: 0.02
+      metalness: 0.0,
+      emissive: 0x220c06,
+      emissiveIntensity: 0.12
     });
 
     // Subtle natural masculine vascularity (veins on pumped biceps/forearms)
@@ -439,25 +458,31 @@ class Robot3D {
     });
 
     this.matEyebrow = new THREE.MeshStandardMaterial({
-      color: 0x181512,
-      roughness: 0.85
+      color: 0x1a1512, // Deep natural espresso brown
+      roughness: 0.88,
+      metalness: 0.0
     });
 
     this.matLips = new THREE.MeshStandardMaterial({
-      color: 0xc97a70, // Natural masculine lips
-      roughness: 0.50,
-      metalness: 0.02
+      color: 0xbe686c, // Healthy natural masculine vermilion lips
+      roughness: 0.40,
+      metalness: 0.0,
+      emissive: 0x3a0c0c,
+      emissiveIntensity: 0.14
     });
 
     this.matSclera = new THREE.MeshStandardMaterial({
-      color: 0xf8fafc, // Pure pearlescent clean white sclera
-      roughness: 0.12,
-      metalness: 0.05
+      color: 0xf6f3ee,       // Warm biological off-white
+      roughness: 0.08,
+      metalness: 0.0,
+      emissive: 0x0c0806,
+      emissiveIntensity: 0.04
     });
 
     this.matCaruncle = new THREE.MeshStandardMaterial({
-      color: 0xe08f88,
-      roughness: 0.40
+      color: 0xde7b76, // Natural tear duct lacrimal node pink
+      roughness: 0.35,
+      metalness: 0.0
     });
 
     this.matNails = new THREE.MeshStandardMaterial({
@@ -467,21 +492,22 @@ class Robot3D {
     });
 
     this.matTeeth = new THREE.MeshStandardMaterial({
-      color: 0xf8fafc, // Pearlescent clean white enamel
-      roughness: 0.20,
-      metalness: 0.05
+      color: 0xfdfbf7, // Natural pearlescent human enamel
+      roughness: 0.18,
+      metalness: 0.04
     });
 
     this.matEyelash = new THREE.MeshStandardMaterial({
-      color: 0x0f0e0d, // Ultra-fine dark lash margin
-      roughness: 0.85
+      color: 0x0a0908, // Fine soft black human cilia
+      roughness: 0.88,
+      metalness: 0.0
     });
 
     // --- BIOLOGICAL ORAL ANATOMY & LIVING EYE MATERIALS ---
     this.matTongue = new THREE.MeshStandardMaterial({
-      color: 0xd46468, // Natural warm muscular tongue pink-red
-      roughness: 0.42,
-      metalness: 0.02
+      color: 0xce5e64, // Natural warm vascular tongue muscular tissue
+      roughness: 0.38,
+      metalness: 0.0
     });
 
     this.matTongueSulcus = new THREE.MeshStandardMaterial({
@@ -491,33 +517,33 @@ class Robot3D {
     });
 
     this.matGingiva = new THREE.MeshStandardMaterial({
-      color: 0xc45c66, // Healthy pink gingival mucosa (gums)
-      roughness: 0.46,
+      color: 0xbe5662, // Healthy natural pink gingival mucosa (gums)
+      roughness: 0.44,
       metalness: 0.02
     });
 
     this.matOralCavity = new THREE.MeshStandardMaterial({
-      color: 0x220c10, // Deep warm mucosal shadow of the oral pharynx
+      color: 0x1f0a0e, // Deep warm mucosal shadow of the oral pharynx
       roughness: 0.90,
       metalness: 0.04
     });
 
     this.matHumanIris = new THREE.MeshStandardMaterial({
-      color: 0x2e5984, // Rich handsome deep cerulean/slate blue human iris
-      roughness: 0.24,
-      metalness: 0.08
+      color: 0x2b4e6d, // Rich natural hazel-slate biological human iris
+      roughness: 0.28,
+      metalness: 0.05
     });
 
     this.matHumanIrisCollarette = new THREE.MeshStandardMaterial({
-      color: 0x4a7c9f, // Pupillary collarette & ciliary striae ring
-      roughness: 0.30,
+      color: 0x1e3d55, // Pupillary collarette & striae ring
+      roughness: 0.25,
       metalness: 0.06
     });
 
     this.matHumanIrisFibers = new THREE.MeshStandardMaterial({
-      color: 0x6ba4c8, // Radial ciliary fibers
-      roughness: 0.28,
-      metalness: 0.05
+      color: 0x5a82a0, // Radial ciliary fibers
+      roughness: 0.25,
+      metalness: 0.04
     });
 
     // --- REFINED HUMAN MENSWEAR CLOTHING MATERIALS ---
@@ -654,11 +680,12 @@ class Robot3D {
       this.matIris.color.setHex(p.eyeColor || p.accent);
       this.matIris.emissive.setHex(p.glow);
     }
+    // Maintain natural biological human iris colors across all themes
     if (this.matHumanIris) {
-      this.matHumanIris.color.setHex(p.eyeColor || p.accent);
+      this.matHumanIris.color.setHex(0x2b4e6d);
     }
     if (this.matHumanIrisCollarette) {
-      this.matHumanIrisCollarette.color.setHex(p.glow || p.accent);
+      this.matHumanIrisCollarette.color.setHex(0x1e3d55);
     }
     if (this.leftEye && this.leftEye.userData.aperture) {
       this.leftEye.userData.aperture.material.color.setHex(p.accent);
@@ -672,8 +699,9 @@ class Robot3D {
     if (this.coreLight) this.coreLight.color.setHex(p.light);
     if (this.rimLight) this.rimLight.color.setHex(p.light);
     if (this.groundLight) this.groundLight.color.setHex(p.light);
-    if (this.leftEyeLight) this.leftEyeLight.color.setHex(p.light);
-    if (this.rightEyeLight) this.rightEyeLight.color.setHex(p.light);
+    // Eye lights stay clean, warm natural portrait studio light (not colored neon)
+    if (this.leftEyeLight) this.leftEyeLight.color.setHex(0xfff6ed);
+    if (this.rightEyeLight) this.rightEyeLight.color.setHex(0xfff6ed);
   }
 
   buildHumanoidRobot() {
@@ -695,16 +723,10 @@ class Robot3D {
     // 5. Modular Wardrobe Outfits (Student, Scientist, Hoodie, Astronaut, Cyber)
     this.buildWardrobeOutfits();
 
-    // 6. Celestial Feather Plumage System ("soo many feathers add to robot")
-    this.buildFeatherPlumage();
-
-    // 7. Ambient Drifting Floating Feathers System
-    this.initFloatingFeathers();
-
-    // 8. Holographic Ground Platform
+    // 6. Holographic Ground Platform
     this.buildHoloPlatform();
 
-    // 9. Ensure active wardrobe outfit is properly initialized
+    // 7. Ensure active wardrobe outfit is properly initialized
     this.setOutfit(this.currentOutfit);
   }
 
@@ -755,7 +777,7 @@ class Robot3D {
     [-0.21, 0.21].forEach((cx) => {
       const isLeft = cx < 0;
       // Zygomatic Cheekbone prominence
-      const cheekGeo = new THREE.SphereGeometry(0.155, 20, 20);
+      const cheekGeo = new THREE.SphereGeometry(0.155, 24, 24);
       cheekGeo.scale(0.92, 1.15, 0.86);
       const cheek = new THREE.Mesh(cheekGeo, this.matSkin);
       cheek.position.set(cx, -0.035, 0.315);
@@ -763,18 +785,29 @@ class Robot3D {
       cheek.rotation.z = isLeft ? -0.08 : 0.08;
       this.headGroup.add(cheek);
 
-      // Maxillary Midface Contour (curves toward nasolabial fold)
-      const maxilla = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), this.matSkin);
+      // Maxillary Midface Contour (curves gently toward nasolabial fold)
+      const maxilla = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), this.matSkin);
       maxilla.scale.set(0.85, 1.25, 0.90);
       maxilla.position.set(cx * 0.62, -0.115, 0.380);
       maxilla.rotation.y = isLeft ? 0.22 : -0.22;
       this.headGroup.add(maxilla);
 
-      // Submalar Hollow Shadow (Athletic chiseled cheek hollow)
-      const submalar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.06), this.matSkinShadow);
+      // Smooth Submalar Hollow Shadow (Athletic chiseled cheek hollow - smooth organic contour)
+      const submalarGeo = new THREE.SphereGeometry(0.065, 16, 16);
+      submalarGeo.scale(0.80, 1.35, 0.45);
+      const submalar = new THREE.Mesh(submalarGeo, this.matSkinShadow);
       submalar.position.set(cx * 1.12, -0.14, 0.26);
       submalar.rotation.z = isLeft ? 0.24 : -0.24;
       this.headGroup.add(submalar);
+
+      // Natural Nasolabial Fold (smile line curve running from alar margin to mouth corner)
+      const nasolabialGeo = new THREE.CylinderGeometry(0.008, 0.005, 0.14, 12);
+      nasolabialGeo.scale(1.0, 1.0, 0.6);
+      const nasolabial = new THREE.Mesh(nasolabialGeo, this.matSkinShadow);
+      nasolabial.position.set(cx * 0.55, -0.145, 0.370);
+      nasolabial.rotation.z = isLeft ? -0.32 : 0.32;
+      nasolabial.rotation.y = isLeft ? 0.15 : -0.15;
+      this.headGroup.add(nasolabial);
     });
 
     // ==========================================
@@ -783,7 +816,7 @@ class Robot3D {
     [-0.19, 0.19].forEach((jx) => {
       const isLeft = jx < 0;
       // Mandibular Angle (Gonion / jawline corner)
-      const jawAngleGeo = new THREE.SphereGeometry(0.125, 16, 16);
+      const jawAngleGeo = new THREE.SphereGeometry(0.125, 18, 18);
       jawAngleGeo.scale(0.82, 1.35, 1.35);
       const jawAngle = new THREE.Mesh(jawAngleGeo, this.matSkin);
       jawAngle.position.set(jx, -0.22, 0.14);
@@ -791,8 +824,10 @@ class Robot3D {
       jawAngle.rotation.z = isLeft ? -0.14 : 0.14;
       this.headGroup.add(jawAngle);
 
-      // Mandibular Body (Sharp jawline ridge tapering toward chin)
-      const jawRidge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 0.22), this.matSkin);
+      // Mandibular Body (Smooth rounded jawline ridge tapering naturally toward chin)
+      const jawRidgeGeo = new THREE.CylinderGeometry(0.042, 0.036, 0.22, 16);
+      jawRidgeGeo.scale(1.0, 1.0, 0.75);
+      const jawRidge = new THREE.Mesh(jawRidgeGeo, this.matSkin);
       jawRidge.position.set(jx * 0.72, -0.27, 0.24);
       jawRidge.rotation.y = isLeft ? 0.38 : -0.38;
       jawRidge.rotation.z = isLeft ? -0.18 : 0.18;
@@ -800,7 +835,7 @@ class Robot3D {
     });
 
     // Strong Square Male Chin (Mental Protuberance)
-    const chinGeo = new THREE.SphereGeometry(0.155, 18, 18);
+    const chinGeo = new THREE.SphereGeometry(0.155, 20, 20);
     chinGeo.scale(1.22, 0.82, 1.05);
     const chin = new THREE.Mesh(chinGeo, this.matSkin);
     chin.position.set(0, -0.32, 0.33);
@@ -808,14 +843,15 @@ class Robot3D {
 
     // Dual Mental Tubercles (Left & Right chin corners defining handsome square chin)
     [-0.065, 0.065].forEach((tx) => {
-      const tubercle = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), this.matSkin);
+      const tubercle = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 14), this.matSkin);
       tubercle.scale.set(0.95, 0.90, 1.15);
       tubercle.position.set(tx, -0.325, 0.410);
       this.headGroup.add(tubercle);
     });
 
-    // Handsome Masculine Chin Cleft (Central dimple groove in shadow material)
-    const chinCleft = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, 0.024), this.matSkinShadow);
+    // Handsome Masculine Chin Cleft (Smooth central dimple groove in shadow material)
+    const chinCleftGeo = new THREE.CylinderGeometry(0.005, 0.004, 0.068, 10);
+    const chinCleft = new THREE.Mesh(chinCleftGeo, this.matSkinShadow);
     chinCleft.position.set(0, -0.325, 0.428);
     this.headGroup.add(chinCleft);
 
@@ -1199,10 +1235,12 @@ class Robot3D {
     bridge.position.set(0, 0.025, 0.035);
     noseGroup.add(bridge);
 
-    // Lateral Nasal Sidewalls
+    // Lateral Nasal Sidewalls (Smooth anatomical bridge slope)
     [-0.032, 0.032].forEach((nx) => {
       const isLeft = nx < 0;
-      const sidewall = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.12, 0.04), this.matSkin);
+      const sidewallGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.12, 12);
+      sidewallGeo.scale(1.0, 1.0, 0.65);
+      const sidewall = new THREE.Mesh(sidewallGeo, this.matSkin);
       sidewall.position.set(nx, 0.020, 0.028);
       sidewall.rotation.y = isLeft ? 0.35 : -0.35;
       sidewall.rotation.x = 0.28;
@@ -1210,7 +1248,7 @@ class Robot3D {
     });
 
     // 7b. Sculpted Nose Tip (Apex / Lobule with Supra-tip break)
-    const tipGeo = new THREE.SphereGeometry(0.036, 16, 16);
+    const tipGeo = new THREE.SphereGeometry(0.036, 18, 18);
     tipGeo.scale(1.15, 0.95, 1.20);
     const noseTip = new THREE.Mesh(tipGeo, this.matSkin);
     noseTip.position.set(0, -0.052, 0.105);
@@ -1218,8 +1256,8 @@ class Robot3D {
 
     // 7c. Symmetrical Curved Alar Nostril Wings
     [-0.042, 0.042].forEach((nx) => {
-      const ala = new THREE.Mesh(new THREE.SphereGeometry(0.023, 14, 14), this.matSkin);
-      ala.scale.set(0.88, 0.82, 1.12);
+      const ala = new THREE.Mesh(new THREE.SphereGeometry(0.023, 16, 16), this.matSkin);
+      ala.scale(0.88, 0.82, 1.12);
       ala.position.set(nx, -0.062, 0.085);
       noseGroup.add(ala);
 
@@ -1231,19 +1269,22 @@ class Robot3D {
     });
 
     // 7d. Nasal Columella (Central column dividing nostrils)
-    const columella = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.028, 0.030), this.matSkin);
+    const columellaGeo = new THREE.CylinderGeometry(0.008, 0.009, 0.028, 12);
+    columellaGeo.scale(0.85, 1.0, 1.2);
+    const columella = new THREE.Mesh(columellaGeo, this.matSkin);
     columella.position.set(0, -0.072, 0.082);
     noseGroup.add(columella);
 
     // 7d2. Rhinion Highlight (Specular point at nasal tip where light catches)
-    const rhinion = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 10), this.matNoseHighlight);
+    const rhinion = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), this.matNoseHighlight);
     rhinion.scale.set(0.9, 0.7, 1.1);
     rhinion.position.set(0, -0.032, 0.115);
     noseGroup.add(rhinion);
 
     // 7d3. Alar Facial Groove Shadows (Nasolabial crease start points)
     [-0.052, 0.052].forEach(ax => {
-      const alarGroove = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.045, 0.012), this.matSkinShadow);
+      const alarGrooveGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.045, 8);
+      const alarGroove = new THREE.Mesh(alarGrooveGeo, this.matSkinShadow);
       alarGroove.position.set(ax, -0.072, 0.065);
       alarGroove.rotation.y = ax < 0 ? 0.4 : -0.4;
       alarGroove.rotation.z = ax < 0 ? -0.15 : 0.15;
@@ -1251,13 +1292,15 @@ class Robot3D {
     });
 
     // 7d4. Nasal Sill (Horizontal shelf below nostrils)
-    const nasalSill = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.010, 0.022), this.matSkin);
+    const nasalSillGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.065, 10);
+    const nasalSill = new THREE.Mesh(nasalSillGeo, this.matSkin);
+    nasalSill.rotation.z = Math.PI / 2;
     nasalSill.position.set(0, -0.082, 0.072);
     noseGroup.add(nasalSill);
 
     // 7d5. Inter-alar Width Shadows (Shade under alar base)
     [-0.038, 0.038].forEach(iax => {
-      const alarBase = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), this.matSkinShadow);
+      const alarBase = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 10), this.matSkinShadow);
       alarBase.scale.set(1.0, 0.5, 0.8);
       alarBase.position.set(iax, -0.082, 0.072);
       noseGroup.add(alarBase);
@@ -1265,12 +1308,16 @@ class Robot3D {
 
     // 7e. Philtrum Columns & Central Groove
     [-0.016, 0.016].forEach((px) => {
-      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.075, 10), this.matSkin);
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.075, 12), this.matSkin);
       column.position.set(px, -0.125, 0.060);
       noseGroup.add(column);
     });
 
-    const philtrumGroove = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.070, 0.012), this.matSkinShadow);
+    const philtrumGrooveGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.070, 10);
+    philtrumGrooveGeo.scale(1.2, 1.0, 0.45);
+    const philtrumGroove = new THREE.Mesh(philtrumGrooveGeo, this.matSkinShadow);
+    philtrumGroove.position.set(0, -0.125, 0.058);
+    noseGroup.add(philtrumGroove);
     philtrumGroove.position.set(0, -0.125, 0.058);
     noseGroup.add(philtrumGroove);
 
@@ -1548,11 +1595,11 @@ class Robot3D {
       mouthRoot.add(commissure);
     });
 
-    // 10g. Mentolabial Sulcus (Horizontal anatomical depression between lower lip & chin)
-    const mentolabial = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.012, 0.016),
-      this.matSkinShadow
-    );
+    // 10g. Mentolabial Sulcus (Smooth horizontal anatomical depression between lower lip & chin)
+    const mentolabialGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.11, 12);
+    mentolabialGeo.scale(1.0, 1.0, 0.5);
+    const mentolabial = new THREE.Mesh(mentolabialGeo, this.matSkinShadow);
+    mentolabial.rotation.z = Math.PI / 2;
     mentolabial.position.set(0, -0.042, 0.014);
     mouthRoot.add(mentolabial);
 
@@ -1579,149 +1626,337 @@ class Robot3D {
     const eyeGroup = new THREE.Group();
     eyeGroup.position.set(xPos, 0.065, 0.44);
 
-    // 1. Almond-Shaped Palpebral Orbital Rim
-    const almondArchGeo = new THREE.TorusGeometry(0.112, 0.014, 16, 32);
-    almondArchGeo.scale(1.22, 0.88, 1.0);
+    // ── 1. DEEP ORBITAL SOCKET CAVITY SHADOW ──────────────────────────────────
+    const socketShadowGeo = new THREE.SphereGeometry(0.108, 24, 24);
+    const socketShadow = new THREE.Mesh(socketShadowGeo, new THREE.MeshStandardMaterial({
+      color: 0x1a0e08,
+      roughness: 0.95,
+      metalness: 0.0
+    }));
+    socketShadow.position.set(0, 0, -0.045);
+    eyeGroup.add(socketShadow);
+
+    // ── 2. ALMOND-SHAPED PALPEBRAL ORBITAL RIM & CANTHI ──────────────────────
+    const almondArchGeo = new THREE.TorusGeometry(0.106, 0.012, 18, 36);
+    almondArchGeo.scale(1.22, 0.84, 1.0);
     const socketRim = new THREE.Mesh(almondArchGeo, this.matSkin);
-    socketRim.rotation.z = isLeft ? 0.08 : -0.08; // Positive canthal tilt
+    socketRim.rotation.z = isLeft ? 0.08 : -0.08; // Positive natural canthal tilt
+    socketRim.position.set(0, 0, 0.018);
     eyeGroup.add(socketRim);
 
-    // Medial Canthus (Inner eye corner pointing toward nose)
-    const innerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 12), this.matSkin);
-    innerCorner.scale.set(1.4, 0.8, 0.8);
-    innerCorner.position.set(isLeft ? 0.092 : -0.092, -0.006, 0.012);
+    // Inner Corner (Medial Canthus) with natural tear duct prominence
+    const innerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.015, 14, 14), this.matSkin);
+    innerCorner.scale.set(1.4, 0.75, 0.75);
+    innerCorner.position.set(isLeft ? 0.086 : -0.086, -0.006, 0.016);
     eyeGroup.add(innerCorner);
 
-    // Medial Lacrimal Caruncle (Natural pink inner tear node)
-    const caruncle = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 10), this.matCaruncle);
-    caruncle.scale.set(1.1, 0.85, 0.9);
-    caruncle.position.set(isLeft ? 0.082 : -0.082, -0.006, 0.018);
-    eyeGroup.add(caruncle);
-
-    // Lateral Canthus (Outer eye corner with crisp taper)
-    const outerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 10), this.matSkin);
-    outerCorner.scale.set(1.2, 0.8, 0.8);
-    outerCorner.position.set(isLeft ? -0.095 : 0.095, 0.008, 0.008);
+    // Outer Corner (Lateral Canthus)
+    const outerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 12), this.matSkin);
+    outerCorner.scale.set(1.2, 0.75, 0.75);
+    outerCorner.position.set(isLeft ? -0.088 : 0.088, 0.008, 0.014);
     eyeGroup.add(outerCorner);
 
-    // 2. Pure Pearlescent White Eyeball Sclera (100% clean white on BOTH eyes - zero black defect!)
-    const eyeballGeo = new THREE.SphereGeometry(0.10, 32, 32);
+    // Lacrimal Caruncle (Natural pink inner tear gland node)
+    const caruncle = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), this.matCaruncle);
+    caruncle.scale.set(1.15, 0.80, 0.85);
+    caruncle.position.set(isLeft ? 0.076 : -0.076, -0.006, 0.022);
+    eyeGroup.add(caruncle);
+
+    // Lacrimal Lake (Moist tear fluid pool at inner corner)
+    const lakeGeo = new THREE.SphereGeometry(0.0065, 10, 10);
+    const lake = new THREE.Mesh(lakeGeo, new THREE.MeshStandardMaterial({
+      color: 0xc8e8f0,
+      roughness: 0.0,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.65
+    }));
+    lake.scale.set(1.2, 0.5, 0.9);
+    lake.position.set(isLeft ? 0.072 : -0.072, -0.005, 0.026);
+    eyeGroup.add(lake);
+
+    // ── 3. WHITE EYEBALL SCLERA GLOBE ─────────────────────────────────────────
+    // Eyeball globe sits cleanly inside socket with anterior pole at z = +0.030
+    const eyeballGeo = new THREE.SphereGeometry(0.092, 36, 36);
     const eyeball = new THREE.Mesh(eyeballGeo, this.matSclera);
-    eyeball.position.set(0, 0, -0.01);
+    eyeball.position.set(0, 0, -0.062);
     eyeGroup.add(eyeball);
 
-    // 3. Moving Gaze Assembly (Biological Human Iris, Limbal Ring, Collarette, Obsidian Pupil, Catchlights)
-    const gazeGroup = new THREE.Group();
-    gazeGroup.position.set(0, 0, 0.038);
-    eyeGroup.add(gazeGroup);
+    // Scleral Upper Eyelid Cast Shadow (Soft anatomical depth shadow across top of globe)
+    const scleraShadowGeo = new THREE.TorusGeometry(0.080, 0.007, 10, 28, Math.PI * 0.85);
+    scleraShadowGeo.scale(1.22, 0.80, 1.0);
+    const scleraShadow = new THREE.Mesh(scleraShadowGeo, new THREE.MeshStandardMaterial({
+      color: 0x9e7a68,
+      roughness: 0.65,
+      metalness: 0.0,
+      transparent: true,
+      opacity: 0.42
+    }));
+    scleraShadow.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
+    scleraShadow.position.set(0, 0.024, 0.026);
+    eyeGroup.add(scleraShadow);
 
-    // 3a. Deep Limbal Ring (Sharply defines the dark biological perimeter of the human cornea/iris)
-    const limbalRing = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.0055, 16, 36), this.matLimbalRing);
-    gazeGroup.add(limbalRing);
-
-    // 3b. Living Biological Iris Stroma Base (Handsome hazel / deep slate-sapphire human iris)
-    const irisDisk = new THREE.Mesh(new THREE.CircleGeometry(0.071, 36), this.matHumanIris);
-    irisDisk.position.set(0, 0, 0.002);
-    gazeGroup.add(irisDisk);
-
-    // 3c. Pupillary Collarette (Concentric undulating ring dividing pupillary & ciliary zones)
-    const collarette = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.0035, 12, 32), this.matHumanIrisCollarette);
-    collarette.position.set(0, 0, 0.0035);
-    gazeGroup.add(collarette);
-
-    // 3d. Radial Ciliary Striae (12 delicate radial trabeculae fibers giving lifelike biological depth)
-    const fibersGroup = new THREE.Group();
-    fibersGroup.position.set(0, 0, 0.004);
-    for (let f = 0; f < 12; f++) {
-      const angle = (f / 12) * Math.PI * 2;
-      const fiber = new THREE.Mesh(new THREE.BoxGeometry(0.0018, 0.022, 0.001), this.matHumanIrisFibers);
-      const rad = 0.057;
-      fiber.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad, 0);
-      fiber.rotation.z = angle + Math.PI / 2;
-      fibersGroup.add(fiber);
-    }
-    gazeGroup.add(fibersGroup);
-
-    // 3e. Deep Obsidian Human Pupil (Light-absorbing optical aperture - zero robotic laser diodes!)
-    const pupilObsidian = new THREE.Mesh(new THREE.CircleGeometry(0.034, 32), this.matPupilObsidian);
-    pupilObsidian.position.set(0, 0, 0.006);
-    gazeGroup.add(pupilObsidian);
-
-    // 3f. Primary Crisp Specular Corneal Catchlight (Glint at 2 o'clock for vibrant lively gaze)
-    const catchlight1 = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 10), this.matCatchlight);
-    catchlight1.position.set(0.018, 0.018, 0.018);
-    gazeGroup.add(catchlight1);
-
-    // 3g. Secondary Sub-Specular Catchlight (Soft reflection at 7 o'clock for wet optical realism)
-    const catchlight2 = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 8), this.matCatchlight);
-    catchlight2.position.set(-0.014, -0.014, 0.016);
-    gazeGroup.add(catchlight2);
-
-    // 3f2. Iris Concentric Texture Rings (Stria patterns in iris)
-    [0.055, 0.040, 0.030].forEach((r, ri) => {
-      const irisRing = new THREE.Mesh(
-        new THREE.TorusGeometry(r, 0.0018, 8, 24),
-        ri % 2 === 0 ? this.matIrisRing : this.matIrisRing2
-      );
-      irisRing.position.set(0, 0, 0.003 + ri * 0.0005);
-      gazeGroup.add(irisRing);
-    });
-
-    // 3f3. Scleral Blood Vessel Wisps (Fine red vessels in white of eye)
-    const scleraVeinPositions = [
-      { x: 0.052, y: 0.025, angle: 0.6 },
-      { x: -0.048, y: 0.020, angle: -0.5 },
-      { x: 0.030, y: -0.040, angle: -1.2 },
-      { x: -0.025, y: -0.038, angle: 1.1 },
+    // Scleral Blood Vessels (Fine red episcleral capillary branches)
+    const veinData = [
+      { x:  0.052, y:  0.018, a:  0.55 },
+      { x: -0.048, y:  0.015, a: -0.48 },
+      { x:  0.028, y: -0.038, a: -1.25 },
+      { x: -0.022, y: -0.034, a:  1.15 },
+      { x:  0.038, y:  0.032, a:  0.85 },
+      { x: -0.035, y: -0.024, a: -0.95 }
     ];
-    scleraVeinPositions.forEach(vp => {
-      const veinGeo = new THREE.CylinderGeometry(0.0005, 0.001, 0.028, 4);
+    veinData.forEach(vp => {
+      const veinGeo = new THREE.CylinderGeometry(0.0004, 0.0008, 0.028, 4);
       const vein = new THREE.Mesh(veinGeo, this.matScleraVein);
-      vein.position.set(vp.x, vp.y, 0.040);
-      vein.rotation.z = vp.angle;
+      vein.position.set(vp.x, vp.y, 0.034);
+      vein.rotation.z = vp.a;
       eyeGroup.add(vein);
     });
 
-    // 4. Crystal-Clear Optical Cornea Lens Dome (Pure clarity, zero milky fog)
-    const lensGeo = new THREE.SphereGeometry(0.104, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42);
-    const lens = new THREE.Mesh(lensGeo, this.matEyeLens);
-    lens.position.set(0, 0, 0.012);
-    eyeGroup.add(lens);
+    // ── 4. GAZE ASSEMBLY (Human Iris, Limbal Ring, Ciliary Fibers, Pupil) ─────
+    // Gaze group sits directly on anterior pole of eyeball and moves with eye tracking
+    const gazeGroup = new THREE.Group();
+    gazeGroup.position.set(0, 0, 0.030);
+    eyeGroup.add(gazeGroup);
 
-    // 5. Upper Eyelash Fringe (Fine dark cilia defining the upper eyelid margin)
-    const lashGeo = new THREE.TorusGeometry(0.092, 0.006, 8, 28, Math.PI * 0.88);
-    lashGeo.scale(1.22, 0.86, 1.0);
+    // 4a. Deep Obsidian Limbal Ring (Defines biological boundary of iris)
+    const limbalRingGeo = new THREE.TorusGeometry(0.0485, 0.0035, 16, 40);
+    const limbalRing = new THREE.Mesh(limbalRingGeo, this.matIrisRing);
+    limbalRing.position.set(0, 0, 0.0010);
+    gazeGroup.add(limbalRing);
+
+    // 4b. Biological Iris Stroma Base (Rich natural hazel-slate human iris)
+    const irisDisk = new THREE.Mesh(new THREE.CircleGeometry(0.0480, 48), this.matHumanIris);
+    irisDisk.position.set(0, 0, 0.0012);
+    gazeGroup.add(irisDisk);
+
+    // 4c. Radial Ciliary Fibers (32 delicate spokes giving rich biological iris depth)
+    const fiberColors = [0x5a82a0, 0x8a6d3b, 0x355a7a, 0x426858];
+    for (let f = 0; f < 32; f++) {
+      const angle = (f / 32) * Math.PI * 2;
+      const fiberLen = 0.016 + (f % 3) * 0.003;
+      const fiberGeo = new THREE.PlaneGeometry(0.0011, fiberLen);
+      const fiberMat = new THREE.MeshStandardMaterial({
+        color: fiberColors[f % 4],
+        roughness: 0.25,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 0.65
+      });
+      const fiber = new THREE.Mesh(fiberGeo, fiberMat);
+      const rad = 0.036;
+      fiber.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad, 0.0020);
+      fiber.rotation.z = angle + Math.PI / 2;
+      gazeGroup.add(fiber);
+    }
+
+    // 4d. Pupillary Collarette (Natural zigzag ring dividing iris zones)
+    const collarette = new THREE.Mesh(
+      new THREE.TorusGeometry(0.027, 0.0022, 12, 36),
+      this.matHumanIrisCollarette
+    );
+    collarette.position.set(0, 0, 0.0024);
+    gazeGroup.add(collarette);
+
+    // 4e. Inner Pupillary Zone (Subtle warm hazel gradient ring near pupil)
+    const innerZoneMat = new THREE.MeshStandardMaterial({
+      color: 0x261e16,
+      roughness: 0.28,
+      metalness: 0.02
+    });
+    const innerZone = new THREE.Mesh(new THREE.RingGeometry(0.017, 0.027, 36), innerZoneMat);
+    innerZone.position.set(0, 0, 0.0026);
+    gazeGroup.add(innerZone);
+
+    // 4f. Deep Obsidian Human Pupil (Light-absorbing aperture - dilates cognitively)
+    const pupilObsidian = new THREE.Mesh(
+      new THREE.CircleGeometry(0.0180, 36),
+      new THREE.MeshBasicMaterial({ color: 0x000000 })
+    );
+    pupilObsidian.position.set(0, 0, 0.0030);
+    gazeGroup.add(pupilObsidian);
+
+    // 4g. Pupil Sphincter Muscle Ring
+    const sphincter = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0185, 0.0012, 10, 32),
+      this.matIrisRing
+    );
+    sphincter.position.set(0, 0, 0.0032);
+    gazeGroup.add(sphincter);
+
+    // 4h. Primary Specular Catchlight (Key light glint at 1:30 o'clock)
+    const catchlight1 = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0062, 12, 12),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffffff,
+        emissiveIntensity: 1.8,
+        roughness: 0.0,
+        metalness: 0.0
+      })
+    );
+    catchlight1.position.set(0.012, 0.013, 0.010);
+    gazeGroup.add(catchlight1);
+
+    // 4i. Secondary Specular Catchlight (Soft skylight bounce at 7:30 o'clock)
+    const catchlight2 = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0032, 10, 10),
+      new THREE.MeshStandardMaterial({
+        color: 0xdceeff,
+        emissive: 0xdceeff,
+        emissiveIntensity: 0.9,
+        roughness: 0.0,
+        metalness: 0.0
+      })
+    );
+    catchlight2.position.set(-0.010, -0.011, 0.008);
+    gazeGroup.add(catchlight2);
+
+    // ── 5. REFRACTIVE CORNEA DOME (Glassy optical moisture) ───────────────────
+    const corneaGeo = new THREE.SphereGeometry(0.052, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
+    const corneaMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      roughness: 0.0,
+      metalness: 0.0,
+      transmission: 0.94,
+      transparent: true,
+      opacity: 0.16,
+      ior: 1.376, // Exact biological human cornea refraction index
+      thickness: 0.010
+    });
+    const cornea = new THREE.Mesh(corneaGeo, corneaMat);
+    cornea.position.set(0, 0, 0.027);
+    eyeGroup.add(cornea);
+
+    // Outer Scleral Moisture Shell (Glossy living sheen over exposed eye)
+    const moistureShellGeo = new THREE.SphereGeometry(0.093, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
+    const moistureShell = new THREE.Mesh(moistureShellGeo, new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.02,
+      metalness: 0.06,
+      transparent: true,
+      opacity: 0.08
+    }));
+    moistureShell.position.set(0, 0, -0.060);
+    eyeGroup.add(moistureShell);
+
+    // ── 6. EYELID TARSAL MARGINS & WATERLINE ──────────────────────────────────
+    // Upper Waterline (Peach mucosal intermarginal strip)
+    const upperWaterlineGeo = new THREE.TorusGeometry(0.076, 0.0038, 10, 32, Math.PI * 0.88);
+    upperWaterlineGeo.scale(1.22, 0.82, 1.0);
+    const upperWaterline = new THREE.Mesh(upperWaterlineGeo, new THREE.MeshStandardMaterial({
+      color: 0xd69a88,
+      roughness: 0.55,
+      metalness: 0.0
+    }));
+    upperWaterline.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
+    upperWaterline.position.set(0, 0.013, 0.028);
+    eyeGroup.add(upperWaterline);
+
+    // Lower Waterline
+    const lowerWaterlineGeo = new THREE.TorusGeometry(0.074, 0.0032, 10, 28, Math.PI * 0.78);
+    lowerWaterlineGeo.scale(1.18, 0.78, 1.0);
+    const lowerWaterline = new THREE.Mesh(lowerWaterlineGeo, new THREE.MeshStandardMaterial({
+      color: 0xd09484,
+      roughness: 0.58,
+      metalness: 0.0
+    }));
+    lowerWaterline.rotation.z = isLeft ? 0.08 : -0.08;
+    lowerWaterline.position.set(0, -0.013, 0.026);
+    eyeGroup.add(lowerWaterline);
+
+    // ── 7. NATURAL EYELID FOLDS & EYELASHES ────────────────────────────────────
+    // Upper Eyelid Fold (wraps top 15% of iris for natural, relaxed human gaze)
+    const upperFoldGeo = new THREE.TorusGeometry(0.082, 0.0075, 12, 32, Math.PI * 0.88);
+    upperFoldGeo.scale(1.24, 0.82, 1.0);
+    const upperFold = new THREE.Mesh(upperFoldGeo, this.matSkin);
+    upperFold.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
+    upperFold.position.set(0, 0.016, 0.025);
+    eyeGroup.add(upperFold);
+
+    // Lower Eyelid Fold
+    const lowerFoldGeo = new THREE.TorusGeometry(0.078, 0.0055, 10, 28, Math.PI * 0.78);
+    lowerFoldGeo.scale(1.18, 0.78, 1.0);
+    const lowerFold = new THREE.Mesh(lowerFoldGeo, this.matSkin);
+    lowerFold.rotation.z = isLeft ? 0.08 : -0.08;
+    lowerFold.position.set(0, -0.015, 0.023);
+    eyeGroup.add(lowerFold);
+
+    // Upper Eyelash Fringe (Dense dark lash base)
+    const lashGeo = new THREE.TorusGeometry(0.082, 0.0055, 8, 30, Math.PI * 0.88);
+    lashGeo.scale(1.23, 0.82, 1.0);
     const lash = new THREE.Mesh(lashGeo, this.matEyelash);
     lash.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    lash.position.set(0, 0.018, 0.028);
+    lash.position.set(0, 0.018, 0.027);
     eyeGroup.add(lash);
 
-    // Lower Eyelash Waterline / Subtle Shadow
-    const lowerLashGeo = new THREE.TorusGeometry(0.088, 0.0035, 8, 24, Math.PI * 0.78);
-    lowerLashGeo.scale(1.18, 0.82, 1.0);
+    // 10 Individual Upper Eyelash Cilia (Curving outward and upward naturally)
+    for (let li = 0; li < 10; li++) {
+      const t = (li / 9) * Math.PI * 0.86 + Math.PI * 0.07;
+      const lx = Math.cos(t + Math.PI) * 0.082 * 1.23;
+      const ly = Math.sin(t + Math.PI) * 0.082 * 0.82 + 0.018;
+      const lashLength = 0.014 + (li % 3) * 0.003;
+      const lashSpike = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0003, 0.0016, lashLength, 4),
+        this.matEyelash
+      );
+      lashSpike.position.set(lx, ly, 0.030);
+      lashSpike.rotation.z = t + Math.PI + (isLeft ? 0.08 : -0.08);
+      lashSpike.rotation.x = -0.32 - (li % 3) * 0.06;
+      eyeGroup.add(lashSpike);
+    }
+
+    // Lower Eyelash Waterline & Fine Lower Lashes
+    const lowerLashGeo = new THREE.TorusGeometry(0.077, 0.0025, 8, 24, Math.PI * 0.76);
+    lowerLashGeo.scale(1.18, 0.78, 1.0);
     const lowerLash = new THREE.Mesh(lowerLashGeo, this.matSkinShadow);
     lowerLash.rotation.z = isLeft ? 0.08 : -0.08;
     lowerLash.position.set(0, -0.016, 0.024);
     eyeGroup.add(lowerLash);
 
-    // 6. Supratarsal Upper Eyelid Crease (Natural double eyelid fold in skin shadow)
-    const lidArchGeo = new THREE.TorusGeometry(0.104, 0.009, 12, 24, Math.PI * 0.85);
-    lidArchGeo.scale(1.24, 0.86, 1.0);
-    const lidArch = new THREE.Mesh(lidArchGeo, this.matSkinShadow);
-    lidArch.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    lidArch.position.set(0, 0.038, 0.026);
-    eyeGroup.add(lidArch);
+    // 8 Individual Lower Eyelash Cilia
+    for (let lli = 0; lli < 8; lli++) {
+      const lt = (lli / 7) * Math.PI * 0.74 + Math.PI * 0.13;
+      const llx = Math.cos(lt) * 0.077 * 1.18;
+      const lly = -Math.sin(lt) * 0.077 * 0.78 - 0.016;
+      const lowerLashSpike = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0002, 0.0012, 0.009 + (lli % 2) * 0.003, 4),
+        this.matEyelash
+      );
+      lowerLashSpike.position.set(llx, lly, 0.026);
+      lowerLashSpike.rotation.z = lt + (isLeft ? 0.08 : -0.08);
+      lowerLashSpike.rotation.x = 0.28;
+      eyeGroup.add(lowerLashSpike);
+    }
 
-    // 7. Natural Skin-Toned Eyelid Shutter for Blinking (Uses matSkin!)
-    const lidGeo = new THREE.SphereGeometry(0.106, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    // ── 8. SUPRATARSAL CREASE & SUB-BROW SHADOW ──────────────────────────────
+    // Supratarsal Crease (Classic human double-eyelid fold)
+    const creaseGeo = new THREE.TorusGeometry(0.092, 0.0065, 12, 28, Math.PI * 0.84);
+    creaseGeo.scale(1.26, 0.82, 1.0);
+    const crease = new THREE.Mesh(creaseGeo, this.matSkinShadow);
+    crease.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
+    crease.position.set(0, 0.038, 0.025);
+    eyeGroup.add(crease);
+
+    // Sub-Brow Shadow (Soft anatomical hollowness under supraorbital rim)
+    const subBrowGeo = new THREE.SphereGeometry(0.060, 14, 14);
+    subBrowGeo.scale(1.6, 0.38, 0.45);
+    const subBrow = new THREE.Mesh(subBrowGeo, this.matSkinShadow);
+    subBrow.position.set(0, 0.058, 0.010);
+    eyeGroup.add(subBrow);
+
+    // ── 9. BLINKING EYELID SHUTTER ────────────────────────────────────────────
+    // Cleanly sweeps down over the eyeball globe during natural blinks
+    const lidGeo = new THREE.SphereGeometry(0.096, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.52);
     const eyelid = new THREE.Mesh(lidGeo, this.matSkin);
-    eyelid.position.set(0, 0, 0.016);
+    eyelid.position.set(0, 0, -0.058);
     eyelid.rotation.x = -Math.PI / 2; // Default open
     eyeGroup.add(eyelid);
 
-    // 8. High-Definition Portrait Eye Light (Symmetrically illuminates both eyes)
-    const eyeLight = new THREE.PointLight(this.themes[this.currentTheme].light, 1.2, 1.8);
-    eyeLight.position.set(0, 0, 0.14);
+    // ── 10. HIGH-DEFINITION PORTRAIT STUDIO EYE LIGHT ─────────────────────────
+    // Soft warm studio illumination for clear, lifelike catchlights without neon glare
+    const eyeLight = new THREE.PointLight(0xfff6ed, 0.65, 1.8);
+    eyeLight.position.set(0, 0.02, 0.16);
     eyeGroup.add(eyeLight);
 
     if (isLeft) this.leftEyeLight = eyeLight;
@@ -1743,31 +1978,47 @@ class Robot3D {
 
   createEyebrow(xPos, isLeft) {
     const brow = new THREE.Group();
-    brow.position.set(xPos, 0.19, 0.47);
+    brow.position.set(xPos, 0.188, 0.468);
 
-    // Groomed Masculine 3-Part Arched Eyebrow:
-    // 1. Head (Medial end at glabella: thicker, angled)
-    const headGeo = new THREE.CylinderGeometry(0.019, 0.017, 0.075, 12);
+    // Groomed Natural Masculine Eyebrow:
+    // 1. Head (Medial end at glabella: thicker, angled slightly upward)
+    const headGeo = new THREE.CylinderGeometry(0.018, 0.016, 0.076, 14);
+    headGeo.scale(1.0, 1.0, 0.65);
     const head = new THREE.Mesh(headGeo, this.matEyebrow);
     head.position.set(isLeft ? 0.065 : -0.065, -0.008, 0.010);
     head.rotation.z = isLeft ? 1.42 : -1.42;
-    head.rotation.y = isLeft ? -0.16 : 0.16;
+    head.rotation.y = isLeft ? -0.14 : 0.14;
     brow.add(head);
 
-    // 2. Body (Central arch over supraorbital ridge)
-    const bodyGeo = new THREE.CylinderGeometry(0.017, 0.014, 0.090, 12);
+    // 2. Body (Central arched span over supraorbital ridge)
+    const bodyGeo = new THREE.CylinderGeometry(0.016, 0.014, 0.092, 14);
+    bodyGeo.scale(1.0, 1.0, 0.60);
     const body = new THREE.Mesh(bodyGeo, this.matEyebrow);
-    body.position.set(0, 0.002, 0.005);
+    body.position.set(0, 0.003, 0.004);
     body.rotation.z = isLeft ? 1.54 : -1.54;
     brow.add(body);
 
-    // 3. Tail (Lateral end tapering toward temple)
-    const tailGeo = new THREE.CylinderGeometry(0.014, 0.008, 0.072, 12);
+    // 3. Tail (Lateral tapering end extending toward temple)
+    const tailGeo = new THREE.CylinderGeometry(0.012, 0.005, 0.074, 12);
+    tailGeo.scale(1.0, 1.0, 0.55);
     const tail = new THREE.Mesh(tailGeo, this.matEyebrow);
-    tail.position.set(isLeft ? -0.070 : 0.070, -0.012, -0.010);
-    tail.rotation.z = isLeft ? 1.78 : -1.78;
-    tail.rotation.y = isLeft ? 0.20 : -0.20;
+    tail.position.set(isLeft ? -0.072 : 0.072, -0.013, -0.012);
+    tail.rotation.z = isLeft ? 1.80 : -1.80;
+    tail.rotation.y = isLeft ? 0.22 : -0.22;
     brow.add(tail);
+
+    // 4. Follicular Layer: 6 Delicate Brow Hair Tufts for Genuine Hair Texture
+    const tuftOffsets = isLeft
+      ? [0.06, 0.035, 0.01, -0.02, -0.045, -0.07]
+      : [-0.06, -0.035, -0.01, 0.02, 0.045, 0.07];
+    tuftOffsets.forEach((tx, ti) => {
+      const tuftGeo = new THREE.CylinderGeometry(0.0010, 0.0022, 0.018 - ti * 0.0015, 4);
+      const tuft = new THREE.Mesh(tuftGeo, this.matEyebrow);
+      tuft.position.set(tx, 0.002 + ti * 0.001, 0.012 - ti * 0.002);
+      tuft.rotation.z = isLeft ? (1.40 + ti * 0.08) : -(1.40 + ti * 0.08);
+      tuft.rotation.y = isLeft ? -0.15 + ti * 0.06 : 0.15 - ti * 0.06;
+      brow.add(tuft);
+    });
 
     return brow;
   }
@@ -3408,480 +3659,6 @@ class Robot3D {
     }
   }
 
-  // ==========================================
-  // CELESTIAL FEATHER PLUMAGE & WINGS SYSTEM ("soo many feathers add to robot")
-  // ==========================================
-
-  createFeatherMesh(length, width, curve = 0.08, matVane, matTip = null, matQuill = null) {
-    const feather = new THREE.Group();
-
-    // 1. Central Rachis / Quill Shaft (Tapered aerodynamic cylinder)
-    const quillMat = matQuill || this.matFeatherQuill;
-    const quill = new THREE.Mesh(
-      new THREE.CylinderGeometry(width * 0.035, width * 0.07, length, 6),
-      quillMat
-    );
-    quill.position.set(0, length * 0.5, 0);
-    feather.add(quill);
-
-    // 2. Left Vane Blade with Aerodynamic Taper & Curvature
-    const vaneMat = matVane || this.matFeatherPrimary;
-    const leftVaneGeo = new THREE.PlaneGeometry(width * 0.48, length * 0.88, 3, 6);
-    const posL = leftVaneGeo.attributes.position;
-    for (let i = 0; i < posL.count; i++) {
-      const x = posL.getX(i);
-      const y = posL.getY(i);
-      const prog = (y + length * 0.44) / (length * 0.88);
-      const taper = Math.sin(Math.max(0, Math.min(Math.PI, prog * Math.PI)));
-      posL.setX(i, x * taper - width * 0.20 * taper);
-      posL.setZ(i, Math.sin(x * 3.5) * curve);
-    }
-    leftVaneGeo.computeVertexNormals();
-    const leftVane = new THREE.Mesh(leftVaneGeo, vaneMat);
-    leftVane.position.set(-width * 0.02, length * 0.50, 0);
-    leftVane.material.side = THREE.DoubleSide;
-    feather.add(leftVane);
-
-    // 3. Right Vane Blade with Asymmetric Contour
-    const rightVaneGeo = new THREE.PlaneGeometry(width * 0.42, length * 0.88, 3, 6);
-    const posR = rightVaneGeo.attributes.position;
-    for (let i = 0; i < posR.count; i++) {
-      const x = posR.getX(i);
-      const y = posR.getY(i);
-      const prog = (y + length * 0.44) / (length * 0.88);
-      const taper = Math.sin(Math.max(0, Math.min(Math.PI, prog * Math.PI)));
-      posR.setX(i, x * taper + width * 0.18 * taper);
-      posR.setZ(i, Math.sin(-x * 3.5) * curve);
-    }
-    rightVaneGeo.computeVertexNormals();
-    const rightVane = new THREE.Mesh(rightVaneGeo, vaneMat);
-    rightVane.position.set(width * 0.02, length * 0.50, 0);
-    rightVane.material.side = THREE.DoubleSide;
-    feather.add(rightVane);
-
-    // 4. Gleaming 18k Gold Tipped Barb Apex
-    if (matTip) {
-      const tipGeo = new THREE.ConeGeometry(width * 0.26, length * 0.22, 5);
-      tipGeo.scale(1.0, 1.0, 0.25);
-      const tip = new THREE.Mesh(tipGeo, matTip);
-      tip.position.set(0, length * 0.90, 0.002);
-      feather.add(tip);
-    }
-
-    feather.userData = {
-      baseRotX: 0,
-      baseRotY: 0,
-      baseRotZ: 0,
-      phaseOffset: Math.random() * Math.PI * 2,
-      flutterAmp: 0.035
-    };
-
-    return feather;
-  }
-
-  buildFeatherPlumage() {
-    this.featherGroup = new THREE.Group();
-    this.featherGroup.position.set(0, 0.15, -0.10);
-    this.torsoGroup.add(this.featherGroup);
-
-    this.featherList = []; // Track all 160+ individual plumage feathers for aerodynamic ripple wave physics
-
-    // Central Back Mount Bracket & Power Conduit Core
-    const mountGeo = new THREE.CylinderGeometry(0.065, 0.085, 0.18, 16);
-    const mount = new THREE.Mesh(mountGeo, this.matArmor);
-    mount.rotation.x = Math.PI / 2;
-    mount.position.set(0, 0, -0.03);
-    this.featherGroup.add(mount);
-
-    const conduitGlow = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 12, 24), this.matFeatherGlow);
-    conduitGlow.rotation.x = Math.PI / 2;
-    conduitGlow.position.set(0, 0, -0.04);
-    this.featherGroup.add(conduitGlow);
-
-    // Symmetrical Left & Right Celestial Feather Wings
-    this.leftWing = new THREE.Group();
-    this.rightWing = new THREE.Group();
-
-    this.leftWing.position.set(-0.16, 0.04, -0.04);
-    this.rightWing.position.set(0.16, 0.04, -0.04);
-
-    this.featherGroup.add(this.leftWing);
-    this.featherGroup.add(this.rightWing);
-
-    [-1, 1].forEach((dir) => {
-      const isLeft = dir === -1;
-      const wing = isLeft ? this.leftWing : this.rightWing;
-
-      // Wing Articulated Shoulder Spar (Biomech aerodynamic bones)
-      const sparGeo = new THREE.CylinderGeometry(0.024, 0.032, 0.42, 10);
-      const spar = new THREE.Mesh(sparGeo, this.matChrome);
-      spar.rotation.z = isLeft ? 1.15 : -1.15;
-      spar.rotation.y = isLeft ? -0.25 : 0.25;
-      spar.position.set(isLeft ? -0.16 : 0.16, 0.10, -0.02);
-      wing.add(spar);
-
-      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), this.matSpaceGold);
-      elbow.position.set(isLeft ? -0.32 : 0.32, 0.20, -0.04);
-      wing.add(elbow);
-
-      const forearmSparGeo = new THREE.CylinderGeometry(0.018, 0.024, 0.38, 10);
-      const forearmSpar = new THREE.Mesh(forearmSparGeo, this.matChrome);
-      forearmSpar.rotation.z = isLeft ? 0.35 : -0.35;
-      forearmSpar.rotation.y = isLeft ? -0.15 : 0.15;
-      forearmSpar.position.set(isLeft ? -0.42 : 0.42, 0.02, -0.06);
-      wing.add(forearmSpar);
-
-      // --- TIER 1: 12 PRIMARY FLIGHT FEATHERS (Remiges) ---
-      // Longest aerodynamic feathers sweeping outward and downward
-      for (let i = 0; i < 12; i++) {
-        const t = i / 11;
-        const length = 0.50 + Math.sin(t * Math.PI * 0.85) * 0.28;
-        const width = 0.075 + (1 - t) * 0.02;
-        const feather = this.createFeatherMesh(
-          length, width, 0.10,
-          this.matFeatherPrimary,
-          this.matFeatherGoldTip,
-          this.matFeatherQuill
-        );
-
-        const spanX = (isLeft ? -1 : 1) * (0.20 + t * 0.42);
-        const spanY = 0.18 - t * 0.32;
-        const spanZ = -0.06 - t * 0.12;
-
-        feather.position.set(spanX, spanY, spanZ);
-        const rotZ = (isLeft ? 1 : -1) * (0.55 + t * 1.35);
-        const rotY = (isLeft ? -1 : 1) * (0.35 + t * 0.20);
-        const rotX = -0.25 - t * 0.15;
-
-        feather.rotation.set(rotX, rotY, rotZ);
-        feather.userData.baseRotX = rotX;
-        feather.userData.baseRotY = rotY;
-        feather.userData.baseRotZ = rotZ;
-        feather.userData.phaseOffset = i * 0.32;
-        feather.userData.flutterAmp = 0.05 + t * 0.04;
-
-        wing.add(feather);
-        this.featherList.push(feather);
-      }
-
-      // --- TIER 2: 10 SECONDARY FLIGHT FEATHERS ---
-      // Mid-layer feathers creating dense plumage
-      for (let i = 0; i < 10; i++) {
-        const t = i / 9;
-        const length = 0.38 + Math.sin(t * Math.PI * 0.9) * 0.16;
-        const width = 0.068;
-        const feather = this.createFeatherMesh(
-          length, width, 0.08,
-          this.matFeatherSecondary,
-          this.matFeatherGoldTip,
-          this.matFeatherQuill
-        );
-
-        const spanX = (isLeft ? -1 : 1) * (0.16 + t * 0.30);
-        const spanY = 0.14 - t * 0.22;
-        const spanZ = -0.04 - t * 0.08;
-
-        feather.position.set(spanX, spanY, spanZ);
-        const rotZ = (isLeft ? 1 : -1) * (0.45 + t * 1.05);
-        const rotY = (isLeft ? -1 : 1) * (0.28 + t * 0.15);
-        const rotX = -0.20;
-
-        feather.rotation.set(rotX, rotY, rotZ);
-        feather.userData.baseRotX = rotX;
-        feather.userData.baseRotY = rotY;
-        feather.userData.baseRotZ = rotZ;
-        feather.userData.phaseOffset = i * 0.30 + 1.2;
-        feather.userData.flutterAmp = 0.04;
-
-        wing.add(feather);
-        this.featherList.push(feather);
-      }
-
-      // --- TIER 3: 12 GREATER FEATHER COVERTS ---
-      // Shielding layer
-      for (let i = 0; i < 12; i++) {
-        const t = i / 11;
-        const length = 0.28 + Math.sin(t * Math.PI) * 0.10;
-        const width = 0.058;
-        const feather = this.createFeatherMesh(
-          length, width, 0.06,
-          this.matFeatherTertiary,
-          this.matFeatherGoldTip,
-          this.matFeatherQuill
-        );
-
-        const spanX = (isLeft ? -1 : 1) * (0.12 + t * 0.26);
-        const spanY = 0.12 - t * 0.16;
-        const spanZ = -0.02 - t * 0.06;
-
-        feather.position.set(spanX, spanY, spanZ);
-        const rotZ = (isLeft ? 1 : -1) * (0.35 + t * 0.95);
-        const rotY = (isLeft ? -1 : 1) * 0.20;
-        const rotX = -0.15;
-
-        feather.rotation.set(rotX, rotY, rotZ);
-        feather.userData.baseRotX = rotX;
-        feather.userData.baseRotY = rotY;
-        feather.userData.baseRotZ = rotZ;
-        feather.userData.phaseOffset = i * 0.28 + 2.0;
-        feather.userData.flutterAmp = 0.035;
-
-        wing.add(feather);
-        this.featherList.push(feather);
-      }
-
-      // --- TIER 4: 14 MEDIAN FEATHER COVERTS ---
-      for (let i = 0; i < 14; i++) {
-        const t = i / 13;
-        const length = 0.20 + Math.sin(t * Math.PI) * 0.08;
-        const width = 0.050;
-        const feather = this.createFeatherMesh(
-          length, width, 0.05,
-          this.matFeatherSecondary,
-          null,
-          this.matFeatherQuill
-        );
-
-        const spanX = (isLeft ? -1 : 1) * (0.08 + t * 0.22);
-        const spanY = 0.10 - t * 0.12;
-        const spanZ = 0.0 - t * 0.04;
-
-        feather.position.set(spanX, spanY, spanZ);
-        const rotZ = (isLeft ? 1 : -1) * (0.28 + t * 0.80);
-        const rotY = (isLeft ? -1 : 1) * 0.15;
-        const rotX = -0.10;
-
-        feather.rotation.set(rotX, rotY, rotZ);
-        feather.userData.baseRotX = rotX;
-        feather.userData.baseRotY = rotY;
-        feather.userData.baseRotZ = rotZ;
-        feather.userData.phaseOffset = i * 0.25 + 3.1;
-        feather.userData.flutterAmp = 0.025;
-
-        wing.add(feather);
-        this.featherList.push(feather);
-      }
-
-      // --- TIER 5: 16 SCAPULAR & DOWNY BASE PLUMES ---
-      // Soft pearlescent down feathers
-      for (let i = 0; i < 16; i++) {
-        const t = i / 15;
-        const length = 0.14 + Math.sin(t * Math.PI) * 0.06;
-        const width = 0.045;
-        const feather = this.createFeatherMesh(
-          length, width, 0.04,
-          this.matFeatherDowny,
-          null,
-          this.matFeatherQuill
-        );
-
-        const spanX = (isLeft ? -1 : 1) * (0.04 + t * 0.18);
-        const spanY = 0.08 - t * 0.08;
-        const spanZ = 0.02 - t * 0.03;
-
-        feather.position.set(spanX, spanY, spanZ);
-        const rotZ = (isLeft ? 1 : -1) * (0.20 + t * 0.65);
-        const rotY = (isLeft ? -1 : 1) * 0.10;
-        const rotX = -0.08;
-
-        feather.rotation.set(rotX, rotY, rotZ);
-        feather.userData.baseRotX = rotX;
-        feather.userData.baseRotY = rotY;
-        feather.userData.baseRotZ = rotZ;
-        feather.userData.phaseOffset = i * 0.22 + 4.2;
-        feather.userData.flutterAmp = 0.02;
-
-        wing.add(feather);
-        this.featherList.push(feather);
-      }
-    });
-
-    // 3. Ceremonial Plumed Shoulder Epaulette Feathers (12 on each shoulder)
-    [-1, 1].forEach((dir) => {
-      const isLeft = dir === -1;
-      const shoulderFeatherGroup = new THREE.Group();
-      shoulderFeatherGroup.position.set(isLeft ? -0.40 : 0.40, 0.24, 0.0);
-
-      for (let i = 0; i < 12; i++) {
-        const t = i / 11;
-        const length = 0.18 + Math.sin(t * Math.PI) * 0.08;
-        const width = 0.042;
-        const epFeather = this.createFeatherMesh(
-          length, width, 0.05,
-          i % 2 === 0 ? this.matFeatherPrimary : this.matFeatherSecondary,
-          this.matFeatherGoldTip,
-          this.matFeatherQuill
-        );
-
-        const angle = (t - 0.5) * 1.4;
-        epFeather.position.set((isLeft ? -1 : 1) * (0.02 + Math.abs(angle) * 0.04), 0.01, Math.sin(angle) * 0.06);
-        epFeather.rotation.set(angle * 0.5, (isLeft ? -1 : 1) * 0.3, (isLeft ? 1 : -1) * (1.1 + angle * 0.4));
-        epFeather.userData.baseRotX = epFeather.rotation.x;
-        epFeather.userData.baseRotY = epFeather.rotation.y;
-        epFeather.userData.baseRotZ = epFeather.rotation.z;
-        epFeather.userData.phaseOffset = i * 0.35;
-        epFeather.userData.flutterAmp = 0.03;
-
-        shoulderFeatherGroup.add(epFeather);
-        this.featherList.push(epFeather);
-      }
-
-      this.torsoGroup.add(shoulderFeatherGroup);
-    });
-
-    // 4. Feathered Collar Mantle Crest (14 delicate feathers behind neck)
-    const collarPlumeGroup = new THREE.Group();
-    collarPlumeGroup.position.set(0, 0.32, -0.08);
-
-    for (let i = 0; i < 14; i++) {
-      const t = i / 13;
-      const length = 0.12 + Math.sin(t * Math.PI) * 0.06;
-      const width = 0.035;
-      const cFeather = this.createFeatherMesh(
-        length, width, 0.04,
-        this.matFeatherTertiary,
-        this.matFeatherGoldTip,
-        this.matFeatherQuill
-      );
-
-      const angle = (t - 0.5) * 2.2;
-      cFeather.position.set(Math.sin(angle) * 0.14, 0, -Math.cos(angle) * 0.04);
-      cFeather.rotation.set(-0.35, 0, -angle * 0.6);
-      cFeather.userData.baseRotX = cFeather.rotation.x;
-      cFeather.userData.baseRotY = cFeather.rotation.y;
-      cFeather.userData.baseRotZ = cFeather.rotation.z;
-      cFeather.userData.phaseOffset = i * 0.40;
-      cFeather.userData.flutterAmp = 0.025;
-
-      collarPlumeGroup.add(cFeather);
-      this.featherList.push(cFeather);
-    }
-    this.torsoGroup.add(collarPlumeGroup);
-  }
-
-  // --- AMBIENT DRIFTING FLOATING FEATHERS ---
-  initFloatingFeathers() {
-    this.floatingFeathers = [];
-    const count = 24;
-
-    for (let i = 0; i < count; i++) {
-      const length = 0.08 + Math.random() * 0.08;
-      const width = 0.025 + Math.random() * 0.02;
-      const fMesh = this.createFeatherMesh(
-        length, width, 0.06,
-        this.matFloatingFeather,
-        this.matFeatherGoldTip,
-        this.matFeatherQuill
-      );
-
-      fMesh.position.set(
-        (Math.random() - 0.5) * 2.8,
-        -0.8 + Math.random() * 2.6,
-        (Math.random() - 0.5) * 2.2
-      );
-
-      fMesh.rotation.set(
-        Math.random() * Math.PI * 2,
-        Math.random() * Math.PI * 2,
-        Math.random() * Math.PI * 2
-      );
-
-      fMesh.userData = {
-        vx: (Math.random() - 0.5) * 0.008,
-        vy: -0.003 - Math.random() * 0.005,
-        vz: (Math.random() - 0.5) * 0.008,
-        rotSpeedX: (Math.random() - 0.5) * 0.03,
-        rotSpeedY: (Math.random() - 0.5) * 0.02,
-        rotSpeedZ: (Math.random() - 0.5) * 0.03,
-        flutterFreq: 1.5 + Math.random() * 2.0,
-        flutterAmp: 0.012 + Math.random() * 0.015,
-        phase: Math.random() * Math.PI * 2
-      };
-
-      this.scene.add(fMesh);
-      this.floatingFeathers.push(fMesh);
-    }
-  }
-
-  updateFloatingFeathers(time, delta) {
-    if (!this.floatingFeathers) return;
-
-    this.floatingFeathers.forEach((f) => {
-      const u = f.userData;
-      const swayX = Math.sin(time * u.flutterFreq + u.phase) * u.flutterAmp;
-      const swayZ = Math.cos(time * u.flutterFreq * 0.8 + u.phase) * u.flutterAmp;
-
-      f.position.x += u.vx + swayX;
-      f.position.y += u.vy;
-      f.position.z += u.vz + swayZ;
-
-      f.rotation.x += u.rotSpeedX + Math.sin(time * 2.0 + u.phase) * 0.02;
-      f.rotation.y += u.rotSpeedY;
-      f.rotation.z += u.rotSpeedZ + Math.cos(time * 2.0 + u.phase) * 0.02;
-
-      if (f.position.y < -1.45 || Math.abs(f.position.x) > 2.4 || Math.abs(f.position.z) > 2.4) {
-        f.position.set(
-          (Math.random() - 0.5) * 2.4,
-          1.6 + Math.random() * 0.6,
-          (Math.random() - 0.5) * 1.8
-        );
-      }
-    });
-  }
-
-  spawnFeatherFlurry(count = 18) {
-    for (let i = 0; i < count; i++) {
-      const length = 0.09 + Math.random() * 0.07;
-      const width = 0.030;
-      const fMesh = this.createFeatherMesh(
-        length, width, 0.08,
-        this.matFloatingFeather,
-        this.matFeatherGoldTip,
-        this.matFeatherQuill
-      );
-
-      const angle = (i / count) * Math.PI * 2;
-      const speed = 0.8 + Math.random() * 1.2;
-
-      fMesh.position.set(
-        Math.cos(angle) * 0.35,
-        0.3 + Math.random() * 0.4,
-        Math.sin(angle) * 0.35
-      );
-
-      fMesh.userData = {
-        vx: Math.cos(angle) * speed * 0.015,
-        vy: 0.012 + Math.random() * 0.018,
-        vz: Math.sin(angle) * speed * 0.015,
-        rotSpeedX: (Math.random() - 0.5) * 0.08,
-        rotSpeedY: (Math.random() - 0.5) * 0.08,
-        rotSpeedZ: (Math.random() - 0.5) * 0.08,
-        flutterFreq: 3.0,
-        flutterAmp: 0.025,
-        phase: Math.random() * Math.PI * 2
-      };
-
-      this.scene.add(fMesh);
-      this.floatingFeathers.push(fMesh);
-    }
-  }
-
-  toggleFeathers(visible) {
-    if (visible === undefined) this.feathersVisible = !this.feathersVisible;
-    else this.feathersVisible = !!visible;
-
-    if (this.featherGroup) this.featherGroup.visible = this.feathersVisible;
-    return this.feathersVisible;
-  }
-
-  wings(onComplete) {
-    return this.doAction("wings", onComplete, 2.6);
-  }
-
-  spreadWings(onComplete) {
-    return this.wings(onComplete);
-  }
-
   buildHoloPlatform() {
     this.holoStage = new THREE.Group();
     this.holoStage.position.set(0, -1.33, 0);
@@ -3990,12 +3767,6 @@ class Robot3D {
           else if (window.AudioEngine.playChime) window.AudioEngine.playChime();
           window.AudioEngine.speak("Outstanding job! Goal achieved!");
         }
-      } else if (actionName === "wings") {
-        this.setExpression("happy");
-        this.spawnFeatherFlurry(22);
-        if (window.AudioEngine && window.AudioEngine.playServoHum) {
-          window.AudioEngine.playServoHum();
-        }
       }
     });
   }
@@ -4048,14 +3819,6 @@ class Robot3D {
 
   celebrate(onComplete) {
     return this.doAction("celebrate", onComplete);
-  }
-
-  wings(onComplete) {
-    return this.doAction("wings", onComplete, 2.6);
-  }
-
-  spreadWings(onComplete) {
-    return this.wings(onComplete);
   }
 
   stopAction() {
@@ -4776,27 +4539,6 @@ class Robot3D {
         if (this.actionTimer > 2.4) {
           this.endAction();
         }
-      } else if (this.currentAction === "wings") {
-        this.actionTimer += delta;
-        const dur = this.actionDuration || 2.6;
-        // Majestic Wing Spread & Feather Flurry:
-        // Torso elevates, chest puffs out, arms sweep backward-outward like a soaring eagle/phoenix
-        targetLeft.upper = { x: -0.22, y: 0.20, z: -0.75 };
-        targetRight.upper = { x: -0.22, y: -0.20, z: 0.75 };
-        targetLeft.fore = { x: -0.55, y: 0.15, z: -0.15 };
-        targetRight.fore = { x: -0.55, y: -0.15, z: 0.15 };
-        targetLeft.hand = { x: 0.20, y: 0.35, z: 0.0 };
-        targetRight.hand = { x: 0.20, y: -0.35, z: 0.0 };
-        leftFingersTarget = 0.05;
-        rightFingersTarget = 0.05;
-        targetHead.x = -0.12;
-
-        this.isWingsSpread = true;
-
-        if (this.actionTimer > dur) {
-          this.isWingsSpread = false;
-          this.endAction();
-        }
       } else if (this.expression === "speaking") {
         // Conversational Gesturing: Both hands articulate with natural speech rhythm outside body
         const wave1 = Math.sin(time * 3.8) * 0.16;
@@ -4938,33 +4680,6 @@ class Robot3D {
     if (this.holoStage) {
       this.holoStage.rotation.y += delta * 0.2;
     }
-
-    // 11. Celestial Feather Wings & Plumage Aerodynamic Ripple Wave Physics ("soo many feathers")
-    if (this.leftWing && this.rightWing) {
-      const wingBreath = Math.sin(time * 1.8) * 0.05;
-      const targetSpread = (this.isWingsSpread || this.currentAction === "wings") ? 0.60 : 0.0;
-      this.wingSpreadCurrent += (targetSpread - this.wingSpreadCurrent) * Math.min(1.0, delta * 5.5);
-
-      this.leftWing.rotation.y = -wingBreath - this.wingSpreadCurrent;
-      this.leftWing.rotation.z = wingBreath * 0.4 - this.wingSpreadCurrent * 0.25;
-
-      this.rightWing.rotation.y = wingBreath + this.wingSpreadCurrent;
-      this.rightWing.rotation.z = -wingBreath * 0.4 + this.wingSpreadCurrent * 0.25;
-    }
-
-    if (this.featherList && this.featherList.length > 0) {
-      const windSpeed = 3.2;
-      for (let i = 0; i < this.featherList.length; i++) {
-        const f = this.featherList[i];
-        const u = f.userData;
-        const ripple = Math.sin(time * windSpeed + u.phaseOffset) * u.flutterAmp;
-        f.rotation.z = u.baseRotZ + ripple;
-        f.rotation.x = u.baseRotX + ripple * 0.35;
-      }
-    }
-
-    // 12. Ambient Floating Feathers Physics (Falling leaf aerodynamic flutter)
-    this.updateFloatingFeathers(time, delta);
 
     this.renderer.render(this.scene, this.camera);
   }

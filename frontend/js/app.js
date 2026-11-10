@@ -481,24 +481,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Celestial Feather Plumage & Wings Toggle ("soo many feathers")
-  const toggleFeathersBtn = document.getElementById("toggle-feathers-btn");
-  if (toggleFeathersBtn) {
-    toggleFeathersBtn.addEventListener("click", () => {
-      if (robot) {
-        const isVis = robot.toggleFeathers();
-        toggleFeathersBtn.classList.toggle("active", isVis);
-        if (window.AudioEngine && window.AudioEngine.playClick) window.AudioEngine.playClick();
-        if (isVis && robot.spreadWings) {
-          robot.spreadWings();
-        }
-      }
-    });
-  }
-
   // Robot Interactive Actions & Gestures
   const actionConfigs = [
-    { id: "act-wings-btn", action: "wings" },
     { id: "act-hifi-btn", action: "hifi" },
     { id: "act-hello-btn", action: "hello" },
     { id: "act-bye-btn", action: "bye" },
@@ -654,9 +638,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Robot Reacts: Thinking & Overdrive State or Gesture Trigger
     const lower = text.toLowerCase();
     if (robot) {
-      if (lower.includes("feather") || lower.includes("wing") || lower.includes("plumage") || lower.includes("fly")) {
-        robot.wings();
-      } else if (lower.includes("high five") || lower.includes("hifi") || lower.includes("high-five")) {
+      if (lower.includes("high five") || lower.includes("hifi") || lower.includes("high-five")) {
         robot.hifi();
       } else if (lower.includes("salute")) {
         robot.salute();
