@@ -97,9 +97,8 @@
           <div class="subsystem-node">STAGE LIGHTS: <span id="frame-lights-status">ACTIVE</span></div>
         </div>
 
-        <!-- Unified Top HUD Controls: Outfits & Muscle Hypertrophy (Non-overlapping) -->
+        <!-- Top HUD Controls: Wardrobe Outfits Selector Bar -->
         <div class="hud-top-controls">
-          <!-- Wardrobe / Outfits Selector -->
           <div class="hud-wardrobe-bar">
             <span class="wardrobe-label">👗 OUTFIT:</span>
             <button class="outfit-pill active" data-outfit="suit" title="Disciplined Bespoke Tailored Suit">👔 Suit</button>
@@ -108,17 +107,6 @@
             <button class="outfit-pill" data-outfit="scientist" title="White Research Lab Coat">🥼 Scientist</button>
             <button class="outfit-pill" data-outfit="hoodie" title="Urban Streetwear Hoodie">🧥 Hoodie</button>
             <button class="outfit-pill" data-outfit="astronaut" title="Pressurized Lunar Space Suit">🚀 Space</button>
-            <button class="outfit-pill" data-outfit="physique" title="Pure Muscular Physique">💪 Physique</button>
-          </div>
-
-          <!-- Dynamic Muscle Hypertrophy Control Bar -->
-          <div class="hud-muscle-bar">
-            <span class="muscle-label">💪 MUSCLE:</span>
-            <button class="muscle-pill" data-level="lean" title="Lean / Calisthenics Physique (0.75x)">Lean</button>
-            <button class="muscle-pill active" data-level="athletic" title="Athletic / Natural Physique (1.0x)">Athletic</button>
-            <button class="muscle-pill" data-level="muscular" title="Muscular / Gym Fit Physique (1.38x)">Muscular</button>
-            <button class="muscle-pill" data-level="bodybuilder" title="Heavyweight Bodybuilder (1.75x)">Bodybuilder</button>
-            <button class="muscle-gain-btn" id="gain-muscle-btn" title="Progressively Gain Muscle">⚡ GAIN MUSCLE</button>
           </div>
         </div>
 
@@ -132,7 +120,7 @@
 
         <!-- Robot Interactive Actions & Gestures -->
         <div class="hud-actions-bar">
-          <button class="action-btn" id="act-flex-btn" title="Front Double-Biceps Flex Pose & Maximum Muscle Contraction">💪 Flex</button>
+          <button class="action-btn" id="act-wings-btn" title="Spread Majestic Wings & Celestial Feather Flurry">🪶 Wings</button>
           <button class="action-btn" id="act-hifi-btn" title="Interactive High-Five - Lift hand and tap to slap!">✋ High-Five</button>
           <button class="action-btn" id="act-hello-btn" title="Friendly Wave Greeting & Cheerful Eye Glow">👋 Hello</button>
           <button class="action-btn" id="act-bye-btn" title="Warm Farewell Wave with Gentle Head Tilt">👋 Bye</button>
@@ -143,6 +131,7 @@
         <!-- Robot HUD Interactive Controls -->
         <div class="hud-bottom-bar">
           <button class="hud-btn overdrive-btn" id="overdrive-btn" title="Trigger high-speed thinking mode">⚡ OVERDRIVE</button>
+          <button class="hud-btn feather-btn active" id="toggle-feathers-btn" title="Toggle Celestial Feather Wings & Plumage">🪶 FEATHERS</button>
           <button class="hud-btn" id="cam-command-btn" title="Full chassis & legs view">🎥 FULL</button>
           <button class="hud-btn" id="cam-legs-btn" title="Inspect articulated mechanical legs & boots">🦵 LEGS</button>
           <button class="hud-btn" id="cam-core-btn" title="Focus on clear glowing eyes">👁️ EYES</button>
@@ -198,11 +187,11 @@
                 <div class="analogy-box">
                   <div class="box-title">⚡ Humanoid Robotic Capabilities:</div>
                   <ul style="padding-left: 20px; margin-top: 6px;">
-                    <li><strong>Handsome Guy Sculpt & Disciplined Menswear:</strong> Sculpted handsome masculine facial anatomy (chiseled jawline, defined cheekbones, modern swept pompadour quiff coiffure, almond eyes with specular catchlights, warm healthy skin) dressed by default in an immaculate <strong>Disciplined Bespoke Suit</strong> (tailored navy blazer, shoulder epaulettes, gold buttons, crisp poplin shirt, silk tie with Windsor knot & gold tie clip, medal ribbon bar, folded pocket square, leather belt, creased slacks, and Oxford dress shoes).</li>
-                    <li><strong>Human Skin & Dynamic Muscle Hypertrophy:</strong> Realistic warm human skin with subtle subsurface scattering warmth, anatomical pectorals, 6-pack abs, deltoids, biceps, and quads. Click <strong>⚡ GAIN MUSCLE</strong> to watch the robot progressively build muscle from <em>Lean (0.75x)</em> to <em>Athletic (1.0x)</em>, <em>Muscular (1.38x)</em>, and <em>Bodybuilder (1.75x)</em>, or tap <strong>💪 Flex</strong> for the classic front double-biceps pose!</li>
-                    <li><strong>Interactive Gestures:</strong> Tap <strong>💪 Flex</strong>, <strong>✋ High-Five</strong>, <strong>👋 Hello</strong>, <strong>👋 Bye</strong>, <strong>💋 Blow Kiss</strong> (with floating 3D hearts), or <strong>🫡 Salute</strong>!</li>
+                    <li><strong>Handsome Guy Sculpt & Anatomical Human Fidelity:</strong> Sculpted handsome masculine facial anatomy featuring high-clarity almond eyes with individual curved eyelashes and specular catchlights, straight nasal bridge and sculpted nostril apex, authentic anatomical ears (helix, tragus, lobule), muscular tongue with median sulcus, full upper & lower dental arches with pearlescent enamel teeth and gingiva, expressive parted lips ("lips for a moment" resting breath), and natural layered hair growth with quiff pompadour and side fade. Dressed by default in an immaculate <strong>Disciplined Bespoke Suit</strong>.</li>
+                    <li><strong>Celestial Feather Plumage & Wings ("So Many Feathers"):</strong> Majestic dual celestial wings with over 140 individually modeled feathers across 5 aerodynamic tiers (primary flight quills, secondaries, greater coverts, median coverts, downy scapulars) with gleaming gold tips, ceremonial shoulder epaulette plumes, collar crest, and an ambient flurry of drifting floating 3D feathers. Tap <strong>🪶 Wings</strong> to spread wings wide with an aerodynamic feather flurry!</li>
+                    <li><strong>Interactive Gestures:</strong> Tap <strong>🪶 Wings</strong>, <strong>✋ High-Five</strong>, <strong>👋 Hello</strong>, <strong>👋 Bye</strong>, <strong>💋 Flying Kiss</strong> (with floating 3D hearts), or <strong>🫡 Salute</strong>!</li>
                     <li><strong>Communication Mastery:</strong> Master the 7 C's of Communication, STAR interview framework, active listening, and public speaking with real-time feedback.</li>
-                    <li><strong>Wardrobe Dressing:</strong> Switch outfits in real-time (👔 Disciplined Suit, ⚡ Cyber Mecha, 🎓 Student Uniform, 🥼 Lab Coat, 🧥 Urban Hoodie, 🚀 Space Suit, 💪 Pure Muscular Physique).</li>
+                    <li><strong>Wardrobe Dressing:</strong> Switch outfits in real-time (👔 Disciplined Suit, ⚡ Cyber Mecha, 🎓 Student Uniform, 🥼 Lab Coat, 🧥 Urban Hoodie, 🚀 Space Suit).</li>
                     <li><strong>Advanced Vocabulary & Lexicon:</strong> Comprehensive vocabulary definitions, IPA pronunciation, historical etymology (Greek, Latin, Old English roots), and Word of the Day.</li>
                     <li><strong>Cursor Zoom & 360° Orbit:</strong> Scroll mouse wheel to zoom in/out with cursor, and click-drag to rotate the robot 360°.</li>
                     <li><strong>Sub-10ms Academic Engine:</strong> High-precision math, science, and multi-domain solving with KaTeX and live factual retrieval.</li>

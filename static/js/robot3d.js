@@ -3,6 +3,11 @@
  * Features:
  * - Full Humanoid Anatomy:
  *   - Humanoid Head with Sculpted 3D Nose, Expressive Clear Glowing Eyes, Lips/Mouth, Eyebrows & Ears
+ *   - Enhanced Nose: Rhinion highlight, alar groove shadows, nasal sill, inter-alar width shadows
+ *   - Enhanced Ears: Darwin's Tubercle, Cymba Conchae, Triangular Fossa, Tragal micro-hair tufts, Superior ear skin crease
+ *   - Enhanced Mouth: Hard palate dome + Palatal Rugae, Lingual Frenulum, Fungiform Papillae, Labial Frenulum, Upper & Lower Molar teeth, Uvula
+ *   - Enhanced Eyes: Iris concentric texture rings, Scleral blood vessel wisps
+ *   - Enhanced Hair: Fine flyaway micro-strands, natural part line, temple volume clumps
  *   - Humanoid Torso with Quantum Core Arc Reactor & Abdominal Ribbing
  *   - Two Articulated Arms with Clear 5-Digit Hands (Palm, Knuckles, 3-Segment Phalanges, Opposable Thumb, Glowing Tips)
  *   - TWO REAL HUMANOID ARTICULATED LEGS (Pelvis, Dual Thighs/Femurs, Patellar Chrome Knee Caps with Glowing Halos, Dual Calves/Shins with Cooling Vents & Hydraulic Shocks, Dual-Axis Ankle Gimbals, Grounded Cyber Combat Boots)
@@ -249,33 +254,33 @@ class Robot3D {
   }
 
   setupLights() {
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.95);
     this.scene.add(this.ambientLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    this.keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
     this.keyLight.position.set(4, 6, 5);
     this.scene.add(this.keyLight);
 
-    // Balanced left fill light for soft natural shadows
-    this.fillLight = new THREE.DirectionalLight(0xffeedd, 0.50);
+    // Balanced left fill light to eliminate any dark shadow or discoloration on the left eye
+    this.fillLight = new THREE.DirectionalLight(0xffffff, 1.1);
     this.fillLight.position.set(-4, 5, 4);
     this.scene.add(this.fillLight);
 
     // Front portrait light for clear facial features (eyes, nose, mouth)
-    this.faceLight = new THREE.DirectionalLight(0xfff7ed, 0.40);
+    this.faceLight = new THREE.DirectionalLight(0xfff7ed, 0.85);
     this.faceLight.position.set(0, 1.2, 3.8);
     this.scene.add(this.faceLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
     this.rimLight.position.set(-4, 3, -3);
     this.scene.add(this.rimLight);
 
-    this.coreLight = new THREE.PointLight(0x38bdf8, 1.2, 4);
+    this.coreLight = new THREE.PointLight(0x38bdf8, 2.2, 4);
     this.coreLight.position.set(0, 0.1, 0.6);
     this.scene.add(this.coreLight);
 
     // Dedicated lower ground light to illuminate the two legs and feet
-    this.groundLight = new THREE.PointLight(0x38bdf8, 0.8, 3);
+    this.groundLight = new THREE.PointLight(0x38bdf8, 1.2, 3);
     this.groundLight.position.set(0, -1.1, 0.8);
     this.scene.add(this.groundLight);
   }
@@ -330,23 +335,8 @@ class Robot3D {
       metalness: 0.6
     });
 
-    // High-Contrast Black Eye with Luminous Pure White Core
-    this.matBlackEye = new THREE.MeshStandardMaterial({
-      color: 0x05070c, // Deep obsidian jet-black eye
-      roughness: 0.10,
-      metalness: 0.80
-    });
-
-    this.matWhiteCore = new THREE.MeshStandardMaterial({
-      color: 0xffffff, // Pure brilliant white core
-      emissive: 0xffffff,
-      emissiveIntensity: 1.5,
-      roughness: 0.04,
-      metalness: 0.20
-    });
-
     this.matPupilObsidian = new THREE.MeshBasicMaterial({
-      color: 0x020306
+      color: 0x03050a
     });
 
     this.matPupilCore = new THREE.MeshBasicMaterial({
@@ -705,10 +695,16 @@ class Robot3D {
     // 5. Modular Wardrobe Outfits (Student, Scientist, Hoodie, Astronaut, Cyber)
     this.buildWardrobeOutfits();
 
-    // 6. Holographic Ground Platform
+    // 6. Celestial Feather Plumage System ("soo many feathers add to robot")
+    this.buildFeatherPlumage();
+
+    // 7. Ambient Drifting Floating Feathers System
+    this.initFloatingFeathers();
+
+    // 8. Holographic Ground Platform
     this.buildHoloPlatform();
 
-    // 7. Ensure active wardrobe outfit is properly initialized
+    // 9. Ensure active wardrobe outfit is properly initialized
     this.setOutfit(this.currentOutfit);
   }
 
@@ -1140,7 +1136,7 @@ class Robot3D {
       triangFossa.position.set(isLeft ? -0.010 : 0.010, 0.040, -0.014);
       earGroup.add(triangFossa);
 
-      // 5j. Tragal Micro-Hair tufts (Tiny hairs on tragus - especially in older males)
+      // 5j. Tragal Micro-Hair tufts
       [0, 1].forEach(ti => {
         const tHair = new THREE.Mesh(
           new THREE.CylinderGeometry(0.001, 0.002, 0.012, 4),
@@ -1151,7 +1147,7 @@ class Robot3D {
         earGroup.add(tHair);
       });
 
-      // 5k. Superior Ear Skin Crease (Fold where ear meets scalp)
+      // 5k. Superior Ear Skin Crease
       const earCrease = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.004, 6, 16, Math.PI * 0.5), this.matEarCrux);
       earCrease.rotation.y = Math.PI / 2;
       earCrease.rotation.z = isLeft ? 0.80 : -0.80;
@@ -1493,6 +1489,22 @@ class Robot3D {
     this.lowerMouth = lowerMouthGroup;
     mouthRoot.add(lowerMouthGroup);
 
+    // 10i. Upper Molar Teeth (deeper in arch, one per side upper)
+    [-0.062, 0.062].forEach(mx => {
+      const molar = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.013, 0.014), this.matTeeth);
+      molar.position.set(mx, 0.012, -0.014);
+      molar.rotation.y = mx < 0 ? 0.60 : -0.60;
+      upperJawGroup.add(molar);
+    });
+
+    // 10j. Lower Molar Teeth (deeper in arch, one per side lower)
+    [-0.056, 0.056].forEach(mx => {
+      const lmolar = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.012, 0.014), this.matTeeth);
+      lmolar.position.set(mx, -0.006, -0.012);
+      lmolar.rotation.y = mx < 0 ? 0.52 : -0.52;
+      lowerMouthGroup.add(lmolar);
+    });
+
     // 10e. Upper Lip (Cupid's Bow, Procheilon Central Tubercle & Lateral Wings)
     const upperLipGroup = new THREE.Group();
     upperLipGroup.position.set(0, 0.018, 0.020);
@@ -1556,22 +1568,6 @@ class Robot3D {
     mouthRoot.add(uvulaGroup);
     this.uvula = uvulaGroup;
 
-    // 10i. Upper Molar Teeth (deeper in arch, one per side upper)
-    [-0.062, 0.062].forEach(mx => {
-      const molar = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.013, 0.014), this.matTeeth);
-      molar.position.set(mx, 0.012, -0.014);
-      molar.rotation.y = mx < 0 ? 0.60 : -0.60;
-      upperJawGroup.add(molar);
-    });
-
-    // 10j. Lower Molar Teeth (deeper in arch, one per side lower)
-    [-0.056, 0.056].forEach(mx => {
-      const lmolar = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.012, 0.014), this.matTeeth);
-      lmolar.position.set(mx, -0.006, -0.012);
-      lmolar.rotation.y = mx < 0 ? 0.52 : -0.52;
-      lowerMouthGroup.add(lmolar);
-    });
-
     this.faceLips = mouthRoot;
     this.headGroup.add(mouthRoot);
 
@@ -1614,41 +1610,54 @@ class Robot3D {
     eyeball.position.set(0, 0, -0.01);
     eyeGroup.add(eyeball);
 
-    // 3. Moving Gaze Assembly (Obsidian Jet Black Eye with Brilliant Pure White Core)
+    // 3. Moving Gaze Assembly (Biological Human Iris, Limbal Ring, Collarette, Obsidian Pupil, Catchlights)
     const gazeGroup = new THREE.Group();
     gazeGroup.position.set(0, 0, 0.038);
     eyeGroup.add(gazeGroup);
 
-    // 3a. Deep Jet-Black Limbal Ring (Outer perimeter)
-    const limbalRing = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.0055, 16, 36), this.matBlackEye);
+    // 3a. Deep Limbal Ring (Sharply defines the dark biological perimeter of the human cornea/iris)
+    const limbalRing = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.0055, 16, 36), this.matLimbalRing);
     gazeGroup.add(limbalRing);
 
-    // 3b. Deep Obsidian Jet-Black Eye Iris ("the eye should black")
-    const blackEyeDisk = new THREE.Mesh(new THREE.CircleGeometry(0.072, 36), this.matBlackEye);
-    blackEyeDisk.position.set(0, 0, 0.002);
-    gazeGroup.add(blackEyeDisk);
+    // 3b. Living Biological Iris Stroma Base (Handsome hazel / deep slate-sapphire human iris)
+    const irisDisk = new THREE.Mesh(new THREE.CircleGeometry(0.071, 36), this.matHumanIris);
+    irisDisk.position.set(0, 0, 0.002);
+    gazeGroup.add(irisDisk);
 
-    // 3c. Luminous Pure White Core Ring Halo ("surround with white core")
-    const whiteCoronaRing = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.0045, 16, 36), this.matWhiteCore);
-    whiteCoronaRing.position.set(0, 0, 0.004);
-    gazeGroup.add(whiteCoronaRing);
+    // 3c. Pupillary Collarette (Concentric undulating ring dividing pupillary & ciliary zones)
+    const collarette = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.0035, 12, 32), this.matHumanIrisCollarette);
+    collarette.position.set(0, 0, 0.0035);
+    gazeGroup.add(collarette);
 
-    // 3d. Deep Obsidian Intermediate Aperture Ring
-    const innerBlackRing = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.044, 36), this.matBlackEye);
-    innerBlackRing.position.set(0, 0, 0.005);
-    gazeGroup.add(innerBlackRing);
+    // 3d. Radial Ciliary Striae (12 delicate radial trabeculae fibers giving lifelike biological depth)
+    const fibersGroup = new THREE.Group();
+    fibersGroup.position.set(0, 0, 0.004);
+    for (let f = 0; f < 12; f++) {
+      const angle = (f / 12) * Math.PI * 2;
+      const fiber = new THREE.Mesh(new THREE.BoxGeometry(0.0018, 0.022, 0.001), this.matHumanIrisFibers);
+      const rad = 0.057;
+      fiber.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad, 0);
+      fiber.rotation.z = angle + Math.PI / 2;
+      fibersGroup.add(fiber);
+    }
+    gazeGroup.add(fibersGroup);
 
-    // 3e. Radiant Pure White Central Core Diode
-    const whitePupilCore = new THREE.Mesh(new THREE.CircleGeometry(0.022, 32), this.matWhiteCore);
-    whitePupilCore.position.set(0, 0, 0.007);
-    gazeGroup.add(whitePupilCore);
+    // 3e. Deep Obsidian Human Pupil (Light-absorbing optical aperture - zero robotic laser diodes!)
+    const pupilObsidian = new THREE.Mesh(new THREE.CircleGeometry(0.034, 32), this.matPupilObsidian);
+    pupilObsidian.position.set(0, 0, 0.006);
+    gazeGroup.add(pupilObsidian);
 
-    // 3f. Luminous 3D White Core Pearl Bulb in Center
-    const whiteCoreBulb = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 16), this.matWhiteCore);
-    whiteCoreBulb.position.set(0, 0, 0.010);
-    gazeGroup.add(whiteCoreBulb);
+    // 3f. Primary Crisp Specular Corneal Catchlight (Glint at 2 o'clock for vibrant lively gaze)
+    const catchlight1 = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 10), this.matCatchlight);
+    catchlight1.position.set(0.018, 0.018, 0.018);
+    gazeGroup.add(catchlight1);
 
-    // 3f2. Iris Texture Rings (Concentric stria patterns in black iris)
+    // 3g. Secondary Sub-Specular Catchlight (Soft reflection at 7 o'clock for wet optical realism)
+    const catchlight2 = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 8), this.matCatchlight);
+    catchlight2.position.set(-0.014, -0.014, 0.016);
+    gazeGroup.add(catchlight2);
+
+    // 3f2. Iris Concentric Texture Rings (Stria patterns in iris)
     [0.055, 0.040, 0.030].forEach((r, ri) => {
       const irisRing = new THREE.Mesh(
         new THREE.TorusGeometry(r, 0.0018, 8, 24),
@@ -1658,17 +1667,7 @@ class Robot3D {
       gazeGroup.add(irisRing);
     });
 
-    // 3f3. Radial Iris Fiber Lines (6 spoke-like fiber bundles)
-    for (let fi = 0; fi < 6; fi++) {
-      const angle = (fi / 6) * Math.PI * 2;
-      const fiberGeo = new THREE.CylinderGeometry(0.0006, 0.001, 0.038, 4);
-      const fiber = new THREE.Mesh(fiberGeo, this.matIrisRing);
-      fiber.position.set(Math.cos(angle) * 0.028, Math.sin(angle) * 0.028, 0.0035);
-      fiber.rotation.z = angle + Math.PI / 2;
-      gazeGroup.add(fiber);
-    }
-
-    // 3f4. Scleral Blood Vessel Wisps (Fine red vessels in white of eye)
+    // 3f3. Scleral Blood Vessel Wisps (Fine red vessels in white of eye)
     const scleraVeinPositions = [
       { x: 0.052, y: 0.025, angle: 0.6 },
       { x: -0.048, y: 0.020, angle: -0.5 },
@@ -1682,16 +1681,6 @@ class Robot3D {
       vein.rotation.z = vp.angle;
       eyeGroup.add(vein);
     });
-
-    // 3g. Primary Crisp Specular Corneal Catchlight (Glint at 2 o'clock for vibrant lively gaze)
-    const catchlight1 = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 10), this.matCatchlight);
-    catchlight1.position.set(0.018, 0.018, 0.016);
-    gazeGroup.add(catchlight1);
-
-    // 3h. Secondary Sub-Specular Catchlight (Soft reflection at 7 o'clock for wet optical realism)
-    const catchlight2 = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 8), this.matCatchlight);
-    catchlight2.position.set(-0.014, -0.014, 0.015);
-    gazeGroup.add(catchlight2);
 
     // 4. Crystal-Clear Optical Cornea Lens Dome (Pure clarity, zero milky fog)
     const lensGeo = new THREE.SphereGeometry(0.104, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42);
@@ -1742,10 +1731,9 @@ class Robot3D {
       eyelid: eyelid,
       gazeGroup: gazeGroup,
       pupil: gazeGroup,
-      pupilCore: whitePupilCore,
-      whiteBulb: whiteCoreBulb,
-      blackDisk: blackEyeDisk,
-      whiteCorona: whiteCoronaRing,
+      pupilCore: pupilObsidian,
+      irisDisk: irisDisk,
+      collarette: collarette,
       catchlight1: catchlight1,
       catchlight2: catchlight2
     };
@@ -3401,7 +3389,7 @@ class Robot3D {
   }
 
   setOutfit(outfitKey) {
-    if (!["suit", "cyber", "student", "scientist", "hoodie", "astronaut", "physique"].includes(outfitKey)) return;
+    if (!["cyber", "student", "scientist", "hoodie", "astronaut"].includes(outfitKey)) return;
     this.currentOutfit = outfitKey;
 
     if (this.wardrobeParts) {
@@ -3418,6 +3406,480 @@ class Robot3D {
       if (window.AudioEngine.playChime) window.AudioEngine.playChime();
       else if (window.AudioEngine.playRobotChirp) window.AudioEngine.playRobotChirp();
     }
+  }
+
+  // ==========================================
+  // CELESTIAL FEATHER PLUMAGE & WINGS SYSTEM ("soo many feathers add to robot")
+  // ==========================================
+
+  createFeatherMesh(length, width, curve = 0.08, matVane, matTip = null, matQuill = null) {
+    const feather = new THREE.Group();
+
+    // 1. Central Rachis / Quill Shaft (Tapered aerodynamic cylinder)
+    const quillMat = matQuill || this.matFeatherQuill;
+    const quill = new THREE.Mesh(
+      new THREE.CylinderGeometry(width * 0.035, width * 0.07, length, 6),
+      quillMat
+    );
+    quill.position.set(0, length * 0.5, 0);
+    feather.add(quill);
+
+    // 2. Left Vane Blade with Aerodynamic Taper & Curvature
+    const vaneMat = matVane || this.matFeatherPrimary;
+    const leftVaneGeo = new THREE.PlaneGeometry(width * 0.48, length * 0.88, 3, 6);
+    const posL = leftVaneGeo.attributes.position;
+    for (let i = 0; i < posL.count; i++) {
+      const x = posL.getX(i);
+      const y = posL.getY(i);
+      const prog = (y + length * 0.44) / (length * 0.88);
+      const taper = Math.sin(Math.max(0, Math.min(Math.PI, prog * Math.PI)));
+      posL.setX(i, x * taper - width * 0.20 * taper);
+      posL.setZ(i, Math.sin(x * 3.5) * curve);
+    }
+    leftVaneGeo.computeVertexNormals();
+    const leftVane = new THREE.Mesh(leftVaneGeo, vaneMat);
+    leftVane.position.set(-width * 0.02, length * 0.50, 0);
+    leftVane.material.side = THREE.DoubleSide;
+    feather.add(leftVane);
+
+    // 3. Right Vane Blade with Asymmetric Contour
+    const rightVaneGeo = new THREE.PlaneGeometry(width * 0.42, length * 0.88, 3, 6);
+    const posR = rightVaneGeo.attributes.position;
+    for (let i = 0; i < posR.count; i++) {
+      const x = posR.getX(i);
+      const y = posR.getY(i);
+      const prog = (y + length * 0.44) / (length * 0.88);
+      const taper = Math.sin(Math.max(0, Math.min(Math.PI, prog * Math.PI)));
+      posR.setX(i, x * taper + width * 0.18 * taper);
+      posR.setZ(i, Math.sin(-x * 3.5) * curve);
+    }
+    rightVaneGeo.computeVertexNormals();
+    const rightVane = new THREE.Mesh(rightVaneGeo, vaneMat);
+    rightVane.position.set(width * 0.02, length * 0.50, 0);
+    rightVane.material.side = THREE.DoubleSide;
+    feather.add(rightVane);
+
+    // 4. Gleaming 18k Gold Tipped Barb Apex
+    if (matTip) {
+      const tipGeo = new THREE.ConeGeometry(width * 0.26, length * 0.22, 5);
+      tipGeo.scale(1.0, 1.0, 0.25);
+      const tip = new THREE.Mesh(tipGeo, matTip);
+      tip.position.set(0, length * 0.90, 0.002);
+      feather.add(tip);
+    }
+
+    feather.userData = {
+      baseRotX: 0,
+      baseRotY: 0,
+      baseRotZ: 0,
+      phaseOffset: Math.random() * Math.PI * 2,
+      flutterAmp: 0.035
+    };
+
+    return feather;
+  }
+
+  buildFeatherPlumage() {
+    this.featherGroup = new THREE.Group();
+    this.featherGroup.position.set(0, 0.15, -0.10);
+    this.torsoGroup.add(this.featherGroup);
+
+    this.featherList = []; // Track all 160+ individual plumage feathers for aerodynamic ripple wave physics
+
+    // Central Back Mount Bracket & Power Conduit Core
+    const mountGeo = new THREE.CylinderGeometry(0.065, 0.085, 0.18, 16);
+    const mount = new THREE.Mesh(mountGeo, this.matArmor);
+    mount.rotation.x = Math.PI / 2;
+    mount.position.set(0, 0, -0.03);
+    this.featherGroup.add(mount);
+
+    const conduitGlow = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 12, 24), this.matFeatherGlow);
+    conduitGlow.rotation.x = Math.PI / 2;
+    conduitGlow.position.set(0, 0, -0.04);
+    this.featherGroup.add(conduitGlow);
+
+    // Symmetrical Left & Right Celestial Feather Wings
+    this.leftWing = new THREE.Group();
+    this.rightWing = new THREE.Group();
+
+    this.leftWing.position.set(-0.16, 0.04, -0.04);
+    this.rightWing.position.set(0.16, 0.04, -0.04);
+
+    this.featherGroup.add(this.leftWing);
+    this.featherGroup.add(this.rightWing);
+
+    [-1, 1].forEach((dir) => {
+      const isLeft = dir === -1;
+      const wing = isLeft ? this.leftWing : this.rightWing;
+
+      // Wing Articulated Shoulder Spar (Biomech aerodynamic bones)
+      const sparGeo = new THREE.CylinderGeometry(0.024, 0.032, 0.42, 10);
+      const spar = new THREE.Mesh(sparGeo, this.matChrome);
+      spar.rotation.z = isLeft ? 1.15 : -1.15;
+      spar.rotation.y = isLeft ? -0.25 : 0.25;
+      spar.position.set(isLeft ? -0.16 : 0.16, 0.10, -0.02);
+      wing.add(spar);
+
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), this.matSpaceGold);
+      elbow.position.set(isLeft ? -0.32 : 0.32, 0.20, -0.04);
+      wing.add(elbow);
+
+      const forearmSparGeo = new THREE.CylinderGeometry(0.018, 0.024, 0.38, 10);
+      const forearmSpar = new THREE.Mesh(forearmSparGeo, this.matChrome);
+      forearmSpar.rotation.z = isLeft ? 0.35 : -0.35;
+      forearmSpar.rotation.y = isLeft ? -0.15 : 0.15;
+      forearmSpar.position.set(isLeft ? -0.42 : 0.42, 0.02, -0.06);
+      wing.add(forearmSpar);
+
+      // --- TIER 1: 12 PRIMARY FLIGHT FEATHERS (Remiges) ---
+      // Longest aerodynamic feathers sweeping outward and downward
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11;
+        const length = 0.50 + Math.sin(t * Math.PI * 0.85) * 0.28;
+        const width = 0.075 + (1 - t) * 0.02;
+        const feather = this.createFeatherMesh(
+          length, width, 0.10,
+          this.matFeatherPrimary,
+          this.matFeatherGoldTip,
+          this.matFeatherQuill
+        );
+
+        const spanX = (isLeft ? -1 : 1) * (0.20 + t * 0.42);
+        const spanY = 0.18 - t * 0.32;
+        const spanZ = -0.06 - t * 0.12;
+
+        feather.position.set(spanX, spanY, spanZ);
+        const rotZ = (isLeft ? 1 : -1) * (0.55 + t * 1.35);
+        const rotY = (isLeft ? -1 : 1) * (0.35 + t * 0.20);
+        const rotX = -0.25 - t * 0.15;
+
+        feather.rotation.set(rotX, rotY, rotZ);
+        feather.userData.baseRotX = rotX;
+        feather.userData.baseRotY = rotY;
+        feather.userData.baseRotZ = rotZ;
+        feather.userData.phaseOffset = i * 0.32;
+        feather.userData.flutterAmp = 0.05 + t * 0.04;
+
+        wing.add(feather);
+        this.featherList.push(feather);
+      }
+
+      // --- TIER 2: 10 SECONDARY FLIGHT FEATHERS ---
+      // Mid-layer feathers creating dense plumage
+      for (let i = 0; i < 10; i++) {
+        const t = i / 9;
+        const length = 0.38 + Math.sin(t * Math.PI * 0.9) * 0.16;
+        const width = 0.068;
+        const feather = this.createFeatherMesh(
+          length, width, 0.08,
+          this.matFeatherSecondary,
+          this.matFeatherGoldTip,
+          this.matFeatherQuill
+        );
+
+        const spanX = (isLeft ? -1 : 1) * (0.16 + t * 0.30);
+        const spanY = 0.14 - t * 0.22;
+        const spanZ = -0.04 - t * 0.08;
+
+        feather.position.set(spanX, spanY, spanZ);
+        const rotZ = (isLeft ? 1 : -1) * (0.45 + t * 1.05);
+        const rotY = (isLeft ? -1 : 1) * (0.28 + t * 0.15);
+        const rotX = -0.20;
+
+        feather.rotation.set(rotX, rotY, rotZ);
+        feather.userData.baseRotX = rotX;
+        feather.userData.baseRotY = rotY;
+        feather.userData.baseRotZ = rotZ;
+        feather.userData.phaseOffset = i * 0.30 + 1.2;
+        feather.userData.flutterAmp = 0.04;
+
+        wing.add(feather);
+        this.featherList.push(feather);
+      }
+
+      // --- TIER 3: 12 GREATER FEATHER COVERTS ---
+      // Shielding layer
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11;
+        const length = 0.28 + Math.sin(t * Math.PI) * 0.10;
+        const width = 0.058;
+        const feather = this.createFeatherMesh(
+          length, width, 0.06,
+          this.matFeatherTertiary,
+          this.matFeatherGoldTip,
+          this.matFeatherQuill
+        );
+
+        const spanX = (isLeft ? -1 : 1) * (0.12 + t * 0.26);
+        const spanY = 0.12 - t * 0.16;
+        const spanZ = -0.02 - t * 0.06;
+
+        feather.position.set(spanX, spanY, spanZ);
+        const rotZ = (isLeft ? 1 : -1) * (0.35 + t * 0.95);
+        const rotY = (isLeft ? -1 : 1) * 0.20;
+        const rotX = -0.15;
+
+        feather.rotation.set(rotX, rotY, rotZ);
+        feather.userData.baseRotX = rotX;
+        feather.userData.baseRotY = rotY;
+        feather.userData.baseRotZ = rotZ;
+        feather.userData.phaseOffset = i * 0.28 + 2.0;
+        feather.userData.flutterAmp = 0.035;
+
+        wing.add(feather);
+        this.featherList.push(feather);
+      }
+
+      // --- TIER 4: 14 MEDIAN FEATHER COVERTS ---
+      for (let i = 0; i < 14; i++) {
+        const t = i / 13;
+        const length = 0.20 + Math.sin(t * Math.PI) * 0.08;
+        const width = 0.050;
+        const feather = this.createFeatherMesh(
+          length, width, 0.05,
+          this.matFeatherSecondary,
+          null,
+          this.matFeatherQuill
+        );
+
+        const spanX = (isLeft ? -1 : 1) * (0.08 + t * 0.22);
+        const spanY = 0.10 - t * 0.12;
+        const spanZ = 0.0 - t * 0.04;
+
+        feather.position.set(spanX, spanY, spanZ);
+        const rotZ = (isLeft ? 1 : -1) * (0.28 + t * 0.80);
+        const rotY = (isLeft ? -1 : 1) * 0.15;
+        const rotX = -0.10;
+
+        feather.rotation.set(rotX, rotY, rotZ);
+        feather.userData.baseRotX = rotX;
+        feather.userData.baseRotY = rotY;
+        feather.userData.baseRotZ = rotZ;
+        feather.userData.phaseOffset = i * 0.25 + 3.1;
+        feather.userData.flutterAmp = 0.025;
+
+        wing.add(feather);
+        this.featherList.push(feather);
+      }
+
+      // --- TIER 5: 16 SCAPULAR & DOWNY BASE PLUMES ---
+      // Soft pearlescent down feathers
+      for (let i = 0; i < 16; i++) {
+        const t = i / 15;
+        const length = 0.14 + Math.sin(t * Math.PI) * 0.06;
+        const width = 0.045;
+        const feather = this.createFeatherMesh(
+          length, width, 0.04,
+          this.matFeatherDowny,
+          null,
+          this.matFeatherQuill
+        );
+
+        const spanX = (isLeft ? -1 : 1) * (0.04 + t * 0.18);
+        const spanY = 0.08 - t * 0.08;
+        const spanZ = 0.02 - t * 0.03;
+
+        feather.position.set(spanX, spanY, spanZ);
+        const rotZ = (isLeft ? 1 : -1) * (0.20 + t * 0.65);
+        const rotY = (isLeft ? -1 : 1) * 0.10;
+        const rotX = -0.08;
+
+        feather.rotation.set(rotX, rotY, rotZ);
+        feather.userData.baseRotX = rotX;
+        feather.userData.baseRotY = rotY;
+        feather.userData.baseRotZ = rotZ;
+        feather.userData.phaseOffset = i * 0.22 + 4.2;
+        feather.userData.flutterAmp = 0.02;
+
+        wing.add(feather);
+        this.featherList.push(feather);
+      }
+    });
+
+    // 3. Ceremonial Plumed Shoulder Epaulette Feathers (12 on each shoulder)
+    [-1, 1].forEach((dir) => {
+      const isLeft = dir === -1;
+      const shoulderFeatherGroup = new THREE.Group();
+      shoulderFeatherGroup.position.set(isLeft ? -0.40 : 0.40, 0.24, 0.0);
+
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11;
+        const length = 0.18 + Math.sin(t * Math.PI) * 0.08;
+        const width = 0.042;
+        const epFeather = this.createFeatherMesh(
+          length, width, 0.05,
+          i % 2 === 0 ? this.matFeatherPrimary : this.matFeatherSecondary,
+          this.matFeatherGoldTip,
+          this.matFeatherQuill
+        );
+
+        const angle = (t - 0.5) * 1.4;
+        epFeather.position.set((isLeft ? -1 : 1) * (0.02 + Math.abs(angle) * 0.04), 0.01, Math.sin(angle) * 0.06);
+        epFeather.rotation.set(angle * 0.5, (isLeft ? -1 : 1) * 0.3, (isLeft ? 1 : -1) * (1.1 + angle * 0.4));
+        epFeather.userData.baseRotX = epFeather.rotation.x;
+        epFeather.userData.baseRotY = epFeather.rotation.y;
+        epFeather.userData.baseRotZ = epFeather.rotation.z;
+        epFeather.userData.phaseOffset = i * 0.35;
+        epFeather.userData.flutterAmp = 0.03;
+
+        shoulderFeatherGroup.add(epFeather);
+        this.featherList.push(epFeather);
+      }
+
+      this.torsoGroup.add(shoulderFeatherGroup);
+    });
+
+    // 4. Feathered Collar Mantle Crest (14 delicate feathers behind neck)
+    const collarPlumeGroup = new THREE.Group();
+    collarPlumeGroup.position.set(0, 0.32, -0.08);
+
+    for (let i = 0; i < 14; i++) {
+      const t = i / 13;
+      const length = 0.12 + Math.sin(t * Math.PI) * 0.06;
+      const width = 0.035;
+      const cFeather = this.createFeatherMesh(
+        length, width, 0.04,
+        this.matFeatherTertiary,
+        this.matFeatherGoldTip,
+        this.matFeatherQuill
+      );
+
+      const angle = (t - 0.5) * 2.2;
+      cFeather.position.set(Math.sin(angle) * 0.14, 0, -Math.cos(angle) * 0.04);
+      cFeather.rotation.set(-0.35, 0, -angle * 0.6);
+      cFeather.userData.baseRotX = cFeather.rotation.x;
+      cFeather.userData.baseRotY = cFeather.rotation.y;
+      cFeather.userData.baseRotZ = cFeather.rotation.z;
+      cFeather.userData.phaseOffset = i * 0.40;
+      cFeather.userData.flutterAmp = 0.025;
+
+      collarPlumeGroup.add(cFeather);
+      this.featherList.push(cFeather);
+    }
+    this.torsoGroup.add(collarPlumeGroup);
+  }
+
+  // --- AMBIENT DRIFTING FLOATING FEATHERS ---
+  initFloatingFeathers() {
+    this.floatingFeathers = [];
+    const count = 24;
+
+    for (let i = 0; i < count; i++) {
+      const length = 0.08 + Math.random() * 0.08;
+      const width = 0.025 + Math.random() * 0.02;
+      const fMesh = this.createFeatherMesh(
+        length, width, 0.06,
+        this.matFloatingFeather,
+        this.matFeatherGoldTip,
+        this.matFeatherQuill
+      );
+
+      fMesh.position.set(
+        (Math.random() - 0.5) * 2.8,
+        -0.8 + Math.random() * 2.6,
+        (Math.random() - 0.5) * 2.2
+      );
+
+      fMesh.rotation.set(
+        Math.random() * Math.PI * 2,
+        Math.random() * Math.PI * 2,
+        Math.random() * Math.PI * 2
+      );
+
+      fMesh.userData = {
+        vx: (Math.random() - 0.5) * 0.008,
+        vy: -0.003 - Math.random() * 0.005,
+        vz: (Math.random() - 0.5) * 0.008,
+        rotSpeedX: (Math.random() - 0.5) * 0.03,
+        rotSpeedY: (Math.random() - 0.5) * 0.02,
+        rotSpeedZ: (Math.random() - 0.5) * 0.03,
+        flutterFreq: 1.5 + Math.random() * 2.0,
+        flutterAmp: 0.012 + Math.random() * 0.015,
+        phase: Math.random() * Math.PI * 2
+      };
+
+      this.scene.add(fMesh);
+      this.floatingFeathers.push(fMesh);
+    }
+  }
+
+  updateFloatingFeathers(time, delta) {
+    if (!this.floatingFeathers) return;
+
+    this.floatingFeathers.forEach((f) => {
+      const u = f.userData;
+      const swayX = Math.sin(time * u.flutterFreq + u.phase) * u.flutterAmp;
+      const swayZ = Math.cos(time * u.flutterFreq * 0.8 + u.phase) * u.flutterAmp;
+
+      f.position.x += u.vx + swayX;
+      f.position.y += u.vy;
+      f.position.z += u.vz + swayZ;
+
+      f.rotation.x += u.rotSpeedX + Math.sin(time * 2.0 + u.phase) * 0.02;
+      f.rotation.y += u.rotSpeedY;
+      f.rotation.z += u.rotSpeedZ + Math.cos(time * 2.0 + u.phase) * 0.02;
+
+      if (f.position.y < -1.45 || Math.abs(f.position.x) > 2.4 || Math.abs(f.position.z) > 2.4) {
+        f.position.set(
+          (Math.random() - 0.5) * 2.4,
+          1.6 + Math.random() * 0.6,
+          (Math.random() - 0.5) * 1.8
+        );
+      }
+    });
+  }
+
+  spawnFeatherFlurry(count = 18) {
+    for (let i = 0; i < count; i++) {
+      const length = 0.09 + Math.random() * 0.07;
+      const width = 0.030;
+      const fMesh = this.createFeatherMesh(
+        length, width, 0.08,
+        this.matFloatingFeather,
+        this.matFeatherGoldTip,
+        this.matFeatherQuill
+      );
+
+      const angle = (i / count) * Math.PI * 2;
+      const speed = 0.8 + Math.random() * 1.2;
+
+      fMesh.position.set(
+        Math.cos(angle) * 0.35,
+        0.3 + Math.random() * 0.4,
+        Math.sin(angle) * 0.35
+      );
+
+      fMesh.userData = {
+        vx: Math.cos(angle) * speed * 0.015,
+        vy: 0.012 + Math.random() * 0.018,
+        vz: Math.sin(angle) * speed * 0.015,
+        rotSpeedX: (Math.random() - 0.5) * 0.08,
+        rotSpeedY: (Math.random() - 0.5) * 0.08,
+        rotSpeedZ: (Math.random() - 0.5) * 0.08,
+        flutterFreq: 3.0,
+        flutterAmp: 0.025,
+        phase: Math.random() * Math.PI * 2
+      };
+
+      this.scene.add(fMesh);
+      this.floatingFeathers.push(fMesh);
+    }
+  }
+
+  toggleFeathers(visible) {
+    if (visible === undefined) this.feathersVisible = !this.feathersVisible;
+    else this.feathersVisible = !!visible;
+
+    if (this.featherGroup) this.featherGroup.visible = this.feathersVisible;
+    return this.feathersVisible;
+  }
+
+  wings(onComplete) {
+    return this.doAction("wings", onComplete, 2.6);
+  }
+
+  spreadWings(onComplete) {
+    return this.wings(onComplete);
   }
 
   buildHoloPlatform() {
@@ -3528,11 +3990,11 @@ class Robot3D {
           else if (window.AudioEngine.playChime) window.AudioEngine.playChime();
           window.AudioEngine.speak("Outstanding job! Goal achieved!");
         }
-      } else if (actionName === "flex") {
+      } else if (actionName === "wings") {
         this.setExpression("happy");
-        if (window.AudioEngine) {
-          if (window.AudioEngine.playServoHum) window.AudioEngine.playServoHum();
-          window.AudioEngine.speak("Front double-biceps flex! Peak mental and physical strength!");
+        this.spawnFeatherFlurry(22);
+        if (window.AudioEngine && window.AudioEngine.playServoHum) {
+          window.AudioEngine.playServoHum();
         }
       }
     });
@@ -3588,40 +4050,12 @@ class Robot3D {
     return this.doAction("celebrate", onComplete);
   }
 
-  flex(onComplete) {
-    return this.doAction("flex", onComplete);
+  wings(onComplete) {
+    return this.doAction("wings", onComplete, 2.6);
   }
 
-  setMuscleLevel(levelKey) {
-    const levels = {
-      lean: 0.75,
-      athletic: 1.0,
-      muscular: 1.38,
-      bodybuilder: 1.75
-    };
-    if (levels[levelKey] !== undefined) {
-      this.targetMuscleLevel = levels[levelKey];
-    }
-  }
-
-  gainMuscle() {
-    const keys = ["lean", "athletic", "muscular", "bodybuilder"];
-    let currIdx = keys.findIndex(k => {
-      const v = k === "lean" ? 0.75 : k === "athletic" ? 1.0 : k === "muscular" ? 1.38 : 1.75;
-      return Math.abs(this.targetMuscleLevel - v) < 0.15;
-    });
-    if (currIdx === -1) currIdx = 1;
-    const nextIdx = (currIdx + 1) % keys.length;
-    const nextKey = keys[nextIdx];
-    this.setMuscleLevel(nextKey);
-    return nextKey;
-  }
-
-  getMuscleLevelName() {
-    if (this.targetMuscleLevel < 0.88) return "lean";
-    if (this.targetMuscleLevel < 1.18) return "athletic";
-    if (this.targetMuscleLevel < 1.55) return "muscular";
-    return "bodybuilder";
+  spreadWings(onComplete) {
+    return this.wings(onComplete);
   }
 
   stopAction() {
@@ -3755,7 +4189,7 @@ class Robot3D {
       this.targetRotationX = -0.05;
       this.targetRotationY = 0;
       this.cameraLookTarget.set(0, -0.72, 0);
-    } else if (mode === "eyes" || mode === "core") {
+    } else if (mode === "eyes") {
       this.targetCameraDistance = 1.35;
       this.targetRotationX = 0.02;
       this.targetRotationY = 0;
@@ -3944,8 +4378,6 @@ class Robot3D {
 
       if (this.leftEye.userData.pupilCore) this.leftEye.userData.pupilCore.scale.set(pupilScale, pupilScale, 1);
       if (this.rightEye.userData.pupilCore) this.rightEye.userData.pupilCore.scale.set(pupilScale, pupilScale, 1);
-      if (this.leftEye.userData.whiteBulb) this.leftEye.userData.whiteBulb.scale.set(pupilScale, pupilScale, pupilScale);
-      if (this.rightEye.userData.whiteBulb) this.rightEye.userData.whiteBulb.scale.set(pupilScale, pupilScale, pupilScale);
       if (this.leftEyeLight) this.leftEyeLight.intensity = 1.2;
       if (this.rightEyeLight) this.rightEyeLight.intensity = 1.2;
     }
@@ -4344,23 +4776,25 @@ class Robot3D {
         if (this.actionTimer > 2.4) {
           this.endAction();
         }
-      } else if (this.currentAction === "flex") {
+      } else if (this.currentAction === "wings") {
         this.actionTimer += delta;
-        // Classic Front Double-Biceps Flex Pose:
-        // Upper arms raised horizontally flared outside body (z ~ ±1.45)
-        // Forearms curled sharply upward & inward (forearm x ~ -1.85)
-        // Clenched fists facing inward with thumbs tucked (curl = 0.70)
-        targetLeft.upper = { x: 0.15, y: -0.10, z: -1.48 };
-        targetRight.upper = { x: 0.15, y: 0.10, z: 1.48 };
-        targetLeft.fore = { x: -1.85, y: -0.15, z: -0.28 };
-        targetRight.fore = { x: -1.85, y: 0.15, z: 0.28 };
-        targetLeft.hand = { x: 0.40, y: 0.0, z: -0.15 };
-        targetRight.hand = { x: 0.40, y: 0.0, z: 0.15 };
-        leftFingersTarget = 0.70; // Clenched power fist
-        rightFingersTarget = 0.70;
-        targetHead.x = -0.05;
+        const dur = this.actionDuration || 2.6;
+        // Majestic Wing Spread & Feather Flurry:
+        // Torso elevates, chest puffs out, arms sweep backward-outward like a soaring eagle/phoenix
+        targetLeft.upper = { x: -0.22, y: 0.20, z: -0.75 };
+        targetRight.upper = { x: -0.22, y: -0.20, z: 0.75 };
+        targetLeft.fore = { x: -0.55, y: 0.15, z: -0.15 };
+        targetRight.fore = { x: -0.55, y: -0.15, z: 0.15 };
+        targetLeft.hand = { x: 0.20, y: 0.35, z: 0.0 };
+        targetRight.hand = { x: 0.20, y: -0.35, z: 0.0 };
+        leftFingersTarget = 0.05;
+        rightFingersTarget = 0.05;
+        targetHead.x = -0.12;
 
-        if (this.actionTimer > 2.8) {
+        this.isWingsSpread = true;
+
+        if (this.actionTimer > dur) {
+          this.isWingsSpread = false;
           this.endAction();
         }
       } else if (this.expression === "speaking") {
@@ -4504,6 +4938,33 @@ class Robot3D {
     if (this.holoStage) {
       this.holoStage.rotation.y += delta * 0.2;
     }
+
+    // 11. Celestial Feather Wings & Plumage Aerodynamic Ripple Wave Physics ("soo many feathers")
+    if (this.leftWing && this.rightWing) {
+      const wingBreath = Math.sin(time * 1.8) * 0.05;
+      const targetSpread = (this.isWingsSpread || this.currentAction === "wings") ? 0.60 : 0.0;
+      this.wingSpreadCurrent += (targetSpread - this.wingSpreadCurrent) * Math.min(1.0, delta * 5.5);
+
+      this.leftWing.rotation.y = -wingBreath - this.wingSpreadCurrent;
+      this.leftWing.rotation.z = wingBreath * 0.4 - this.wingSpreadCurrent * 0.25;
+
+      this.rightWing.rotation.y = wingBreath + this.wingSpreadCurrent;
+      this.rightWing.rotation.z = -wingBreath * 0.4 + this.wingSpreadCurrent * 0.25;
+    }
+
+    if (this.featherList && this.featherList.length > 0) {
+      const windSpeed = 3.2;
+      for (let i = 0; i < this.featherList.length; i++) {
+        const f = this.featherList[i];
+        const u = f.userData;
+        const ripple = Math.sin(time * windSpeed + u.phaseOffset) * u.flutterAmp;
+        f.rotation.z = u.baseRotZ + ripple;
+        f.rotation.x = u.baseRotX + ripple * 0.35;
+      }
+    }
+
+    // 12. Ambient Floating Feathers Physics (Falling leaf aerodynamic flutter)
+    this.updateFloatingFeathers(time, delta);
 
     this.renderer.render(this.scene, this.camera);
   }
