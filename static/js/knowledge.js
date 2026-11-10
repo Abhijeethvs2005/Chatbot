@@ -2790,27 +2790,28 @@ function lookupFactualKnowledge(query) {
   const q = query.toLowerCase().trim();
 
   const FACTS = [
-    // 1. PERSONA: CHATBOT ABHI
+    // 1. PERSONA: AXIOM (VOICE ASSISTANT)
     {
-      pattern: /^(?:who\s+are\s+you|what\s+is\s+your\s+name|who\s+(?:made|created|built|developed)\s+you|tell\s+me\s+about\s+yourself|who\s+is\s+chatbot\s+abhi)/i,
+      pattern: /^(?:who\s+are\s+you|what\s+is\s+your\s+name|who\s+(?:made|created|built|developed)\s+you|tell\s+me\s+about\s+yourself|who\s+is\s+(?:axiom|chatbot\s+abhi|the\s+voice\s+assistant)|(?:what\s+is\s+the\s+)?voice\s+assistant(?:\s+name)?|what\s+is\s+the\s+name\s+of\s+(?:the\s+)?(?:voice\s+)?assistant|what\s+is\s+the\s+assistant\s+name|your\s+name|name)/i,
       data: {
-        id: "persona_abhi",
-        title: "Interactive Assistant: Chatbot Abhi",
+        id: "persona_chatbot_abhi",
+        title: "Interactive Voice Assistant: Axiom",
         subject: "General",
-        core: "I am **Chatbot Abhi**, an intelligent, interactive 3D AI educational assistant created by **Abhijeeth V S**.",
+        core: "I am **Axiom**, an intelligent, interactive 3D robot and voice assistant created by **Abhijeeth V S**.",
         formulas: [],
         steps: [
-          "1. **Creator & Purpose**: Conceived and developed by **Abhijeeth V S** to provide learners with an ultra-responsive, highly accurate, and engaging STEM companion.",
-          "2. **3D Interactive Avatar**: Articulated humanoid 3D robot avatar with reactive expressions, five customizable wardrobe uniforms, and real-time physical gestures (✋ High-Five, 👋 Hello, 👋 Bye, 💋 Flying Kiss, 🫡 Salute).",
-          "3. **Multi-Discipline Intelligence**: Sub-millisecond symbolic mathematical solvers (Calculus, Polynomial Integration, Differentiation, Molar Mass chemistry), comprehensive physics/biology/computer science encyclopedias, and professional communication coaching."
+          "1. **Name & Identity**: My name is **Axiom**. I am an interactive voice assistant and 3D humanoid AI companion engineered for real-time speech and visual learning.",
+          "2. **Creator & Purpose**: Conceived and developed by **Abhijeeth V S** to provide learners with an ultra-responsive, voice-enabled, and highly accurate STEM companion.",
+          "3. **3D Interactive Avatar**: Articulated humanoid 3D robot avatar with reactive expressions, dynamic muscle hypertrophy, customizable wardrobe uniforms, and real-time physical gestures (✋ High-Five, 👋 Hello, 👋 Bye, 💋 Flying Kiss, 🫡 Salute, 💪 Flex).",
+          "4. **Voice & Multi-Discipline Intelligence**: Real-time voice speech recognition and audio synthesis, sub-millisecond symbolic mathematical solvers (Calculus, Polynomial Integration, Differentiation, Molar Mass chemistry), comprehensive physics/biology/computer science encyclopedias, and professional communication coaching."
         ],
-        analogy: "Like having an enthusiastic, personal futuristic robot tutor sitting right beside you at your study desk!",
-        pitfalls: "I am 'Chatbot Abhi' created by Abhijeeth V S—never generic boilerplate!",
+        analogy: "Like having an articulate, futuristic personal AI voice assistant and companion sitting right beside you at your study desk, ready to talk and solve problems together!",
+        pitfalls: "My official voice assistant name is **Axiom**, created by Abhijeeth V S!",
         quiz: {
-          question: "Who created Chatbot Abhi?",
-          options: ["Abhijeeth V S", "Anonymous Corporation", "Random Open Source", "Nobody"],
+          question: "What is the name of this 3D robot AI assistant?",
+          options: ["Axiom", "Alexa", "Siri", "Cortana"],
           correct: 0,
-          explanation: "Chatbot Abhi was designed and developed by Abhijeeth V S."
+          explanation: "The voice assistant's name is Axiom, created by Abhijeeth V S."
         }
       }
     },
@@ -2848,26 +2849,26 @@ function lookupFactualKnowledge(query) {
         id: "accurate_human_body_shape_disciplined_dress",
         title: "3D Humanoid Robot: Accurate Human Body Shape & Disciplined Formal Menswear",
         subject: "General",
-        core: "Chatbot Abhi features an anatomically proportioned **8-Head Athletic Male Human Body Shape** dressed in an immaculate **Disciplined Bespoke Formal Suit**.",
+        core: "Axiom features an anatomically proportioned **8-Head Athletic Male Human Body Shape** dressed in an immaculate **Disciplined Bespoke Formal Suit**.",
         formulas: [
           "\\text{Total Stature} = 8 \\times H_{\\text{head}} \\quad \\text{(Canonical 8-Head Human Proportion Standard)}",
           "\\text{Shoulder-to-Head Ratio} \\approx 2.7 : 1 \\quad \\text{(Athletic Masculine V-Taper)}",
-          "\\text{Disciplined Dress} = \\text{Blazer} + \\text{Epaulettes} + \\text{Shirt} + \\text{Windsor Tie} + \\text{Belt} + \\text{Creased Slacks} + \\text{Oxford Shoes}"
+          "\\text{Disciplined Dress} = \\text{Blazer} + \\text{Epaulettes} + \\text{Shirt} + \\text{Windsor Tie} + \\text{Belt} + \\text{Creased Slacks} + \\text{Dress Shoes}"
         ],
         steps: [
           "1. **Canonical 8-Head Athletic Human Proportions**: Modeled after the classical artistic canon (Leonardo da Vinci / Andrew Loomis athletic mesomorph standard). The head height is proportioned to exactly 1/7.8th of total stature, eliminating cartoonish distortion and achieving true anatomical fidelity.",
           "2. **Athletic V-Taper Torso & Shoulders**: Broad thoracic ribcage spanning 2.7x head width, sculpted with clavicle S-curves, acromion shoulder bridges, firm pectoralis major chest slabs, latissimus dorsi back wings, and chiseled 6-pack rectus abdominis tapering down to a lean waist and Apollo's belt (inguinal crease).",
           "3. **Anatomical Arms & Legs**: Deltoid shoulder caps smoothly transitioning into biceps/triceps and brachioradialis forearms with 5-digit articulated hands reaching mid-thigh. Quadriceps with vastus medialis teardrop, patella kneecaps, gastrocnemius calf bellies, and articulated feet.",
           "4. **Handsome Masculine Facial Sculpt**: Designed with golden-ratio facial architecture—sculpted frontal bone, defined cheekbones with model warmth, sharp jawline with cleft chin, symmetrical almond eyes with specular catchlights, modern swept pompadour quiff, straight dorsal nose, and charismatic resting smile.",
-          "5. **Disciplined Formal Suit (Active by Default)**: Bespoke midnight navy fine wool blazer with structured shoulder epaulettes, gold buttons, crisp poplin dress shirt with stiff spread collar, crimson silk tie with gold tie bar, 3-tier merit ribbon bar, folded pocket square, dark leather belt with buckle, creased trousers, and Oxford dress shoes."
+          "5. **Disciplined Formal Suit (Active by Default)**: Bespoke midnight navy fine wool blazer with structured shoulder epaulettes, gold buttons, crisp poplin dress shirt with stiff spread collar, crimson silk tie with gold tie bar, 3-tier merit ribbon bar, folded pocket square, dark leather belt with buckle, creased trousers, and classic leather dress shoes."
         ],
         analogy: "Like an athletic, disciplined presenter or officer whose physical proportions, posture, and tailoring match real human anatomy with effortless elegance!",
         pitfalls: "The 8-head anatomical scale is fully synchronized with the Three.js kinematic rig, maintaining realistic crease lines, joint rotations, and posture without clipping or distortion.",
         quiz: {
-          question: "What canonical proportion standard does Chatbot Abhi's body follow?",
+          question: "What canonical proportion standard does Axiom's body follow?",
           options: ["8-Head Athletic Male Human Canon", "3-Head Cartoon Chibi", "12-Head Giant", "Random unscaled cubes"],
           correct: 0,
-          explanation: "Chatbot Abhi follows the canonical 8-Head Athletic Male proportion standard (head is 1/7.8th of total stature)."
+          explanation: "Axiom follows the canonical 8-Head Athletic Male proportion standard (head is 1/7.8th of total stature)."
         }
       }
     },
@@ -2878,13 +2879,13 @@ function lookupFactualKnowledge(query) {
         id: "lexicon_system_overview",
         title: "The Linguistic & Lexicon Intelligence Core",
         subject: "Vocabulary",
-        core: "Chatbot Abhi incorporates an integrated **Linguistic & Lexicon Intelligence Core**, documenting over **600,000 words**, historical citations, and classical etymological roots.",
+        core: "Axiom incorporates an integrated **Linguistic & Lexicon Intelligence Core**, documenting over **600,000 words**, historical citations, and classical etymological roots.",
         formulas: [
           "\\text{Word} \\xrightarrow{\\text{Chronological Evolution}} \\text{Historical Etymology}",
           "\\text{Vocabulary Level} \\in \\{\\text{A1}, \\text{A2}, \\text{B1}, \\text{B2}, \\text{C1}, \\text{C2}\\} \\quad \\text{(CEFR Standard)}"
         ],
         steps: [
-          "1. **Lexicographical Intelligence**: Chatbot Abhi provides high-precision definitions, International Phonetic Alphabet (IPA) UK/US phonetics, grammatical tags, and CEFR difficulty bands (A1 to C2).",
+          "1. **Lexicographical Intelligence**: Axiom provides high-precision definitions, International Phonetic Alphabet (IPA) UK/US phonetics, grammatical tags, and CEFR difficulty bands (A1 to C2).",
           "2. **Etymological Root Decomposition**: Automatically analyzes Proto-Indo-European, Latin, Greek, and Germanic roots, prefixes, and suffixes to unlock the deeper meaning behind complex scientific, literary, and academic vocabulary.",
           "3. **How to Explore**: Explore any word by typing *'Define serendipity'*, *'What does defenestration mean?'*, *'Etymology of petrichor'*, *'Word of the Day'*, or clicking the **📚 VOCABULARY** module.",
           "4. **Descriptive Precision**: Documents how language organically evolves across centuries, analyzing historical citations, semantic shifts, and register nuances."
@@ -3297,7 +3298,7 @@ function lookupFactualKnowledge(query) {
         steps: [
           "1. **Hierarchy**: AI is the broad field; ML learns from data; Deep Learning uses multilayer neural networks; Generative AI creates new content.",
           "2. **Learning Paradigms**: Supervised (labeled data), Unsupervised (pattern discovery), Reinforcement (rewards/penalties), and Transformers (self-attention).",
-          "3. **Narrow vs General AI**: Current AI (including Chatbot Abhi) is Artificial Narrow Intelligence (ANI); Artificial General Intelligence (AGI) remains an active research goal."
+          "3. **Narrow vs General AI**: Current AI (including Axiom) is Artificial Narrow Intelligence (ANI); Artificial General Intelligence (AGI) remains an active research goal."
         ],
         analogy: "Traditional programming gives a chef an exact rigid recipe; Machine Learning feeds the chef 10,000 gourmet meals so he invents recipes on his own.",
         pitfalls: "Current AI systems do not have subjective sentience or feelings; they are high-dimensional mathematical optimization models.",

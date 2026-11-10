@@ -1,4 +1,4 @@
-"""Oxford English Dictionary & Lexicon Engine for Chatbot Abhi.
+"""Oxford English Dictionary & Lexicon Engine for Axiom.
 
 Comprehensive lexicographical intelligence conforming to the standards of the
 Oxford English Dictionary (OED) and Oxford Advanced Learner's Dictionary (OALD).
@@ -731,22 +731,22 @@ def get_word_of_the_day_markdown() -> str:
 
 
 def get_oed_overview_markdown(mode: str = "standard") -> str:
-    """Return comprehensive educational guide to Chatbot Abhi's lexicon and vocabulary intelligence."""
+    """Return comprehensive educational guide to Axiom's lexicon and vocabulary intelligence."""
     lines = [
-        "### 📚 Chatbot Abhi Linguistic & Lexicon Intelligence Core",
+        "### 📚 Axiom Linguistic & Lexicon Intelligence Core",
         "",
-        "Chatbot Abhi features an integrated **Linguistic & Lexicon Intelligence Core**, documenting over **600,000 words**, historical citations, and classical etymological roots.",
+        "Axiom features an integrated **Linguistic & Lexicon Intelligence Core**, documenting over **600,000 words**, historical citations, and classical etymological roots.",
         "",
         "---",
         "",
         "#### 1. 🎓 Lexicographical Standards & Depth",
-        "Chatbot Abhi's vocabulary engine provides complete, rigorous coverage for every English word:",
+        "Axiom's vocabulary engine provides complete, rigorous coverage for every English word:",
         "• **Historical Principles**: Traces words from their earliest known recorded written appearances (Old English, Latin, Greek, Norman French, Sanskrit) to contemporary modern usage.",
         "• **Phonetic & Pedagogical Clarity**: International Phonetic Alphabet (IPA) UK & US transcriptions, grammatical part-of-speech indicators, and Common European Framework (CEFR) difficulty bands (A1 to C2).",
         "• **Bilateral Etymological Root Analyzer**: Automatically analyzes Indo-European, Latin, and Greek roots, prefixes, and suffixes to unlock the deeper meaning behind complex scientific and literary terms.",
         "",
         "#### 2. 🗺️ How to Explore the Lexicon",
-        "You can explore any word or phrase simply by asking Chatbot Abhi:",
+        "You can explore any word or phrase simply by asking Axiom:",
         "• **Define Words**: *'Define serendipity'*, *'What does defenestration mean?'*, *'Meaning of ubiquitous'*",
         "• **Trace Etymology & Roots**: *'Etymology of perspicacious'*, *'Origin of the word petrichor'*",
         "• **Thesaurus & Collocations**: *'Synonyms for ephemeral'*, *'Collocations with quintessential'*",
@@ -754,7 +754,7 @@ def get_oed_overview_markdown(mode: str = "standard") -> str:
         "• **Grammar & Syntax**: *'Explain the serial comma with examples'*",
         "",
         "#### 3. 🏛️ Descriptive Philosophy",
-        "• Language is alive and dynamic. Chatbot Abhi adopts a **descriptive approach**—documenting how words are authentically used across history and modern discourse rather than imposing arbitrary artificial restrictions.",
+        "• Language is alive and dynamic. Axiom adopts a **descriptive approach**—documenting how words are authentically used across history and modern discourse rather than imposing arbitrary artificial restrictions.",
         "",
         "💡 **Try it now!** Type any word (e.g., 'define serendipity', 'petrichor', 'sonder', or 'defenestration') or click the **📚 VOCABULARY** module above to start exploring!"
     ]
