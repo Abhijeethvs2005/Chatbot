@@ -21,7 +21,7 @@
   <!-- Robot System Stylesheet -->
   <link rel="stylesheet" href="/static/css/style.css?v=6.1.0">
 </head>
-<body class="theme-cyber">
+<body class="theme-amber">
   <div class="app-shell">
     <!-- Top Mecha Navigation Bar -->
     <header class="robot-header">
@@ -33,8 +33,8 @@
       <!-- Theme Switcher -->
       <div class="theme-selector" title="Switch 3D Robot System Theme">
         <span style="font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-right: 4px;">THEME:</span>
-        <div class="theme-pill active" data-theme="cyber_cyan" title="Cyber Cyan Mecha"></div>
-        <div class="theme-pill" data-theme="amber_hazard" title="Amber Industrial Hazard"></div>
+        <div class="theme-pill" data-theme="cyber_cyan" title="Cyber Cyan Mecha"></div>
+        <div class="theme-pill active" data-theme="amber_hazard" title="Amber Industrial Hazard (Default Orange)"></div>
         <div class="theme-pill" data-theme="quantum_violet" title="Quantum Void Nebula"></div>
         <div class="theme-pill" data-theme="cleanroom_white" title="Cleanroom Surgical White"></div>
         <div class="theme-pill" data-theme="matrix_emerald" title="Emerald Matrix Digital"></div>
@@ -57,6 +57,7 @@
 
       <!-- Controls -->
       <div style="display: flex; align-items: center; gap: 8px;">
+        <button id="scan-question-header-btn" class="btn-sm scan-glow-btn" title="Scan or Upload Question / Mathematical Formula with Camera">📷 SCAN QUESTION</button>
         <button id="voice-assistant-master-btn" class="btn-sm voice-assistant-glow-btn" title="Grant Microphone Access &amp; Activate Full Voice Assistant">🎙️ VOICE ASSISTANT</button>
         <button id="settings-btn" class="btn-sm" title="Configure AI Engine &amp; API Key">⚙️ API KEY <span id="api-status-dot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#64748b; margin-left:4px; vertical-align:middle;"></span></button>
         <button id="sound-toggle-btn" class="btn-sm active" title="Robot Servo &amp; Audio SFX: ON">🔊 SFX</button>
@@ -83,7 +84,7 @@
         <div class="hud-top-telemetry">
           <div class="hud-telemetry-badge">
             <span class="hud-pulse"></span>
-            <span id="frame-system-status">3D FRAME: CYBER CYAN ONLINE</span>
+            <span id="frame-system-status">3D FRAME: AMBER HAZARD CORE ONLINE</span>
           </div>
           <div class="hud-telemetry-badge" style="font-size: 10px;">
             <span id="frame-telemetry-coords">TARGET: X: 0.00 | Y: 0.00 | Z: 4.20</span>
@@ -123,24 +124,27 @@
           <span class="voice-toast-text" id="voice-toast-text">🎙️ Say "Hey Axiom" • "Hey Axiom, wear suit" • "Hey Axiom, salute"...</span>
         </div>
 
-        <!-- Robot Interactive Actions & Gestures -->
-        <div class="hud-actions-bar">
-          <button class="action-btn" id="act-dance-btn" title="Dynamic Dance Steps &amp; Rhythm Groove!">🕺🏻 Dance</button>
-          <button class="action-btn" id="act-hifi-btn" title="Interactive High-Five - Lift hand and tap to slap!">✋ High-Five</button>
-          <button class="action-btn" id="act-hello-btn" title="Friendly Wave Greeting &amp; Cheerful Glow">👋 Hello</button>
-          <button class="action-btn" id="act-bye-btn" title="Warm Farewell Wave with Gentle Head Tilt">👋 Bye</button>
-          <button class="action-btn" id="act-kiss-btn" title="Sweeping Flying Kiss with Floating 3D Glowing Hearts">💋 Flying Kiss</button>
-          <button class="action-btn" id="act-salute-btn" title="Military / Mecha Salute Standing at Attention">🫡 Salute</button>
-        </div>
+        <!-- Unified Stepped HUD Deck (Interactive Actions Tier & Viewport Controls Tier) -->
+        <div class="hud-stepped-deck" id="hud-stepped-deck">
+          <!-- Robot Interactive Actions & Gestures Tier -->
+          <div class="hud-actions-bar">
+            <button class="action-btn" id="act-hello-btn" title="Friendly Wave Greeting &amp; Cheerful Glow">👋 Hello</button>
+            <button class="action-btn" id="act-hifi-btn" title="Interactive High-Five - Lift hand and tap to slap!">✋ High-Five</button>
+            <button class="action-btn" id="act-dance-btn" title="Michael Jackson Signature Dance Moves &amp; Billie Jean Groove!">🕺🏻 Dance</button>
+            <button class="action-btn" id="act-salute-btn" title="Military / Mecha Salute Standing at Attention">🫡 Salute</button>
+            <button class="action-btn" id="act-kiss-btn" title="Sweeping Flying Kiss with Floating 3D Glowing Hearts">💋 Flying Kiss</button>
+            <button class="action-btn" id="act-bye-btn" title="Warm Farewell Wave with Gentle Head Tilt">👋 Bye</button>
+          </div>
 
-        <!-- Robot HUD Interactive Controls -->
-        <div class="hud-bottom-bar">
-          <button class="hud-btn voice-cmd-btn" id="voice-cmd-btn" title="Toggle Hands-Free Voice Command Operation (speak commands to control robot)">🎙️ VOICE CMD</button>
-          <button class="hud-btn overdrive-btn" id="overdrive-btn" title="Trigger high-speed thinking mode">⚡ OVERDRIVE</button>
-          <button class="hud-btn" id="cam-command-btn" title="Full chassis &amp; legs view">🎥 FULL</button>
-          <button class="hud-btn" id="cam-legs-btn" title="Inspect articulated mechanical legs &amp; boots">🦵 LEGS</button>
-          <button class="hud-btn" id="cam-orbit-btn" title="Toggle 360° cinematic orbit mode">🔄 ORBIT</button>
-          <button class="hud-btn" id="cam-reset-btn" title="Reset camera view">↺ RESET</button>
+          <!-- Viewport & Camera Navigation -->
+          <div class="hud-bottom-bar">
+            <span class="hud-deck-tag">VIEWPORT</span>
+            <button class="hud-btn voice-cmd-btn" id="voice-cmd-btn" title="Toggle Hands-Free Voice Command Operation (speak commands to control robot)">🎙️ VOICE CMD</button>
+            <button class="hud-btn overdrive-btn" id="overdrive-btn" title="Trigger high-speed thinking mode">⚡ OVERDRIVE</button>
+            <button class="hud-btn" id="cam-command-btn" title="Full chassis &amp; body view">🎥 FULL</button>
+            <button class="hud-btn" id="cam-orbit-btn" title="Toggle 360° cinematic orbit mode">🔄 ORBIT</button>
+            <button class="hud-btn" id="cam-reset-btn" title="Reset camera view">↺ RESET</button>
+          </div>
         </div>
       </section>
 
@@ -243,20 +247,23 @@
             </div>
           </div>
 
-          <!-- Glassmorphism Quick Action Chips -->
+          <!-- Glassmorphism Quick Action Chips (Order-Wise Flow) -->
           <div class="chat-quick-actions">
-            <button class="quick-chip active" data-action="outfit-cyber" title="Equip Next-Gen Cyber Android V2.0">⚡ V2 Cyber</button>
-            <button class="quick-chip" data-action="outfit-suit" title="Equip Disciplined Bespoke Suit">👔 Suit</button>
-            <button class="quick-chip" data-action="gesture-dance" title="Perform Fun Dance Steps">🕺🏻 Dance</button>
-            <button class="quick-chip" data-action="gesture-wave" title="Friendly Wave Greeting">👋 Wave</button>
+            <button class="quick-chip active" data-action="outfit-suit" title="Equip Disciplined Bespoke Suit">👔 Suit</button>
+            <button class="quick-chip" data-action="outfit-cyber" title="Equip Next-Gen Cyber Android V2.0">⚡ V2 Cyber</button>
+            <button class="quick-chip" data-action="gesture-hello" title="Friendly Wave Greeting">👋 Hello</button>
+            <button class="quick-chip" data-action="gesture-hifi" title="Interactive High-Five">✋ High-Five</button>
+            <button class="quick-chip" data-action="gesture-dance" title="Perform Michael Jackson Dance Moves">🕺🏻 Dance</button>
             <button class="quick-chip" data-action="gesture-salute" title="Salute at Attention">🫡 Salute</button>
-            <button class="quick-chip" data-action="voice-toggle" title="Toggle Hands-Free Voice Commands">🎙️ Voice</button>
-            <button class="quick-chip" data-action="camera-orbit" title="Toggle 360° Cinematic Orbit">🔄 Orbit</button>
+            <button class="quick-chip" data-action="gesture-kiss" title="Flying Kiss with 3D Glowing Hearts">💋 Kiss</button>
+            <button class="quick-chip" data-action="gesture-bye" title="Warm Farewell Wave">👋 Bye</button>
+            <button class="quick-chip scan-chip" data-action="scan-question" title="Optical Question Scanner: Scan or Upload Problem">📷 Scan Question</button>
           </div>
 
           <div class="input-box">
+            <button id="scan-input-btn" class="input-icon-btn scan-icon-btn" title="Scan Question with Camera or Photo">📷</button>
             <button id="mic-btn" class="input-icon-btn" title="Speak via microphone">🎤</button>
-            <input type="text" id="chat-input" placeholder="Ask any question, explore word definitions, or solve math... (e.g. 'define serendipity' or '15 * 14')" autocomplete="off">
+            <input type="text" id="chat-input" placeholder="Ask any question, scan textbook problem, or solve math... (e.g. 'explain Bayes Theorem' or tap 📷)" autocomplete="off">
             <button id="send-btn" class="send-action-btn" title="Send Query">➔</button>
           </div>
 
@@ -519,13 +526,144 @@
         </div>
       </div>
     </div>
+
+    <!-- Optical Question Scanner & Picture Lab Modal -->
+    <div id="scanner-modal" class="modal-backdrop scanner-modal-backdrop hidden">
+      <div class="modal-box scanner-modal-box">
+        <div class="scanner-modal-header">
+          <div class="scanner-title">
+            <span class="scanner-icon">📷</span>
+            <div>
+              <h3>AXIOM OPTICAL SCANNER &amp; PICTURE STUDIO</h3>
+              <p class="scanner-subtitle">Live Camera Capture with Permission Control &amp; Dedicated Picture Upload Lab</p>
+            </div>
+          </div>
+          <button id="close-scanner-btn" class="close-btn" title="Close Scanner Studio">&times;</button>
+        </div>
+
+        <!-- Studio Navigation Mode Switcher -->
+        <div class="scanner-studio-tabs">
+          <button id="tab-live-camera" class="scanner-tab-btn active" title="Switch to Live Camera Space">
+            <span class="tab-icon">📸</span>
+            <span>LIVE CAMERA SPACE</span>
+          </button>
+          <button id="tab-picture-upload" class="scanner-tab-btn" title="Switch to Picture Upload Space">
+            <span class="tab-icon">📁</span>
+            <span>PICTURE UPLOAD SPACE</span>
+          </button>
+        </div>
+
+        <!-- UNIQUE SPACE 1: LIVE HD CAMERA LAB -->
+        <div id="scanner-camera-space" class="scanner-studio-deck">
+          <div class="scanner-viewport-wrap" id="scanner-viewport-wrap">
+            <!-- Live Camera Video Element -->
+            <video id="scanner-video" class="scanner-video" autoplay playsinline muted></video>
+
+            <!-- Holographic Targeting Overlay & Laser Beam -->
+            <div class="scanner-reticle-overlay" id="scanner-reticle-overlay">
+              <div class="scanner-corner top-left"></div>
+              <div class="scanner-corner top-right"></div>
+              <div class="scanner-corner bottom-left"></div>
+              <div class="scanner-corner bottom-right"></div>
+              <div class="scanner-laser-beam"></div>
+              <div class="scanner-hud-tag" id="scanner-hud-status">ALIGN QUESTION INSIDE SCAN FRAME</div>
+            </div>
+
+            <!-- Permission Request Fallback State -->
+            <div id="scanner-permission-prompt" class="scanner-permission-prompt hidden">
+              <div class="permission-icon">📷</div>
+              <h4>Camera Permission Required</h4>
+              <p>To take a live picture and solve your question, Axiom needs access to your camera. Click below to grant permission in your browser.</p>
+              <div style="display: flex; gap: 10px; margin-top: 14px; justify-content: center; flex-wrap: wrap;">
+                <button id="request-camera-perm-btn" class="btn-sm voice-assistant-glow-btn">📸 ALLOW CAMERA PERMISSION</button>
+                <button id="scanner-file-fallback-btn" class="btn-sm">📁 SWITCH TO PICTURE UPLOAD</button>
+              </div>
+            </div>
+
+            <!-- Live Snapshot Freeze Preview Deck (Shows after snapping live picture) -->
+            <div id="scanner-snapshot-preview" class="scanner-snapshot-preview hidden">
+              <img id="snapshot-preview-img" src="" alt="Live Captured Snapshot">
+              <div class="snapshot-preview-overlay">
+                <span class="snapshot-badge">✓ LIVE PICTURE CAPTURED</span>
+                <div class="snapshot-preview-actions">
+                  <button id="solve-snapshot-btn" class="scanner-btn-primary">✨ SOLVE CAPTURED PICTURE</button>
+                  <button id="retake-snapshot-btn" class="scanner-btn-secondary">↺ RETAKE</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hidden Canvas for frame snapshot capture -->
+            <canvas id="scanner-canvas" style="display: none;"></canvas>
+          </div>
+
+          <!-- Camera Controls Toolbar -->
+          <div class="scanner-actions-row">
+            <button id="scanner-capture-btn" class="scanner-btn-primary" title="Snap live picture from camera">
+              <span class="capture-circle"></span>
+              <span>📸 TAKE LIVE PICTURE</span>
+            </button>
+            <button id="scanner-flip-cam-btn" class="scanner-btn-secondary" title="Switch between front and rear camera">
+              🔄 SWITCH CAM
+            </button>
+            <button id="goto-upload-deck-btn" class="scanner-btn-secondary" title="Open picture upload space">
+              📁 GO TO PICTURE UPLOAD
+            </button>
+          </div>
+        </div>
+
+        <!-- UNIQUE SPACE 2: DEDICATED PICTURE UPLOAD HUB -->
+        <div id="scanner-upload-space" class="scanner-studio-deck hidden">
+          <div class="scanner-dropzone-box" id="scanner-dropzone-box">
+            <div class="dropzone-ambient-glow"></div>
+            <div class="dropzone-content" id="dropzone-idle-content">
+              <div class="dropzone-icon">🖼️</div>
+              <h4 class="dropzone-title">DRAG &amp; DROP QUESTION PICTURE HERE</h4>
+              <p class="dropzone-subtitle">or choose a photo from your computer, phone, or tablet</p>
+              <div class="dropzone-specs">
+                <span class="spec-pill">PNG</span>
+                <span class="spec-pill">JPG</span>
+                <span class="spec-pill">WEBP</span>
+                <span class="spec-pill">HEIC</span>
+                <span class="spec-pill">PASTE CLIPBOARD (Ctrl+V / ⌘V)</span>
+              </div>
+              <button id="scanner-upload-btn" class="scanner-btn-primary" style="margin-top: 16px;">
+                📁 CHOOSE PICTURE FROM DEVICE
+              </button>
+              <input type="file" id="scanner-file-input" accept="image/*" style="display: none;">
+            </div>
+
+            <!-- Uploaded Picture Preview Deck -->
+            <div id="scanner-upload-preview" class="scanner-upload-preview hidden">
+              <img id="upload-preview-img" src="" alt="Uploaded Question Picture">
+              <div class="upload-preview-meta">
+                <span class="meta-filename" id="upload-preview-name">problem.png</span>
+                <span class="meta-filesize" id="upload-preview-size">142 KB</span>
+              </div>
+              <div class="upload-preview-actions">
+                <button id="solve-upload-btn" class="scanner-btn-primary">🚀 SOLVE UPLOADED PICTURE</button>
+                <button id="remove-upload-btn" class="scanner-btn-secondary">🗑️ REMOVE</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sample STEM Problems Quick Select Bar -->
+        <div class="scanner-samples-bar">
+          <span style="font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-right: 6px;">QUICK STEM SAMPLES:</span>
+          <button class="scanner-sample-pill" data-problem="Solve definite integral: \int_{0}^{1} x^2 e^x dx using integration by parts">📐 Calculus Integral</button>
+          <button class="scanner-sample-pill" data-problem="Calculate escape velocity from Earth given M = 5.972 \times 10^{24}\text{ kg} and R = 6371\text{ km}">⚛️ Physics Escape Velocity</button>
+          <button class="scanner-sample-pill" data-problem="Balance redox reaction: MnO4^- + Fe^2+ -> Mn^2+ + Fe^3+ in acidic solution">🧪 Chemistry Redox</button>
+          <button class="scanner-sample-pill" data-problem="Explain average vs worst-case time complexity of QuickSort and how randomized pivot prevents O(n^2)">💻 QuickSort Proof</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Scripts -->
-  <script src="/static/js/knowledge.js?v=6.1.0"></script>
-  <script src="/static/js/audio.js?v=6.1.0"></script>
-  <script src="/static/js/mathgraph.js?v=6.1.0"></script>
-  <script src="/static/js/robot3d.js?v=6.1.0"></script>
-  <script src="/static/js/app.js?v=6.1.0"></script>
+  <script src="/static/js/knowledge.js?v=6.5.0"></script>
+  <script src="/static/js/audio.js?v=6.5.0"></script>
+  <script src="/static/js/mathgraph.js?v=6.5.0"></script>
+  <script src="/static/js/robot3d.js?v=6.5.0"></script>
+  <script src="/static/js/app.js?v=6.5.0"></script>
 </body>
 </html>
