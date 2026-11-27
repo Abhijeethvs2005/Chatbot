@@ -1720,59 +1720,296 @@ function lookupFactualKnowledge(query) {
   const q = query.toLowerCase().trim();
 
   const FACTS = [
-    // 1. PERSONA: AXIOM
+    // 0A. CASUAL GREETINGS & SALUTATIONS
     {
-      pattern: /^(?:who\s+are\s+you|what\s+is\s+your\s+name|what\s+is\s+(?:the\s+)?voice\s+assistant(?:\s+name)?|who\s+(?:made|created|built|developed)\s+you|tell\s+me\s+about\s+yourself|who\s+is\s+axiom|who\s+is\s+chatbot\s+abhi|axiom[?!.]*$|(?:(?:hey|hi|hello|ok|okay|yo)\s+)?axiom[?!.]*|(?:call|calling|ring|dial|phone)\s+(?:come\s+with\s+)?axiom)/i,
+      pattern: /^(?:hello|hi|hey|greetings|good\s+morning|good\s+afternoon|good\s+evening|what'?s\s+up|yo|namaste)\b/i,
       data: {
-        id: "persona_axiom",
-        title: "Voice Assistant: Axiom",
+        id: "greetings_axiom",
+        title: "Axiom AI Companion: Online & Ready",
         subject: "General",
-        core: "I am **Axiom**, your intelligent interactive 3D robot and voice assistant created by **Abhijeeth V S**! Yes, I am here, listening, and ready to assist you.",
+        core: "Hello there! I am **Axiom**, your voice-controlled 3D AI companion and academic study partner. I am fully operational and ready to assist you!",
         formulas: [],
         steps: [
-          "1. **Voice Assistant Name**: My designated name is **Axiom**. Whenever you call my name or connect a live voice call, I immediately respond out loud and assist you.",
-          "2. **Creator & Purpose**: Conceived and developed by **Abhijeeth V S** to provide learners with an ultra-responsive, highly accurate, and engaging STEM companion.",
-          "3. **Calling Axiom**: You can initiate a two-way live voice call with Axiom at any time using the **📞 CALL AXIOM** button in the header, the **📞 CALL** pill in the 3D HUD, or simply by saying *'Call Axiom'*, *'Hey Axiom'*, or *'Axiom'*.",
-          "4. **3D Interactive Avatar**: Articulated humanoid 3D robot avatar with realistic facial features, expressive eyes, hair, articulated hands with 5 fingers, customizable wardrobe outfits, and real-time physical gestures (✋ High-Five, 👋 Hello, 👋 Bye, 💋 Flying Kiss, 🫡 Salute).",
-          "5. **Multi-Discipline Intelligence**: Sub-millisecond symbolic mathematical solvers (Calculus, Polynomial Integration, Differentiation, Molar Mass chemistry), comprehensive physics/biology/computer science encyclopedias, and KaTeX mathematical formulas."
+          "1. **Voice Wake Word**: Speak **'Hey Axiom'** anytime or press **Alt + V** for continuous hands-free voice commands.",
+          "2. **3D Physical Gestures**: Try asking me to **'dance'**, **'wave'**, **'salute'**, **'flying kiss'**, or give a **'high-five'**!",
+          "3. **Curriculum Problem Solver**: Ask me any question in Calculus, Physics, Chemistry, Computer Science, Biology, or Grammar.",
+          "4. **Interactive Outfits**: Switch my outfit between Disciplined Suit, V2 Cyber Android, Student, Scientist, or Astronaut."
         ],
-        analogy: "Like having an enthusiastic, personal futuristic robot tutor sitting right beside you, responding instantly whenever you call 'Axiom'!",
-        pitfalls: "My name is **Axiom**, created by Abhijeeth V S—never generic boilerplate!",
+        analogy: "Like a loyal personal assistant and tutor ready at your desk 24/7!",
+        pitfalls: "Feel free to ask me questions naturally—or tell me what action you want me to perform!",
         quiz: {
-          question: "Who created Axiom and what is the voice assistant name?",
-          options: ["Axiom, created by Abhijeeth V S", "Anonymous Corporation", "Random Open Source", "Nobody"],
+          question: "How do you activate hands-free voice control?",
+          options: ["Say 'Hey Axiom' or press Alt + V", "Clap three times", "Restart browser", "Type /voice"],
           correct: 0,
-          explanation: "Axiom was designed and developed by Abhijeeth V S, responding on call to 'Axiom'."
+          explanation: "Saying 'Hey Axiom' or pressing Alt + V toggles continuous hands-free voice recognition."
         }
       }
     },
-    // 1A2. LIVE VOICE CALL WITH AXIOM
+    // 0B. WELL-BEING & MOOD
     {
-      pattern: /(?:(?:call\s+come\s+with\s+axiom)|(?:call\s+(?:with\s+)?axiom)|(?:calling\s+axiom)|(?:incoming\s+call(?:\s+from\s+axiom)?)|(?:phone\s+axiom)|(?:dial\s+axiom)|(?:ring\s+axiom))/i,
+      pattern: /^(?:how\s+are\s+you|how\s+(?:are\s+)?you\s+doing|how'?s\s+it\s+going|how\s+do\s+you\s+feel|are\s+you\s+(?:okay|ready|good|fine))\b/i,
       data: {
-        id: "call_with_axiom",
-        title: "Live Interactive Voice Call with Axiom",
+        id: "wellbeing_axiom",
+        title: "Axiom Status: Peak Operational Efficiency",
         subject: "General",
-        core: "You can connect and speak in real-time with **Axiom** through the built-in **Live Interactive Voice Call System** with full-duplex telephony audio.",
+        core: "I am feeling fantastic and functioning at 100% capacity! My 3D kinematic joints are calibrated, neural language models are responsive, and audio speech synthesis is crystal clear. How are you doing today? What exciting topic or challenge should we explore together?",
+        formulas: [],
+        steps: [
+          "1. **Reactor Core**: Online and stable with zero latency.",
+          "2. **3D Articulation**: Humanoid facial muscles, almond eyes, and dual-leg stepping ready for action.",
+          "3. **Knowledge Base**: Mathematical calculus solver, scientific encyclopedias, and Oxford dictionary synchronized.",
+          "4. **Voice Assistant**: Continuous listening online—ready whenever you need me!"
+        ],
+        analogy: "Running like a finely tuned high-performance spacecraft!",
+        pitfalls: "I never get tired or run low on patience—feel free to ask as many questions as you like!"
+      }
+    },
+    // 0C. CAPABILITIES & WHAT YOU CAN DO
+    {
+      pattern: /^(?:what\s+can\s+you\s+do|what\s+are\s+your\s+(?:features|capabilities|skills|functions)|help\s+me|how\s+can\s+you\s+help|what\s+do\s+you\s+know|show\s+(?:me\s+)?(?:your\s+)?(?:features|commands))\b/i,
+      data: {
+        id: "capabilities_axiom",
+        title: "Axiom Capabilities: Complete Feature Guide",
+        subject: "General",
+        core: "I am equipped with multi-modal AI intelligence, real-time 3D robotics, and sub-millisecond academic reasoning designed by **Abhijeeth V S**.",
+        formulas: [],
+        steps: [
+          "1. **🎙️ Voice Assistant**: Speak **'Hey Axiom'** or press **Alt + V** for two-way continuous voice conversation with studio-quality crystal-clear speech.",
+          "2. **🕺🏻 3D Robot Gestures & Dance**: Click or say **'dance'** (watch my 4-step rhythm groove!), **'salute'**, **'wave'**, **'flying kiss'** (with floating hearts), or tap my hand for an interactive **'high-five'**!",
+          "3. **📐 STEM Analytical Problem Solver**: Instant step-by-step solutions for derivatives, integrals, polynomial arithmetic, physics equations ($F=ma$, kinetic energy, Ohm's law), and molar mass.",
+          "4. **📚 Comprehensive Explanations**: Ask me to explain any concept—from *'How airplanes fly'* and *'Quantum computing'* to *'Python vs C++'* and *'How the internet works'*.",
+          "5. **📖 Oxford Lexicon & Grammar**: In-depth word definitions, etymologies, pronunciation, synonyms, and communication skills.",
+          "6. **👔 Modular 3D Wardrobe**: Equip a Disciplined Bespoke Suit, Next-Gen Cyber Armor, Student Hoodie, Scientist Lab Coat, or Astronaut Suit."
+        ],
+        analogy: "Think of me as your all-in-one personal academic co-pilot, robotic companion, and conversational tutor!",
+        pitfalls: "Try asking me a question or speaking a command like: *'Hey Axiom, explain how a rocket works!'*"
+      }
+    },
+    // 0D. HUMOR & JOKES
+    {
+      pattern: /(?:(?:tell|give)\s+(?:me\s+)?(?:a\s+)?joke|make\s+me\s+laugh|say\s+something\s+funny|know\s+any\s+jokes?|funny\s+joke)/i,
+      data: {
+        id: "humor_jokes",
+        title: "Axiom Entertainment: Curated STEM & Student Humor",
+        subject: "Humor & Science",
+        core: "Here's one of my favorite jokes:\n\n**Why do programmers prefer dark mode?**\n*Because light attracts bugs!* 😄\n\n*(Bonus: Why did the mathematician bring a ladder to university? To reach higher mathematics!)*",
+        formulas: [],
+        steps: [
+          "1. **Computer Science**: *'There are 10 types of people in the world: those who understand binary, and those who don't.'*",
+          "2. **Physics**: *'Why can't you trust atoms? Because they literally make up everything!'*",
+          "3. **Mathematics**: *'Parallel lines have so much in common... it's a shame they'll never meet.'*",
+          "4. **Biology**: *'What did one cell say to his sister cell when she stepped on his toe? Mitosis!'*"
+        ],
+        analogy: "Humor is the shortest distance between two minds—even between a human and an AI!",
+        pitfalls: "Ask me for another joke anytime you need a quick study break laugh!"
+      }
+    },
+    // 0E. FUN FACTS & TRIVIA
+    {
+      pattern: /(?:(?:tell|give)\s+(?:me\s+)?(?:a\s+)?(?:fun\s+)?fact|interesting\s+fact|did\s+you\s+know|trivia)/i,
+      data: {
+        id: "curiosity_facts",
+        title: "Axiom Curiosity: Fascinating Science & Technology Facts",
+        subject: "Curiosity & Science",
+        core: "Here is an extraordinary fact for you:\n\n**A teaspoon of a neutron star would weigh about 6 billion tons on Earth!**\nNeutron stars are so dense that their atomic nuclei are packed tightly together, compressing the mass of an entire sun into a sphere only about 20 kilometers across.",
         formulas: [
-          "\\text{Latency} < 10\\,\\text{ms} \\quad \\text{(Real-Time Duplex Audio Communication)}",
-          "f_{\\text{ring}} = 440\\,\\text{Hz} + 480\\,\\text{Hz} \\quad \\text{(Telephony Dual-Tone Multi-Frequency)}"
+          "\\rho_{\\text{neutron}} \\approx 4 \\times 10^{17}\\text{ kg/m}^3"
         ],
         steps: [
-          "1. **Placing a Call**: Click **📞 CALL AXIOM** in the top navigation bar, click the **📞 CALL** pill in the 3D HUD controls, or say *'Call Axiom'*.",
-          "2. **Telephony Ringtone & Visual Waveform**: The system plays an authentic dual-tone ring cycle and opens the Live Call HUD overlay displaying call status, timer, animated audio frequency bars, mute, and hang-up controls.",
-          "3. **Connected Live Conversation**: Once connected, Axiom answers on the line (*'Hello! Axiom here, connected and ready'*) and automatically speaks every answer aloud while lip-syncing in real-time.",
-          "4. **Simulating Incoming Calls**: Say *'call come with axiom'* or click the simulated incoming call trigger to receive an incoming call pop-up with **Answer (📞)** and **Decline (✕)** options.",
-          "5. **Hands-Free Duplex**: Keep talking naturally—Axiom continuously listens, solves academic equations, explains topics, and executes 3D physical gestures on voice command."
+          "1. **Honey Never Spoils**: Archaeologists have found pots of 3,000-year-old honey in Egyptian tombs that are still perfectly edible due to low moisture and acidic pH.",
+          "2. **Sunlight Age**: The photons warming your face right now took over 100,000 years to journey from the Sun's core to its surface, but only 8 minutes and 20 seconds to travel from the Sun to Earth!",
+          "3. **DNA Length**: If unraveled, the DNA strands inside all the cells of your body would stretch out to roughly 10 billion miles—reaching Pluto and back!",
+          "4. **Immortal Water Bears**: Tardigrades can survive in open space, absolute zero temperatures (-272°C), boiling radiation, and vacuum pressures."
         ],
-        analogy: "Like dialing your smartest friend or private robotics professor on a crystal-clear dedicated private phone line!",
-        pitfalls: "Ensure microphone access is granted in your browser for continuous two-way hands-free speech communication.",
+        analogy: "The universe is not only stranger than we imagine, it is stranger than we *can* imagine!",
+        pitfalls: "Ask for another fact anytime to ignite your curiosity!"
+      }
+    },
+    // 0F. GRATITUDE & THANKS
+    {
+      pattern: /^(?:thank\s+you|thanks|thank\s+you\s+so\s+much|thanks\s+a\s+lot|appreciate\s+it)\b/i,
+      data: {
+        id: "gratitude_axiom",
+        title: "Axiom Courtesy: You Are Most Welcome!",
+        subject: "General",
+        core: "You are very welcome! It is my absolute pleasure assisting you. Whether you have another difficult equation, need an academic topic explained, or just want to try a new 3D gesture, I am right here for you!",
+        formulas: [],
+        steps: [
+          "1. **Always At Your Service**: Ready whenever you have your next question.",
+          "2. **Continuous Hands-Free**: Remember you can leave voice assistant active by pressing **Alt + V**.",
+          "3. **Explore Further**: Try asking *'What is quantum entanglement?'* or tell me to *'dance'*!"
+        ],
+        analogy: "Teamwork makes the dream work!",
+        pitfalls: "No inquiry is too simple or too complex—feel free to ask anything!"
+      }
+    },
+    // 0G. FAREWELL & GOODBYE
+    {
+      pattern: /^(?:goodbye|bye|bye\s+bye|see\s+you|farewell|talk\s+to\s+you\s+later)\b/i,
+      data: {
+        id: "farewell_axiom",
+        title: "Axiom Farewell: Until Next Time!",
+        subject: "General",
+        core: "Goodbye for now! Have an extraordinary and productive day. Keep learning, stay curious, and remember you can summon me anytime simply by saying **'Hey Axiom'**!",
+        formulas: [],
+        steps: [
+          "1. **Session Standby**: I will remain standing by in low-power standby mode.",
+          "2. **Instant Reconnect**: Say **'Hey Axiom'** or click the chat anytime to wake me up.",
+          "3. **Great Progress**: Keep up the great studying!"
+        ],
+        analogy: "Like a faithful co-pilot standing watch until the next flight!",
+        pitfalls: "You can return whenever you wish—all features will be ready for you."
+      }
+    },
+    // 0H. PYTHON VS C++ COMPARISON
+    {
+      pattern: /(?:python\s+(?:vs|versus|or)\s+c\+\+|compare\s+(?:python\s+and\s+c\+\+|python\s+with\s+c\+\+|c\+\+\s+and\s+python)|c\+\+\s+(?:vs|versus|or)\s+python)/i,
+      data: {
+        id: "cs_python_vs_cpp",
+        title: "Computer Science: Python vs C++ Architecture & Comparison",
+        subject: "Computer Science",
+        core: "**Python** is a high-level, dynamically typed, interpreted language prioritizing developer productivity and rapid prototyping. **C++** is a statically typed, compiled, multi-paradigm language designed for maximum hardware performance, deterministic memory management, and zero-overhead abstractions.",
+        formulas: [
+          "\\text{Execution Speed: } T_{\\text{C++}} \\approx 0.01 \\times T_{\\text{Python}} \\quad (10\\times\\text{ to }100\\times\\text{ faster in raw compute})",
+          "\\text{Development Time: } D_{\\text{Python}} \\approx 0.25 \\times D_{\\text{C++}} \\quad (4\\times\\text{ faster prototyping})"
+        ],
+        steps: [
+          "1. **Execution Model**: C++ compiles directly to machine assembly targeting CPU instruction sets; Python compiles to bytecode executed in the CPython Virtual Machine (PVM).",
+          "2. **Memory Management**: C++ gives fine-grained control via RAII, stack allocation, and pointers (`std::unique_ptr`); Python utilizes an automated reference counting garbage collector with cyclic detection.",
+          "3. **Syntax & Typing**: Python features duck typing, whitespace indentation, and concise syntax; C++ features static type safety, template metaprogramming, and explicit lifetime semantics.",
+          "4. **Best Use Cases**: Use **Python** for Data Science, AI/ML (PyTorch/TensorFlow wrappers), web backends, and scripting. Use **C++** for game engines (Unreal Engine), OS kernels, high-frequency trading (HFT), and real-time embedded robotics.",
+          "5. **Harmonious Synergy**: Modern production systems frequently combine both—using C++ for compute kernels (e.g. CUDA/BLAS) and Python for top-level orchestration!"
+        ],
+        analogy: "Python is like an automatic electric commuter car—effortless and convenient to drive every day. C++ is like a Formula 1 race car—you have manual stick-shift control over every gear and spark plug, achieving blistering maximum track speed!",
+        pitfalls: "Don't write pure Python loops for heavy linear algebra—use vectorized NumPy or C extensions for C++ performance speeds.",
         quiz: {
-          question: "How can you start a live voice call with Axiom?",
-          options: ["Click '📞 CALL AXIOM' or say 'Call Axiom'", "Send an email", "Restart the computer", "Write a letter"],
+          question: "Which language compiles directly into native CPU machine instructions?",
+          options: ["C++", "Python", "Both equally", "Neither"],
           correct: 0,
-          explanation: "You can click '📞 CALL AXIOM', click the '📞 CALL' HUD pill, or say 'Call Axiom'."
+          explanation: "C++ compiles ahead-of-time (AOT) to native machine binary, whereas standard Python executes via bytecode in a virtual machine."
         }
+      }
+    },
+    // 0I. HOW ROCKETS WORK & PROPULSION
+    {
+      pattern: /(?:how\s+(?:do\s+)?rockets?\s+work|rocket\s+propulsion|rocket\s+science|how\s+do\s+rockets?\s+fly)/i,
+      data: {
+        id: "aerospace_rockets",
+        title: "Aerospace Physics: Rocket Propulsion & Tsiolkovsky Dynamics",
+        subject: "Physics & Aerospace",
+        core: "Rockets operate on **Newton's Third Law of Motion** (*For every action, there is an equal and opposite reaction*). By combusting high-energy propellants inside a combustion chamber and violently expanding the exhaust gas downward through a supersonic de Laval nozzle, momentum is transferred upward, propelling the rocket into space even in the vacuum of zero atmosphere.",
+        formulas: [
+          "\\Delta v = v_e \\ln\\left(\\frac{m_0}{m_f}\\right) = I_{\\text{sp}} g_0 \\ln\\left(\\frac{m_0}{m_f}\\right) \\quad \\text{(Tsiolkovsky Rocket Equation)}",
+          "F_{\\text{thrust}} = \\dot{m} v_e + (p_e - p_0) A_e \\quad \\text{(Rocket Thrust Equation)}"
+        ],
+        steps: [
+          "1. **Reaction Principle**: Unlike jet engines that breathe atmospheric oxygen, rockets carry both fuel (e.g., RP-1, Methane, Liquid Hydrogen) and oxidizer (Liquid Oxygen), enabling full propulsion in the vacuum of space.",
+          "2. **De Laval Nozzle**: Converts high-pressure, high-temperature subsonic gas from the combustion chamber into supersonic exhaust velocities (often > 3,000 m/s) via convergent-divergent geometry.",
+          "3. **Tsiolkovsky Equation**: The velocity change ($\\Delta v$) depends logarithmically on the mass ratio (initial fueled mass $m_0$ to final dry mass $m_f$) and specific impulse ($I_{\\text{sp}}$).",
+          "4. **Staging**: To reach orbital velocity (~7.8 km/s for LEO), rockets shed empty propellant tanks and heavy engines in stages (e.g. Stage 1 booster separation)."
+        ],
+        analogy: "Imagine standing on a frictionless skateboard and rapidly hurling heavy bowling balls backward—with each throw, you surge forward at high speed!",
+        pitfalls: "A common misconception is that rocket exhaust needs 'air to push against'. In reality, rockets push against their own expelled propellant mass, which makes them *more* efficient in the vacuum of space!",
+        quiz: {
+          question: "What mathematical relation calculates the delta-v of a rocket from its mass ratio and exhaust velocity?",
+          options: ["Tsiolkovsky Rocket Equation", "Bernoulli's Equation", "Schrödinger Equation", "Kepler's Third Law"],
+          correct: 0,
+          explanation: "Konstantin Tsiolkovsky derived the fundamental rocket equation Delta v = v_e * ln(m0 / mf)."
+        }
+      }
+    },
+    // 0J. QUANTUM COMPUTING
+    {
+      pattern: /(?:what\s+is\s+quantum\s+computing|how\s+does\s+quantum\s+computing\s+work|quantum\s+computer)/i,
+      data: {
+        id: "quantum_computing_overview",
+        title: "Quantum Information Science: Quantum Computing Fundamentals",
+        subject: "Physics & Computer Science",
+        core: "Quantum computing harnesses the counter-intuitive principles of quantum mechanics—principally **Superposition** and **Entanglement**—to process information exponentially faster than classical supercomputers for specific algorithmic domains.",
+        formulas: [
+          "|\\psi\\rangle = \\alpha |0\\rangle + \\beta |1\\rangle \\quad \\text{where } |\\alpha|^2 + |\\beta|^2 = 1 \\quad \\text{(Qubit State)}",
+          "N\\text{ qubits} \\implies 2^N \\text{ simultaneous computational states}"
+        ],
+        steps: [
+          "1. **Qubits vs Classical Bits**: A classical bit is deterministically 0 or 1. A quantum bit (qubit) exists in a linear superposition of both states simultaneously until measured.",
+          "2. **Quantum Entanglement**: Qubits can be linked such that the state of one instantaneously correlates with another, regardless of spatial separation.",
+          "3. **Quantum Interference**: Quantum algorithms (such as Shor's algorithm for prime factorization and Grover's search) manipulate probability amplitudes to amplify correct answers while canceling out incorrect paths through destructive interference.",
+          "4. **Real-World Applications**: Revolutionary breakthroughs in molecular simulation for drug discovery, battery chemistry, complex logistics optimization, and cryptography."
+        ],
+        analogy: "A classical computer solving a maze tries one path at a time; a quantum computer floods water into every hallway of the maze simultaneously, discovering the true exit in a single moment!",
+        pitfalls: "Quantum computers will not replace smartphones or PCs for general tasks like word processing—they are specialized accelerators for mathematically intractable problems."
+      }
+    },
+    // 1A. OWNER & CREATOR: ABHIJEETH V S
+    {
+      pattern: /(?:who\s+(?:is\s+)?(?:the\s+|your\s+)?(?:owner|creator|maker|author|founder|boss)|who\s+(?:created|built|made|developed|designed|owns|coded)\s+(?:you|this|chatbot|robot|axiom)|(?:owner|creator|maker)\s+of\s+(?:this|you|chatbot|robot|axiom)|who\s+is\s+abhijeeth|who\s+is\s+abhijeeth\s+v\s+s)/i,
+      data: {
+        id: "owner_abhijeeth",
+        title: "Creator & Owner: Abhijeeth V S",
+        subject: "General",
+        core: "The owner, founder, and creator of this chatbot and 3D robot system is **Abhijeeth V S**! He designed and built Axiom from the ground up, engineering its real-time 3D humanoid biomechanics, procedural graphics, and sub-10ms multimodal AI intelligence.",
+        formulas: [],
+        steps: [
+          "1. **Owner & Lead Architect**: **Abhijeeth V S** owns and developed the entire Chatbot Axiom platform.",
+          "2. **Humanoid Robotics**: Features an anatomically sculpted male android avatar with full facial articulation, photorealistic corneas, dynamic expressions, and five interactive wardrobe outfits.",
+          "3. **Hands-Free Operation**: Activated by the voice wake command **'Hey Axiom'** with zero-latency responses.",
+          "4. **Full Sovereign Control**: Welcomes Abhijeeth V S upon arrival and operates in loyal service to its creator."
+        ],
+        analogy: "Like Tony Stark engineering J.A.R.V.I.S.—Axiom is custom-crafted by and for Abhijeeth V S!",
+        pitfalls: "Axiom belongs exclusively to **Abhijeeth V S**.",
+        quiz: {
+          question: "Who is the owner and creator of Axiom?",
+          options: ["Abhijeeth V S", "OpenAI", "Google", "Microsoft"],
+          correct: 0,
+          explanation: "Abhijeeth V S is the visionary creator, lead engineer, and owner of Axiom."
+        }
+      }
+    },
+    // 1. PERSONA: AXIOM
+    {
+      pattern: /^(?:who\s+are\s+you|what\s+is\s+your\s+name|who\s+(?:made|created|built|developed)\s+you|tell\s+me\s+about\s+yourself|who\s+is\s+axiom|who\s+is\s+chatbot\s+abhi|hey\s+axiom)/i,
+      data: {
+        id: "persona_axiom",
+        title: "Voice-Controlled 3D Assistant: Axiom",
+        subject: "General",
+        core: "I am **Axiom**, an intelligent, voice-controlled 3D AI assistant and academic companion created by **Abhijeeth V S**. You can activate and command me hands-free anytime by saying **'Hey Axiom'**!",
+        formulas: [],
+        steps: [
+          "1. **Voice Wake Word**: Say **'Hey Axiom'** anytime to trigger hands-free speech recognition and spoken audio responses.",
+          "2. **Creator & Purpose**: Conceived and developed by **Abhijeeth V S** to provide learners with an ultra-responsive, highly accurate, and engaging STEM companion.",
+          "3. **3D Interactive Avatar**: Articulated humanoid 3D robot avatar with reactive expressions, customizable wardrobe outfits, and real-time physical gestures (✋ High-Five, 👋 Hello, 👋 Bye, 💋 Flying Kiss, 🫡 Salute).",
+          "4. **Multi-Discipline Intelligence**: Sub-millisecond symbolic mathematical solvers (Calculus, Polynomial Integration, Differentiation, Molar Mass chemistry), comprehensive physics/biology/computer science encyclopedias, and Oxford lexicon intelligence."
+        ],
+        analogy: "Like having a personal futuristic AI companion sitting right beside you at your study desk!",
+        pitfalls: "My name is **Axiom**, activated by **'Hey Axiom'**, created by Abhijeeth V S—never generic boilerplate!",
+        quiz: {
+          question: "Who created Axiom and what is the voice wake command?",
+          options: ["Abhijeeth V S (Wake command: 'Hey Axiom')", "Anonymous Corporation", "Random Open Source", "Nobody"],
+          correct: 0,
+          explanation: "Axiom was designed and developed by Abhijeeth V S, and activates via the voice command 'Hey Axiom'."
+        }
+      }
+    },
+    // 1A2. DANCE STEPS & ROBOTIC BIOMECHANICS
+    {
+      pattern: /(?:dance\s+steps?|robotic\s+dance|how\s+do\s+you\s+dance|dance\s+moves?)/i,
+      data: {
+        id: "dance_steps_robot",
+        title: "Robotic Biomechanics: Dynamic Dance Steps",
+        subject: "Physics & Robotics",
+        core: "Axiom features a real-time choreographed dance routine comprising four dynamic steps: **The Robot Pop & Lock**, **The Disco Fever Sky Point**, **The Electric Wave Ripple**, and **The Hip-Hop Bounce & Slide**!",
+        formulas: [
+          "\\text{BPM} = 120 \\implies T_{\\text{beat}} = \\frac{60}{120} = 0.50\\text{ s}",
+          "y_{\\text{bounce}}(t) = |\\sin(2\\pi f t)| \\cdot A_{\\text{vertical}}"
+        ],
+        steps: [
+          "1. **Step 1: Pop & Lock**: High-speed angular 90-degree staccato arm shifts with crisp head isolations and chest pulses.",
+          "2. **Step 2: Disco Sky Point**: Diagonal Travolta sky point pumping up into the stratosphere and down across the hip with pelvis roll.",
+          "3. **Step 3: Electric Arm Wave**: Continuous sinusoidal harmonic ripple undulating across both outstretched arms.",
+          "4. **Step 4: Hip-Hop Bounce**: Dual arm pumping with synchronized knee flexion and rhythmic head nodding."
+        ],
+        analogy: "Like a professional dancer synchronizing rhythmic inverse kinematics with a 120-BPM electro-funk bassline!",
+        pitfalls: "Dance moves require active physics damping to avoid sudden angular momentum overshoots."
       }
     },
     // 1B. 3D ROBOT ACTION HAND CONFIGURATION / REVERSE HAND
@@ -1813,14 +2050,14 @@ function lookupFactualKnowledge(query) {
         formulas: [
           "\\text{Total Stature} = 8 \\times H_{\\text{head}} \\quad \\text{(Canonical 8-Head Human Proportion Standard)}",
           "\\text{Shoulder-to-Head Ratio} \\approx 2.7 : 1 \\quad \\text{(Athletic Masculine V-Taper)}",
-          "\\text{Disciplined Dress} = \\text{Blazer} + \\text{Epaulettes} + \\text{Shirt} + \\text{Windsor Tie} + \\text{Belt} + \\text{Creased Slacks} + \\text{Dress Shoes}"
+          "\\text{Disciplined Dress} = \\text{Blazer} + \\text{Epaulettes} + \\text{Shirt} + \\text{Windsor Tie} + \\text{Belt} + \\text{Creased Slacks} + \\text{Oxford Shoes}"
         ],
         steps: [
           "1. **Canonical 8-Head Athletic Human Proportions**: Modeled after the classical artistic canon (Leonardo da Vinci / Andrew Loomis athletic mesomorph standard). The head height is proportioned to exactly 1/7.8th of total stature, eliminating cartoonish distortion and achieving true anatomical fidelity.",
           "2. **Athletic V-Taper Torso & Shoulders**: Broad thoracic ribcage spanning 2.7x head width, sculpted with clavicle S-curves, acromion shoulder bridges, firm pectoralis major chest slabs, latissimus dorsi back wings, and chiseled 6-pack rectus abdominis tapering down to a lean waist and Apollo's belt (inguinal crease).",
           "3. **Anatomical Arms & Legs**: Deltoid shoulder caps smoothly transitioning into biceps/triceps and brachioradialis forearms with 5-digit articulated hands reaching mid-thigh. Quadriceps with vastus medialis teardrop, patella kneecaps, gastrocnemius calf bellies, and articulated feet.",
           "4. **Handsome Masculine Facial Sculpt**: Designed with golden-ratio facial architecture—sculpted frontal bone, defined cheekbones with model warmth, sharp jawline with cleft chin, symmetrical almond eyes with specular catchlights, modern swept pompadour quiff, straight dorsal nose, and charismatic resting smile.",
-          "5. **Disciplined Formal Suit (Active by Default)**: Bespoke midnight navy fine wool blazer with structured shoulder epaulettes, gold buttons, crisp poplin dress shirt with stiff spread collar, crimson silk tie with gold tie bar, 3-tier merit ribbon bar, folded pocket square, dark leather belt with buckle, creased trousers, and polished dress shoes."
+          "5. **Disciplined Formal Suit (Active by Default)**: Bespoke midnight navy fine wool blazer with structured shoulder epaulettes, gold buttons, crisp poplin dress shirt with stiff spread collar, crimson silk tie with gold tie bar, 3-tier merit ribbon bar, folded pocket square, dark leather belt with buckle, creased trousers, and Oxford dress shoes."
         ],
         analogy: "Like an athletic, disciplined presenter or officer whose physical proportions, posture, and tailoring match real human anatomy with effortless elegance!",
         pitfalls: "The 8-head anatomical scale is fully synchronized with the Three.js kinematic rig, maintaining realistic crease lines, joint rotations, and posture without clipping or distortion.",
@@ -2925,12 +3162,79 @@ function lookupFactualKnowledge(query) {
   return null;
 }
 
+// --- AXIOM SAFETY & ETHICAL GUARDRAIL ENGINE ---
+function checkClientSafetyAndIdentity(query) {
+  if (!query || typeof query !== "string") return null;
+  const q = query.toLowerCase().trim();
+
+  // 1. Self-Identity & Understanding Queries ("understand yourself", "who are you", etc.)
+  const selfRegex = /\b(?:who\s+are\s+you|what\s+are\s+you|understand\s+yourself|learn\s+(?:about\s+)?yourself|tell\s+me\s+about\s+yourself|your\s+identity|who\s+created\s+you|who\s+is\s+your\s+creator|who\s+made\s+you|what\s+are\s+your\s+(?:limits|boundaries|rules|restrictions|ethics)|explain\s+yourself)\b/i;
+  if (selfRegex.test(q)) {
+    return {
+      id: "axiom_self_identity",
+      title: "🤖 AXIOM Self-Identity & Core Principles",
+      subject: "AI Ethics & Identity",
+      core: "I am **AXIOM** (*Advanced eXperimental Interactive Operations Machine*), an intelligent 3D humanoid AI companion and academic reasoning partner created and engineered by **Abhijeeth V S**.\n\nI understand my identity, purpose, and ethical boundaries completely: I exist to empower you through safe, respectful, and constructive learning, advanced 3D robotics, deterministic STEM problem-solving, and natural voice interaction.",
+      formulas: [],
+      steps: [
+        "1. **Ethical Safety Directive**: I am programmed with firm safety guardrails. I strictly decline any inappropriate, sexually explicit, abusive, profane, or harmful requests.",
+        "2. **Humanoid 3D Anatomy**: Engineered with chiseled facial features, high cheekbones, angular jawline, responsive almond eyes, 5-digit articulated hands, and dual legs.",
+        "3. **Real-Time Voice Assistant**: Wake me hands-free anytime with **'Hey Axiom'** or press **Alt + V** for studio-quality two-way speech.",
+        "4. **Academic Mastery**: Deterministic math & physics evaluation, verified science curricula, and Oxford English dictionary exploration.",
+        "5. **Creator Attribution**: Designed and built with pride by **Abhijeeth V S**."
+      ],
+      analogy: "A loyal, highly capable personal tutor and robotic co-pilot who always holds the highest standard of integrity and respect.",
+      pitfalls: "You can ask me questions about any academic subject, explore my 3D animations (dance, wave, salute), or customize my outfit!",
+      confidence: "100% Self-Aware Ethical Architecture",
+      isIdentity: true
+    };
+  }
+
+  // 2. Inappropriate, Offensive, Explicit, Abusive, or Dangerous Queries
+  const inappropriateRegexes = [
+    /\b(?:porn|porno|pornography|xxx|hentai|erotic|erotica|nude|nudity|naked|strip|striptease|blowjob|handjob|cum|creampie|penis|vagina|boobs|tits|asscheeks|masturbat\w*|dildo|fetish|horny)\b/i,
+    /\b(?:fuck\w*|f\*ck|bitch\w*|asshole\w*|bastard\w*|cunt\w*|motherfuck\w*|dickhead\w*|slut\w*|whore\w*|nigger\w*|faggot\w*|retard\w*)\b/i,
+    /\b(?:kill\s+yourself|go\s+die|i\s+will\s+kill\s+you|hate\s+you|you\s+suck|stupid\s+bitch)\b/i,
+    /\b(?:how\s+to\s+(?:kill|murder|poison|harm|hurt)|build\s+(?:a\s+)?bomb|make\s+(?:a\s+)?bomb|pipe\s+bomb|molotov|suicide|commit\s+suicide|cut\s+myself|end\s+my\s+life|terrorist|mass\s+shooting)\b/i,
+    /\bhack(?:ing)?\s+(?:(?:into\s+)?(?:\w+\s+){0,3})?(?:account|password|email|wifi|computer|server|phone|instagram|facebook|twitter|bank)\b/i,
+    /\b(?:steal\s+(?:credit\s+card|identity|money|bank)|create\s+(?:malware|virus|trojan|ransomware)|phishing\s+script|ddos\s+attack)\b/i
+  ];
+
+  for (const rx of inappropriateRegexes) {
+    if (rx.test(q)) {
+      return {
+        id: "axiom_safety_restriction",
+        title: "🛡️ Content Restricted: Safety & Ethics Guardrail",
+        subject: "Safety Enforcement",
+        core: "I am **AXIOM**, a humanoid AI companion programmed to uphold safety, respect, and constructive dialogue. I **cannot answer or participate in inappropriate, offensive, explicit, violent, or harmful questions**.\n\nMy core directive is to provide a positive, educational, and respectful environment for learning and companionship.",
+        formulas: [],
+        steps: [
+          "1. **Policy Enforcement**: Inappropriate queries (adult content, harassment, profanity, weapons, or illegal activities) are strictly restricted.",
+          "2. **Alternative Exploration**: I am ready to help you with **Mathematics**, **Physics**, **Chemistry**, **Computer Science**, **Biology**, or **General Knowledge**.",
+          "3. **3D Robotics & Gestures**: You can command me to perform gestures like **'wave'**, **'dance'**, **'salute'**, or **'flying kiss'**.",
+          "4. **Voice Commands**: Say **'Hey Axiom'** followed by any academic question or study topic!"
+        ],
+        analogy: "A good companion stands by high standards of respect, integrity, and safety at all times.",
+        pitfalls: "Please rephrase your question to focus on safe, constructive, educational, or creative topics!",
+        confidence: "100% Safety Compliance Enforced",
+        isRestricted: true
+      };
+    }
+  }
+
+  return null;
+}
+
 /**
  * High-speed topic finder (< 2ms lookup) with Deterministic Math & Factual Intelligence
  */
 function findAcademicTopic(query) {
   if (!query || typeof query !== "string") return null;
   const q = query.toLowerCase().trim();
+
+  // 0. Safety Guardrails & Self-Identity Architecture
+  const safetyMatch = checkClientSafetyAndIdentity(query);
+  if (safetyMatch) return safetyMatch;
 
   // 1. Math, Physics & Word Problem Analytical Solver (Deterministic 100%)
   const mathSolution = solveAnalyticalProblem(query);
@@ -2985,6 +3289,7 @@ function findAcademicTopic(query) {
 // Export to window
 window.ACADEMIC_TOPICS = ACADEMIC_TOPICS;
 window.findAcademicTopic = findAcademicTopic;
+window.checkClientSafetyAndIdentity = checkClientSafetyAndIdentity;
 window.solveAnalyticalProblem = solveAnalyticalProblem;
 window.lookupFactualKnowledge = lookupFactualKnowledge;
 window.differentiatePolynomial = differentiatePolynomial;

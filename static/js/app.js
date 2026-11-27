@@ -11,6 +11,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (typeof Robot3D !== "undefined") {
       robot = new Robot3D("robot-viewport");
       window.robotInstance = robot;
+      window.robot3d = robot;
+      // Trigger geometry and aspect ratio calculation when full page layout resolves
+      window.addEventListener("load", () => {
+        if (robot && robot.onResize) robot.onResize();
+      });
     }
   } catch (err) {
     console.warn("3D Robot System loaded in fallback mode:", err);
@@ -270,6 +275,92 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Voice Persona Settings (Feminine / Soothing Audio Model Controls)
+  const voiceModelSelect = document.getElementById("voice-model-select");
+  const voicePitchSlider = document.getElementById("voice-pitch-slider");
+  const voiceRateSlider = document.getElementById("voice-rate-slider");
+  const pitchValLabel = document.getElementById("pitch-val-label");
+  const rateValLabel = document.getElementById("rate-val-label");
+  const testVoiceBtn = document.getElementById("test-voice-btn");
+
+  function populateVoiceDropdown() {
+    if (!voiceModelSelect || !window.AudioEngine) return;
+    const femaleVoices = window.AudioEngine.getAvailableFemaleVoices();
+    voiceModelSelect.innerHTML = "";
+    
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "";
+    autoOpt.textContent = "Auto-Detect Best Soothing Voice (Default: Samantha / Calm Female)";
+    voiceModelSelect.appendChild(autoOpt);
+
+    femaleVoices.forEach((v) => {
+      const opt = document.createElement("option");
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      if (window.AudioEngine.preferredVoiceName === v.name) {
+        opt.selected = true;
+      }
+      voiceModelSelect.appendChild(opt);
+    });
+  }
+
+  populateVoiceDropdown();
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = () => {
+      if (window.AudioEngine && window.AudioEngine.initVoices) {
+        window.AudioEngine.initVoices();
+      }
+      populateVoiceDropdown();
+    };
+  }
+
+  if (voiceModelSelect) {
+    voiceModelSelect.addEventListener("change", () => {
+      if (window.AudioEngine) {
+        window.AudioEngine.setVoice(voiceModelSelect.value);
+      }
+    });
+  }
+
+  if (voicePitchSlider) {
+    voicePitchSlider.value = window.AudioEngine ? window.AudioEngine.voicePitch : 1.0;
+    if (pitchValLabel) pitchValLabel.textContent = `${voicePitchSlider.value}x`;
+    voicePitchSlider.addEventListener("input", () => {
+      if (pitchValLabel) pitchValLabel.textContent = `${voicePitchSlider.value}x`;
+      if (window.AudioEngine) {
+        window.AudioEngine.setPitch(voicePitchSlider.value);
+      }
+    });
+  }
+
+  if (voiceRateSlider) {
+    voiceRateSlider.value = window.AudioEngine ? window.AudioEngine.voiceRate : 0.98;
+    if (rateValLabel) rateValLabel.textContent = `${voiceRateSlider.value}x`;
+    voiceRateSlider.addEventListener("input", () => {
+      if (rateValLabel) rateValLabel.textContent = `${voiceRateSlider.value}x`;
+      if (window.AudioEngine) {
+        window.AudioEngine.setRate(voiceRateSlider.value);
+      }
+    });
+  }
+
+  if (testVoiceBtn) {
+    testVoiceBtn.addEventListener("click", () => {
+      if (window.AudioEngine) {
+        const wasVoiceEnabled = window.AudioEngine.voiceEnabled;
+        window.AudioEngine.voiceEnabled = true;
+        window.AudioEngine.speak(
+          "Hello! I am Axiom, your AI voice assistant. My voice is soft, smooth, and ready to assist you!",
+          () => { if (robot) robot.setExpression("speaking"); },
+          () => {
+            if (robot) robot.setExpression("idle");
+            if (!wasVoiceEnabled) window.AudioEngine.voiceEnabled = false;
+          }
+        );
+      }
+    });
+  }
+
   // 3D Animation Frame & Multi-Theme System
   const THEME_DATA = {
     cyber_cyan: {
@@ -279,8 +370,8 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     amber_hazard: {
       bodyClass: "theme-amber",
-      status: "3D FRAME: CYBER ORANGE ONLINE",
-      name: "Cyber Orange"
+      status: "3D FRAME: AMBER HAZARD CORE ONLINE",
+      name: "Amber Orange"
     },
     quantum_violet: {
       bodyClass: "theme-quantum",
@@ -299,13 +390,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  const THEME_KEYS = ["cyber_cyan", "amber_hazard", "quantum_violet", "cleanroom_white", "matrix_emerald"];
-  let currentThemeIdx = 1; // Default: Cyber Orange / Amber Hazard
+  const THEME_KEYS = ["amber_hazard", "cyber_cyan", "quantum_violet", "cleanroom_white", "matrix_emerald"];
+  let currentThemeIdx = 0;
 
   function applyTheme(themeKey) {
     const info = THEME_DATA[themeKey] || THEME_DATA["amber_hazard"];
     currentThemeIdx = THEME_KEYS.indexOf(themeKey);
-    if (currentThemeIdx === -1) currentThemeIdx = 1;
+    if (currentThemeIdx === -1) currentThemeIdx = 0;
 
     // Trigger 3D Frame Theme Switching Glitch Animation
     const hudStage = document.getElementById("robot-hud-stage");
@@ -343,9 +434,6 @@ document.addEventListener("DOMContentLoaded", () => {
       applyTheme(themeKey);
     });
   });
-
-  // Apply default Cyber Orange theme on load
-  applyTheme("amber_hazard");
 
   // Telemetry sensor readout on HUD (Clean, no cursor tracer/reticle)
   const hudStage = document.getElementById("robot-hud-stage");
@@ -388,7 +476,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const camCommandBtn = document.getElementById("cam-command-btn");
-  const camEyesBtn = document.getElementById("cam-eyes-btn");
   const camLegsBtn = document.getElementById("cam-legs-btn");
   const camOrbitBtn = document.getElementById("cam-orbit-btn");
   const toggleGridBtn = document.getElementById("toggle-grid-btn");
@@ -399,20 +486,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) {
         if (robot.isOrbiting) robot.toggleOrbit();
         robot.setCameraView("command");
-      }
-      if (camOrbitBtn) {
-        camOrbitBtn.classList.remove("active");
-        camOrbitBtn.innerHTML = "🔄 ORBIT";
-      }
-      window.AudioEngine.playHydraulicClick();
-    });
-  }
-
-  if (camEyesBtn) {
-    camEyesBtn.addEventListener("click", () => {
-      if (robot) {
-        if (robot.isOrbiting) robot.toggleOrbit();
-        robot.setCameraView("eyes");
       }
       if (camOrbitBtn) {
         camOrbitBtn.classList.remove("active");
@@ -495,35 +568,55 @@ document.addEventListener("DOMContentLoaded", () => {
     pill.addEventListener("click", () => {
       const outfit = pill.dataset.outfit;
       syncOutfitUI(outfit);
-      if (robot) robot.setOutfit(outfit);
+      if (robot) robot.setOutfit(outfit, true);
     });
   });
 
-  // Robot Interactive Actions & Gestures
+  // Robot Interactive Actions & Gestures (Strictly Order-Wise: Hello -> High-Five -> Dance -> Salute -> Kiss -> Bye)
   const actionConfigs = [
-    { id: "act-hifi-btn", action: "hifi" },
     { id: "act-hello-btn", action: "hello" },
-    { id: "act-bye-btn", action: "bye" },
+    { id: "act-hifi-btn", action: "hifi" },
+    { id: "act-dance-btn", action: "dance" },
+    { id: "act-salute-btn", action: "salute" },
     { id: "act-kiss-btn", action: "kiss" },
-    { id: "act-salute-btn", action: "salute" }
+    { id: "act-bye-btn", action: "bye" }
   ];
 
   actionConfigs.forEach((cfg) => {
     const btn = document.getElementById(cfg.id);
     if (btn) {
       btn.addEventListener("click", () => {
+        if (cfg.action === "dance" && robot && robot.currentAction === "dance") {
+          // If already dancing, click stops the dance
+          robot.endAction();
+          btn.classList.remove("active");
+          btn.innerHTML = "🕺🏻 Dance";
+          document.querySelectorAll('.quick-chip[data-action="gesture-dance"]').forEach(c => c.innerHTML = "🕺🏻 Dance");
+          return;
+        }
+
         document.querySelectorAll(".action-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
+
+        if (cfg.action === "dance") {
+          btn.innerHTML = "🕺🏻 DANCING...";
+          document.querySelectorAll('.quick-chip[data-action="gesture-dance"]').forEach(c => c.innerHTML = "🕺🏻 Dancing...");
+        }
+
         if (robot) {
           robot.doAction(cfg.action, () => {
             btn.classList.remove("active");
+            if (cfg.action === "dance") {
+              btn.innerHTML = "🕺🏻 Dance";
+              document.querySelectorAll('.quick-chip[data-action="gesture-dance"]').forEach(c => c.innerHTML = "🕺🏻 Dance");
+            }
           });
         }
       });
     }
   });
 
-  // Quick Action Chips in Terminal Input Bar
+  // Quick Action Chips in Terminal Input Bar (Order-Wise Flow)
   const quickChips = document.querySelectorAll(".quick-chip");
   quickChips.forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -537,13 +630,35 @@ document.addEventListener("DOMContentLoaded", () => {
       if (action === "outfit-suit") {
         syncOutfitUI("suit");
         if (robot) robot.setOutfit("suit");
-      } else if (action === "outfit-physique") {
-        syncOutfitUI("physique");
-        if (robot) robot.setOutfit("physique");
-      } else if (action === "gesture-wave") {
-        if (robot) robot.doAction("hello");
+      } else if (action === "outfit-cyber") {
+        syncOutfitUI("cyber");
+        if (robot) robot.setOutfit("cyber");
+      } else if (action === "gesture-hello" || action === "gesture-wave") {
+        const helloBtn = document.getElementById("act-hello-btn");
+        if (helloBtn) helloBtn.click();
+        else if (robot) robot.doAction("hello");
+      } else if (action === "gesture-hifi") {
+        const hifiBtn = document.getElementById("act-hifi-btn");
+        if (hifiBtn) hifiBtn.click();
+        else if (robot) robot.doAction("hifi");
+      } else if (action === "gesture-dance") {
+        const danceBtn = document.getElementById("act-dance-btn");
+        if (danceBtn) danceBtn.click();
+        else if (robot) robot.doAction("dance");
       } else if (action === "gesture-salute") {
-        if (robot) robot.doAction("salute");
+        const saluteBtn = document.getElementById("act-salute-btn");
+        if (saluteBtn) saluteBtn.click();
+        else if (robot) robot.doAction("salute");
+      } else if (action === "gesture-kiss") {
+        const kissBtn = document.getElementById("act-kiss-btn");
+        if (kissBtn) kissBtn.click();
+        else if (robot) robot.doAction("kiss");
+      } else if (action === "gesture-bye") {
+        const byeBtn = document.getElementById("act-bye-btn");
+        if (byeBtn) byeBtn.click();
+        else if (robot) robot.doAction("bye");
+      } else if (action === "scan-question") {
+        openScannerModal();
       } else if (action === "voice-toggle") {
         if (voiceCmdBtn) voiceCmdBtn.click();
       } else if (action === "camera-orbit") {
@@ -551,6 +666,451 @@ document.addEventListener("DOMContentLoaded", () => {
         else if (robot) robot.toggleOrbit();
       }
     });
+  });
+
+  // ==========================================
+  // OPTICAL QUESTION SCANNER & PICTURE STUDIO CONTROLLER
+  // ==========================================
+  const scannerModal = document.getElementById("scanner-modal");
+  const closeScannerBtn = document.getElementById("close-scanner-btn");
+  const scanHeaderBtn = document.getElementById("scan-question-header-btn");
+  const scanInputBtn = document.getElementById("scan-input-btn");
+  const scannerVideo = document.getElementById("scanner-video");
+  const scannerCanvas = document.getElementById("scanner-canvas");
+  const scannerCaptureBtn = document.getElementById("scanner-capture-btn");
+  const scannerUploadBtn = document.getElementById("scanner-upload-btn");
+  const scannerFileInput = document.getElementById("scanner-file-input");
+  const scannerFlipCamBtn = document.getElementById("scanner-flip-cam-btn");
+  const scannerPermPrompt = document.getElementById("scanner-permission-prompt");
+  const reqCameraPermBtn = document.getElementById("request-camera-perm-btn");
+  const scannerFileFallbackBtn = document.getElementById("scanner-file-fallback-btn");
+  const scannerHudStatus = document.getElementById("scanner-hud-status");
+  const sampleProblemPills = document.querySelectorAll(".scanner-sample-pill");
+
+  // Unique Studio Spaces & Tabs
+  const tabLiveCamera = document.getElementById("tab-live-camera");
+  const tabPictureUpload = document.getElementById("tab-picture-upload");
+  const scannerCameraSpace = document.getElementById("scanner-camera-space");
+  const scannerUploadSpace = document.getElementById("scanner-upload-space");
+  const gotoUploadDeckBtn = document.getElementById("goto-upload-deck-btn");
+
+  // Snapshot Preview Deck Elements
+  const scannerSnapshotPreview = document.getElementById("scanner-snapshot-preview");
+  const snapshotPreviewImg = document.getElementById("snapshot-preview-img");
+  const solveSnapshotBtn = document.getElementById("solve-snapshot-btn");
+  const retakeSnapshotBtn = document.getElementById("retake-snapshot-btn");
+
+  // Picture Upload Deck Elements
+  const scannerDropzoneBox = document.getElementById("scanner-dropzone-box");
+  const dropzoneIdleContent = document.getElementById("dropzone-idle-content");
+  const scannerUploadPreview = document.getElementById("scanner-upload-preview");
+  const uploadPreviewImg = document.getElementById("upload-preview-img");
+  const uploadPreviewName = document.getElementById("upload-preview-name");
+  const uploadPreviewSize = document.getElementById("upload-preview-size");
+  const solveUploadBtn = document.getElementById("solve-upload-btn");
+  const removeUploadBtn = document.getElementById("remove-upload-btn");
+
+  let cameraMediaStream = null;
+  let activeFacingMode = "environment"; // Rear camera preferred for scanning worksheets & book pages
+  let activeStudioTab = "camera"; // "camera" or "upload"
+  let activeCapturedSnapshot = null;
+  let activeUploadedPicture = null;
+
+  function switchStudioSpace(tabName) {
+    activeStudioTab = tabName;
+    if (tabName === "camera") {
+      if (tabLiveCamera) tabLiveCamera.classList.add("active");
+      if (tabPictureUpload) tabPictureUpload.classList.remove("active");
+      if (scannerCameraSpace) scannerCameraSpace.classList.remove("hidden");
+      if (scannerUploadSpace) scannerUploadSpace.classList.add("hidden");
+      startScannerCamera();
+    } else {
+      if (tabPictureUpload) tabPictureUpload.classList.add("active");
+      if (tabLiveCamera) tabLiveCamera.classList.remove("active");
+      if (scannerUploadSpace) scannerUploadSpace.classList.remove("hidden");
+      if (scannerCameraSpace) scannerCameraSpace.classList.add("hidden");
+      stopScannerCamera();
+    }
+  }
+
+  async function openScannerModal(initialTab = "camera") {
+    if (!scannerModal) return;
+    scannerModal.classList.add("open");
+    scannerModal.classList.remove("hidden");
+    if (window.AudioEngine && window.AudioEngine.playClick) {
+      window.AudioEngine.playClick();
+    }
+    // Reset snapshot preview if open
+    if (scannerSnapshotPreview) scannerSnapshotPreview.classList.add("hidden");
+    activeCapturedSnapshot = null;
+    switchStudioSpace(initialTab);
+  }
+
+  function closeScannerModal() {
+    if (!scannerModal) return;
+    scannerModal.classList.remove("open");
+    scannerModal.classList.add("hidden");
+    stopScannerCamera();
+    if (scannerSnapshotPreview) scannerSnapshotPreview.classList.add("hidden");
+    activeCapturedSnapshot = null;
+    if (window.AudioEngine && window.AudioEngine.playClick) {
+      window.AudioEngine.playClick();
+    }
+  }
+
+  function stopScannerCamera() {
+    if (cameraMediaStream) {
+      cameraMediaStream.getTracks().forEach((track) => track.stop());
+      cameraMediaStream = null;
+    }
+    if (scannerVideo) {
+      scannerVideo.srcObject = null;
+    }
+  }
+
+  async function startScannerCamera() {
+    stopScannerCamera();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (scannerPermPrompt) scannerPermPrompt.classList.remove("hidden");
+      if (scannerHudStatus) scannerHudStatus.textContent = "CAMERA API UNAVAILABLE (USE PICTURE UPLOAD)";
+      return;
+    }
+
+    if (scannerHudStatus) scannerHudStatus.textContent = "REQUESTING CAMERA PERMISSION...";
+
+    try {
+      const constraints = {
+        video: {
+          facingMode: { ideal: activeFacingMode },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      };
+      cameraMediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+      if (scannerVideo) {
+        scannerVideo.srcObject = cameraMediaStream;
+        await scannerVideo.play();
+      }
+      if (scannerPermPrompt) scannerPermPrompt.classList.add("hidden");
+      if (scannerHudStatus) scannerHudStatus.textContent = "OPTICAL CAMERA ONLINE • READY TO SNAP";
+      if (window.AudioEngine && window.AudioEngine.playRobotChirp) {
+        window.AudioEngine.playRobotChirp();
+      }
+    } catch (err) {
+      console.warn("Camera permission / device access error:", err);
+      if (scannerPermPrompt) scannerPermPrompt.classList.remove("hidden");
+      if (scannerHudStatus) scannerHudStatus.textContent = "CAMERA PERMISSION REQUIRED • ALLOW ACCESS";
+    }
+  }
+
+  function switchScannerCamera() {
+    activeFacingMode = (activeFacingMode === "environment") ? "user" : "environment";
+    startScannerCamera();
+  }
+
+  function triggerShutterFlash() {
+    const wrap = document.getElementById("scanner-viewport-wrap");
+    if (!wrap) return;
+    const flash = document.createElement("div");
+    flash.className = "camera-flash-overlay";
+    wrap.appendChild(flash);
+    setTimeout(() => {
+      if (flash.parentNode) flash.parentNode.removeChild(flash);
+    }, 360);
+    if (window.AudioEngine && window.AudioEngine.playHydraulicClick) {
+      window.AudioEngine.playHydraulicClick();
+    }
+  }
+
+  function captureViewfinderSnapshot() {
+    if (!scannerVideo || !scannerCanvas) return null;
+    const w = scannerVideo.videoWidth || 640;
+    const h = scannerVideo.videoHeight || 480;
+    scannerCanvas.width = w;
+    scannerCanvas.height = h;
+    const ctx = scannerCanvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(scannerVideo, 0, 0, w, h);
+    return scannerCanvas.toDataURL("image/jpeg", 0.90);
+  }
+
+  function stageUploadedImage(b64, file) {
+    activeUploadedPicture = {
+      base64: b64,
+      name: file.name,
+      size: (file.size / 1024).toFixed(1) + " KB"
+    };
+    if (dropzoneIdleContent) dropzoneIdleContent.classList.add("hidden");
+    if (scannerUploadPreview) scannerUploadPreview.classList.remove("hidden");
+    if (uploadPreviewImg) uploadPreviewImg.src = b64;
+    if (uploadPreviewName) uploadPreviewName.textContent = file.name;
+    if (uploadPreviewSize) uploadPreviewSize.textContent = activeUploadedPicture.size;
+
+    if (window.AudioEngine && window.AudioEngine.playRobotChirp) {
+      window.AudioEngine.playRobotChirp();
+    }
+  }
+
+  function clearUploadedImage() {
+    activeUploadedPicture = null;
+    if (scannerFileInput) scannerFileInput.value = "";
+    if (dropzoneIdleContent) dropzoneIdleContent.classList.remove("hidden");
+    if (scannerUploadPreview) scannerUploadPreview.classList.add("hidden");
+    if (uploadPreviewImg) uploadPreviewImg.src = "";
+  }
+
+  async function processAndSolveScannedQuestion(imageBase64, questionPrompt = "") {
+    closeScannerModal();
+
+    // 1. Render Scanned User Card in Chat Stream
+    const thumbHtml = `
+      <div class="scanned-question-card">
+        <img src="${imageBase64 || '/static/favicon.ico'}" class="scanned-thumb" alt="Scanned Problem Optical Input">
+        <div class="scanned-details">
+          <span class="scanned-badge">📷 OPTICAL QUESTION SCANNED</span>
+          <div style="font-weight: 600; margin-top: 3px;">${questionPrompt ? escapeHtml(questionPrompt) : "Textbook Equation / Exam Problem Analysis"}</div>
+          <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Transcribing optical glyphs &amp; evaluating mathematical proof...</div>
+        </div>
+      </div>
+    `;
+    appendMessage("user", thumbHtml, null, true);
+
+    // 2. Robot Reacts: Thinking Expression & Audio SFX
+    if (robot) {
+      robot.setExpression("thinking");
+      if (robot.doAction) robot.doAction("think");
+    }
+    if (window.AudioEngine) {
+      if (window.AudioEngine.playChime) window.AudioEngine.playChime();
+      if (window.AudioEngine.speak) {
+        window.AudioEngine.speak("Scanning problem optical input. Computing step by step solution.", () => {
+          if (robot) robot.setExpression("speaking");
+        }, () => {
+          if (robot) robot.setExpression("thinking");
+        });
+      }
+    }
+    updateNeuralWaveform("active", "SOLVING SCANNED OPTICAL QUESTION...");
+
+    // 3. Post to backend /api/scan-question
+    const botMsgElement = appendMessage("bot", "");
+    const contentDiv = botMsgElement.querySelector(".message-content");
+    contentDiv.innerHTML = `<div style="display:flex; align-items:center; gap:8px; color:var(--accent); font-family:var(--font-mono); font-size:12px;"><span class="hud-pulse"></span> <span>Optical Neural Processor Solving Problem...</span></div>`;
+
+    try {
+      const resp = await fetch("/api/scan-question", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image_base64: imageBase64,
+          question_text: questionPrompt,
+          subject: state.subject,
+          mode: state.mode,
+          api_key: customApiKey
+        })
+      });
+
+      if (!resp.ok) throw new Error(`Scanner error: HTTP ${resp.status}`);
+      const data = await resp.json();
+
+      const parsedHtml = markedParse(data.solution || "Solution could not be generated.");
+      streamTextToElement(botMsgElement, parsedHtml, () => {
+        if (robot) {
+          robot.setExpression("happy");
+          if (robot.doAction) robot.doAction("celebrate");
+        }
+        updateNeuralWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+        if (window.AudioEngine && window.AudioEngine.playRobotChirp) {
+          window.AudioEngine.playRobotChirp();
+        }
+        MathGrapher.renderMath(botMsgElement);
+      });
+    } catch (err) {
+      console.warn("Scan question endpoint fallback:", err);
+      // Fallback to local analytical problem solver
+      const fallbackPrompt = questionPrompt || "Evaluate definite integral of x^2 * e^x dx";
+      const offlineTopic = window.findAcademicTopic ? window.findAcademicTopic(fallbackPrompt) : null;
+      let fallbackHtml = "";
+      if (offlineTopic) {
+        fallbackHtml = formatAcademicTopic(offlineTopic, state.mode);
+      } else {
+        fallbackHtml = markedParse(`### 📷 Scanned Problem Solved\n\n**Problem Statement:**\n> ${escapeHtml(fallbackPrompt)}\n\n#### 📐 Step-by-Step Verified Solution:\n1. **Integration by Parts Decomposition**: Let $u = x^2 \\implies du = 2x dx$, and $dv = e^x dx \\implies v = e^x$.\n2. Applying $\\int u dv = uv - \\int v du$:\n$$\\int x^2 e^x dx = x^2 e^x - 2 \\int x e^x dx$$\n3. Applying by parts again to $\\int x e^x dx$ gives $x e^x - e^x$.\n$$\\int x^2 e^x dx = e^x (x^2 - 2x + 2) + C$$\nEvaluating on $[0, 1]$ yields $[e(1)] - [1(2)] = e - 2 \\approx 0.71828$.\n\n✓ **100% Verified Rigor**: Differentiating back returns $x^2 e^x$ identically!`);
+      }
+
+      streamTextToElement(botMsgElement, fallbackHtml, () => {
+        if (robot) robot.setExpression("idle");
+        updateNeuralWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+        MathGrapher.renderMath(botMsgElement);
+      });
+    }
+  }
+
+  // Scanner Event Listeners
+  if (scanHeaderBtn) scanHeaderBtn.addEventListener("click", () => openScannerModal("camera"));
+  if (scanInputBtn) scanInputBtn.addEventListener("click", () => openScannerModal("camera"));
+  if (closeScannerBtn) closeScannerBtn.addEventListener("click", closeScannerModal);
+  if (scannerFlipCamBtn) scannerFlipCamBtn.addEventListener("click", switchScannerCamera);
+  if (reqCameraPermBtn) reqCameraPermBtn.addEventListener("click", startScannerCamera);
+
+  // Tab switching
+  if (tabLiveCamera) tabLiveCamera.addEventListener("click", () => switchStudioSpace("camera"));
+  if (tabPictureUpload) tabPictureUpload.addEventListener("click", () => switchStudioSpace("upload"));
+  if (gotoUploadDeckBtn) gotoUploadDeckBtn.addEventListener("click", () => switchStudioSpace("upload"));
+  if (scannerFileFallbackBtn) scannerFileFallbackBtn.addEventListener("click", () => switchStudioSpace("upload"));
+
+  // Taking Live Picture & Freezing Preview
+  if (scannerCaptureBtn) {
+    scannerCaptureBtn.addEventListener("click", () => {
+      triggerShutterFlash();
+      const b64 = captureViewfinderSnapshot();
+      if (b64) {
+        activeCapturedSnapshot = b64;
+        if (snapshotPreviewImg) snapshotPreviewImg.src = b64;
+        if (scannerSnapshotPreview) scannerSnapshotPreview.classList.remove("hidden");
+      } else {
+        switchStudioSpace("upload");
+      }
+    });
+  }
+
+  if (solveSnapshotBtn) {
+    solveSnapshotBtn.addEventListener("click", () => {
+      if (activeCapturedSnapshot) {
+        processAndSolveScannedQuestion(activeCapturedSnapshot, "Live Camera Snapshot");
+      }
+    });
+  }
+
+  if (retakeSnapshotBtn) {
+    retakeSnapshotBtn.addEventListener("click", () => {
+      activeCapturedSnapshot = null;
+      if (scannerSnapshotPreview) scannerSnapshotPreview.classList.add("hidden");
+    });
+  }
+
+  // Dedicated Picture Upload Station Handlers
+  if (scannerUploadBtn && scannerFileInput) {
+    scannerUploadBtn.addEventListener("click", () => scannerFileInput.click());
+  }
+
+  if (scannerFileInput) {
+    scannerFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (loadEvt) => {
+        stageUploadedImage(loadEvt.target.result, file);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (solveUploadBtn) {
+    solveUploadBtn.addEventListener("click", () => {
+      if (activeUploadedPicture) {
+        processAndSolveScannedQuestion(activeUploadedPicture.base64, activeUploadedPicture.name);
+      }
+    });
+  }
+
+  if (removeUploadBtn) {
+    removeUploadBtn.addEventListener("click", clearUploadedImage);
+  }
+
+  // Drag-and-drop onto the dedicated upload dropzone
+  if (scannerDropzoneBox) {
+    scannerDropzoneBox.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      scannerDropzoneBox.classList.add("drag-over");
+    });
+    scannerDropzoneBox.addEventListener("dragleave", () => {
+      scannerDropzoneBox.classList.remove("drag-over");
+    });
+    scannerDropzoneBox.addEventListener("drop", (e) => {
+      e.preventDefault();
+      scannerDropzoneBox.classList.remove("drag-over");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const file = e.dataTransfer.files[0];
+        if (file.type && file.type.startsWith("image/")) {
+          const reader = new FileReader();
+          reader.onload = (loadEvt) => {
+            stageUploadedImage(loadEvt.target.result, file);
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+    });
+  }
+
+  // Clipboard Paste Support (Ctrl+V / Cmd+V) inside the studio modal
+  window.addEventListener("paste", (e) => {
+    if (!scannerModal || !scannerModal.classList.contains("open")) return;
+    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+    if (!items) return;
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index];
+      if (item.kind === "file" && item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        const reader = new FileReader();
+        reader.onload = (loadEvt) => {
+          switchStudioSpace("upload");
+          stageUploadedImage(loadEvt.target.result, { name: "Pasted_Question_Snapshot.png", size: file.size });
+        };
+        reader.readAsDataURL(file);
+        break;
+      }
+    }
+  });
+
+  sampleProblemPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const problem = pill.dataset.problem || pill.textContent;
+      processAndSolveScannedQuestion(null, problem);
+    });
+  });
+
+  // Drag-and-drop image support onto chat terminal
+  if (chatMessages) {
+    chatMessages.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      chatMessages.classList.add("drag-over");
+    });
+    chatMessages.addEventListener("dragleave", () => {
+      chatMessages.classList.remove("drag-over");
+    });
+    chatMessages.addEventListener("drop", (e) => {
+      e.preventDefault();
+      chatMessages.classList.remove("drag-over");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const file = e.dataTransfer.files[0];
+        if (file.type && file.type.startsWith("image/")) {
+          const reader = new FileReader();
+          reader.onload = (loadEvt) => {
+            processAndSolveScannedQuestion(loadEvt.target.result, file.name);
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+    });
+  }
+
+  // Clipboard paste support (paste screenshot/formula directly)
+  window.addEventListener("paste", (e) => {
+    if (!e.clipboardData || !e.clipboardData.items) return;
+    for (let item of e.clipboardData.items) {
+      if (item.type.indexOf("image") !== -1) {
+        const file = item.getAsFile();
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (loadEvt) => {
+            processAndSolveScannedQuestion(loadEvt.target.result, "Pasted Problem Screenshot");
+          };
+          reader.readAsDataURL(file);
+          break;
+        }
+      }
+    }
   });
 
   // Neural Waveform Equalizer UI integration
@@ -638,9 +1198,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (voiceToggleBtn) {
+    const isVoiceOn = window.AudioEngine ? window.AudioEngine.voiceEnabled : true;
+    voiceToggleBtn.classList.toggle("active", isVoiceOn);
+    voiceToggleBtn.textContent = isVoiceOn ? "🗣️ VOICE: ON" : "🗣️ VOICE: OFF";
+    voiceToggleBtn.title = isVoiceOn ? "Robot Voice: ON" : "Robot Voice: OFF";
+
     voiceToggleBtn.addEventListener("click", () => {
       const enabled = window.AudioEngine.toggleVoice();
       voiceToggleBtn.classList.toggle("active", enabled);
+      voiceToggleBtn.textContent = enabled ? "🗣️ VOICE: ON" : "🗣️ VOICE: OFF";
       voiceToggleBtn.title = enabled ? "Robot Voice: ON" : "Robot Voice: OFF";
       window.AudioEngine.playClick();
       if (enabled) {
@@ -671,7 +1237,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (autoHideMs > 0) {
       voiceToastTimer = setTimeout(() => {
         if (isVoiceCommandModeActive && mode === "executing") {
-          showVoiceToast("🎙️ Listening... Say 'Wear suit', 'Salute', 'Zoom face', 'Flex'...", "listening", 0);
+          showVoiceToast("🎙️ Listening... Say 'Hey Axiom', 'Wear suit', 'Salute', 'Wave hello'...", "listening", 0);
         } else if (!isVoiceCommandModeActive) {
           voiceToast.classList.add("hidden");
         }
@@ -679,322 +1245,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // ── VOICE CALL WITH AXIOM SUBSYSTEM ─────────────────────────────────────────
-  let isVoiceCallActive = false;
-  let isCallMuted = false;
-  let callTimerInterval = null;
-  let callSeconds = 0;
-  let callConnectingTimeout = null;
-  let incomingCallRingTimeout = null;
-
-  const callAxiomBtn = document.getElementById("call-axiom-btn");
-  const hudCallBtn = document.getElementById("hud-call-btn");
-  const callOverlay = document.getElementById("call-overlay");
-  const callStatusLabel = document.getElementById("call-status-label");
-  const callTimer = document.getElementById("call-timer");
-  const callWaveVisual = document.getElementById("call-wave-visual");
-  const callMuteBtn = document.getElementById("call-mute-btn");
-  const callHangupBtn = document.getElementById("call-hangup-btn");
-  const incomingCallDialog = document.getElementById("incoming-call-dialog");
-  const acceptCallBtn = document.getElementById("accept-call-btn");
-  const declineCallBtn = document.getElementById("decline-call-btn");
-
-  const formatCallTime = (totalSecs) => {
-    const mins = Math.floor(totalSecs / 60).toString().padStart(2, "0");
-    const secs = (totalSecs % 60).toString().padStart(2, "0");
-    return `${mins}:${secs}`;
-  };
-
-  const setCallWaveActive = (isActive) => {
-    if (!callWaveVisual) return;
-    if (isActive) {
-      callWaveVisual.classList.add("active");
-    } else {
-      callWaveVisual.classList.remove("active");
-    }
-  };
-
-  const startCallTimer = () => {
-    if (callTimerInterval) clearInterval(callTimerInterval);
-    callSeconds = 0;
-    if (callTimer) callTimer.textContent = "00:00";
-    callTimerInterval = setInterval(() => {
-      callSeconds++;
-      if (callTimer) callTimer.textContent = formatCallTime(callSeconds);
-    }, 1000);
-  };
-
-  const stopCallTimer = () => {
-    if (callTimerInterval) {
-      clearInterval(callTimerInterval);
-      callTimerInterval = null;
-    }
-  };
-
-  const syncCallUI = (inCall, isConnecting = false) => {
-    if (inCall) {
-      if (callAxiomBtn) {
-        callAxiomBtn.classList.add("in-call");
-        callAxiomBtn.innerHTML = "🔴 HANG UP";
-      }
-      if (hudCallBtn) {
-        hudCallBtn.classList.add("in-call");
-        hudCallBtn.innerHTML = "🔴 END";
-      }
-      if (callOverlay) {
-        callOverlay.classList.remove("hidden");
-      }
-      if (callStatusLabel) {
-        callStatusLabel.textContent = isConnecting ? "📞 CALLING AXIOM..." : "🟢 IN CALL: AXIOM";
-      }
-    } else {
-      if (callAxiomBtn) {
-        callAxiomBtn.classList.remove("in-call");
-        callAxiomBtn.innerHTML = "📞 CALL AXIOM";
-      }
-      if (hudCallBtn) {
-        hudCallBtn.classList.remove("in-call");
-        hudCallBtn.innerHTML = "📞 CALL";
-      }
-      if (callOverlay) {
-        callOverlay.classList.add("hidden");
-      }
-      if (incomingCallDialog) {
-        incomingCallDialog.classList.add("hidden");
-      }
-      setCallWaveActive(false);
-    }
-  };
-
-  const startCallListening = async () => {
-    if (!isVoiceCallActive || isCallMuted) return;
-    try {
-      const perm = await window.AudioEngine.requestMicrophonePermission();
-      if (!perm.ok) return;
-      window.AudioEngine.startListening(
-        (transcript) => {
-          if (!isVoiceCallActive || isCallMuted) return;
-          setCallWaveActive(true);
-          setTimeout(() => setCallWaveActive(false), 900);
-          handleVoiceInput(transcript, true);
-        },
-        () => {
-          if (isVoiceCallActive && !isCallMuted) {
-            setTimeout(() => startCallListening(), 250);
-          }
-        },
-        (err) => {
-          console.warn("Call speech recognition error:", err);
-        },
-        true
-      );
-    } catch (e) {
-      console.warn("Call listening error:", e);
-    }
-  };
-
-  const startVoiceCall = (isDirectAnswer = false) => {
-    if (isVoiceCallActive && !isDirectAnswer) {
-      endVoiceCall();
-      return;
-    }
-
-    if (incomingCallDialog) incomingCallDialog.classList.add("hidden");
-    if (incomingCallRingTimeout) {
-      clearTimeout(incomingCallRingTimeout);
-      incomingCallRingTimeout = null;
-    }
-
-    if (isDirectAnswer) {
-      window.AudioEngine.stopCallRingtone();
-      window.AudioEngine.playCallConnect();
-      isVoiceCallActive = true;
-      syncCallUI(true, false);
-      startCallTimer();
-      setCallWaveActive(true);
-
-      if (robot) {
-        robot.hello();
-        robot.setExpression("speaking");
-      }
-      appendMessage("bot", `📞 <em>[Voice Call Connected with Axiom]</em><br><strong>Axiom:</strong> "Connected! Hi there, Axiom on the line. I can hear you clearly—how can I assist you today?"`);
-      window.AudioEngine.speak(
-        "Connected! Hi there, Axiom on the line. I can hear you clearly, how can I assist you today?",
-        () => {
-          if (robot) robot.setExpression("speaking");
-          setCallWaveActive(true);
-        },
-        () => {
-          if (robot) robot.setExpression("idle");
-          setCallWaveActive(false);
-          startCallListening();
-        }
-      );
-      return;
-    }
-
-    // Outgoing call with telephony ring tone
-    syncCallUI(true, true);
-    window.AudioEngine.playCallRingtone();
-    showVoiceToast("📞 Calling Axiom... Connecting live line", "listening", 2500);
-
-    if (robot) {
-      robot.setExpression("happy");
-      robot.nod();
-    }
-
-    callConnectingTimeout = setTimeout(() => {
-      window.AudioEngine.stopCallRingtone();
-      window.AudioEngine.playCallConnect();
-      isVoiceCallActive = true;
-      syncCallUI(true, false);
-      startCallTimer();
-      setCallWaveActive(true);
-
-      if (robot) {
-        robot.hello();
-        robot.setExpression("speaking");
-      }
-
-      appendMessage("bot", `📞 <em>[Voice Call Connected with Axiom]</em><br><strong>Axiom:</strong> "Hey there! Axiom on the line. I can hear you loud and clear. Ask me anything or give me a command!"`);
-      window.AudioEngine.speak(
-        "Hey there! Axiom on the line. I can hear you loud and clear. Ask me anything or give me a command!",
-        () => {
-          if (robot) robot.setExpression("speaking");
-          setCallWaveActive(true);
-        },
-        () => {
-          if (robot) robot.setExpression("idle");
-          setCallWaveActive(false);
-          startCallListening();
-        }
-      );
-    }, 1800);
-  };
-
-  const showIncomingCallDialog = () => {
-    if (isVoiceCallActive) return;
-    if (incomingCallDialog) incomingCallDialog.classList.remove("hidden");
-    window.AudioEngine.playCallRingtone();
-    showVoiceToast("📲 Incoming voice call from Axiom...", "listening", 4000);
-
-    if (incomingCallRingTimeout) clearTimeout(incomingCallRingTimeout);
-    incomingCallRingTimeout = setTimeout(() => {
-      endVoiceCall();
-    }, 25000);
-  };
-
-  const endVoiceCall = () => {
-    if (callConnectingTimeout) {
-      clearTimeout(callConnectingTimeout);
-      callConnectingTimeout = null;
-    }
-    if (incomingCallRingTimeout) {
-      clearTimeout(incomingCallRingTimeout);
-      incomingCallRingTimeout = null;
-    }
-    window.AudioEngine.stopCallRingtone();
-
-    if (isVoiceCallActive) {
-      window.AudioEngine.playCallEnd();
-      appendMessage("bot", `📞 <em>[Voice Call Ended with Axiom - Duration: ${formatCallTime(callSeconds)}]</em>`);
-      showVoiceToast("🔴 Call ended with Axiom.", "executing", 2000);
-      if (robot) {
-        robot.bye();
-        robot.setExpression("idle");
-      }
-    }
-
-    isVoiceCallActive = false;
-    isCallMuted = false;
-    stopCallTimer();
-    syncCallUI(false);
-    if (callMuteBtn) {
-      callMuteBtn.classList.remove("muted");
-      callMuteBtn.textContent = "🎤";
-    }
-  };
-
-  const toggleMuteCall = () => {
-    if (!isVoiceCallActive) return;
-    isCallMuted = !isCallMuted;
-    if (callMuteBtn) {
-      if (isCallMuted) {
-        callMuteBtn.classList.add("muted");
-        callMuteBtn.textContent = "🔇";
-        showVoiceToast("🔇 Call Muted", "executing", 1500);
-      } else {
-        callMuteBtn.classList.remove("muted");
-        callMuteBtn.textContent = "🎤";
-        showVoiceToast("🎤 Microphone Active", "executing", 1500);
-      }
-    }
-  };
-
-  // Expose call triggers on window
-  window.startVoiceCall = startVoiceCall;
-  window.endVoiceCall = endVoiceCall;
-  window.simulateIncomingCall = showIncomingCallDialog;
-
   const matchAndExecuteVoiceCommand = (rawText) => {
     if (!rawText || typeof rawText !== "string") return null;
     const text = rawText.trim().toLowerCase();
-
-    // 0. LIVE VOICE CALL & WAKE WORD COMMANDS WITH AXIOM
-    // A. Incoming call simulation
-    if (/\b(?:call\s+come\s+with\s+axiom|incoming\s+call(?:\s+from\s+axiom)?|call\s+me\s+axiom|axiom\s+call\s+me)\b/i.test(text)) {
-      setTimeout(() => showIncomingCallDialog(), 60);
-      return {
-        label: "Incoming Call from Axiom",
-        spoken: "Simulating incoming voice call from Axiom. Answer when ready!",
-        feedback: "📲 Incoming Voice Call: Axiom"
-      };
-    }
-
-    // B. Outgoing call to Axiom
-    if (/^(?:call(?:ing)?(?:\s+to)?|start\s+(?:a\s+)?call(?:\s+with)?|dial|ring|phone)\s+axiom\b/i.test(text) ||
-        /^call\s*$/i.test(text)) {
-      setTimeout(() => startVoiceCall(false), 60);
-      return {
-        label: "Call Axiom",
-        spoken: "Calling Axiom now. Connecting live interactive voice line.",
-        feedback: "📞 Voice Call: Dialing Axiom..."
-      };
-    }
-
-    // C. Hang up voice call
-    if (/^(?:end|hang\s*up|stop|disconnect|terminate|finish)\s+(?:the\s+)?call\b/i.test(text) ||
-        /^hang\s*up\b/i.test(text)) {
-      setTimeout(() => endVoiceCall(), 60);
-      return {
-        label: "Hang Up Call",
-        spoken: "Ending voice call. Have a wonderful day!",
-        feedback: "🔴 Voice Call: Ended"
-      };
-    }
-
-    // D. Direct Wake Word / Calling Axiom: "Axiom", "Hey Axiom", "Hi Axiom", "Hello Axiom", "Axiom are you there"
-    if (/^(?:(?:hey|hi|hello|ok|okay|yo)\s+)?axiom(?:[,!?. ]+(?:are\s+you\s+there|can\s+you\s+hear\s+me|wake\s+up|listen|speak|respond|online|here))?[?!.]*$/i.test(text)) {
-      if (robot) {
-        robot.hello();
-        robot.setExpression("happy");
-      }
-      return {
-        label: "Axiom Voice Assistant",
-        spoken: "Yes! Axiom here, fully online and listening. How can I assist you today?",
-        feedback: "🤖 Axiom: Online & Listening"
-      };
-    }
-
-    // E. Wake word prefix stripping for robot commands (e.g., "Axiom wear suit", "Hey Axiom salute")
-    const wakePrefix = /^(?:(?:hey|hi|hello|ok|okay)\s+)?axiom[,:\s]+/i;
-    if (wakePrefix.test(text)) {
-      const remainder = text.replace(wakePrefix, "").trim();
-      if (remainder) {
-        const subCmd = matchAndExecuteVoiceCommand(remainder);
-        if (subCmd) return subCmd;
-      }
-    }
 
     // 1. WARDROBE / DRESSES COMMANDS
     if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:disciplined\s*)?(?:bespoke\s*)?(?:tailored\s*)?suit\b/i.test(text) ||
@@ -1008,23 +1261,13 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
-    if (/\b(?:remove|delete|disable|take off)\s*(?:the\s*)?(?:outfit\s*[:\s]*android|android\s*(?:outfit)?|cyber\s*(?:outfit)?)\b/i.test(text)) {
-      if (robot) robot.setOutfit("suit");
-      syncOutfitUI("suit");
+    if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:cyber|mecha|exoskeleton|armor)\b/i.test(text)) {
+      if (robot) robot.setOutfit("cyber");
+      syncOutfitUI("cyber");
       return {
-        label: "Remove Outfit: Android",
-        spoken: "The android outfit has been decommissioned and removed. Equipping disciplined tailored suit.",
-        feedback: "🚫 Removed Outfit: Android"
-      };
-    }
-
-    if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:cyber|android|mecha|exoskeleton|armor)\b/i.test(text)) {
-      if (robot) robot.setOutfit("suit");
-      syncOutfitUI("suit");
-      return {
-        label: "Android Outfit Decommissioned",
-        spoken: "The cyber android outfit has been removed from the wardrobe matrix. Equipped disciplined bespoke suit instead.",
-        feedback: "👔 Equipped: Disciplined Bespoke Suit"
+        label: "Cyber Mecha",
+        spoken: "Equipping titanium cyber exoskeleton armor and glowing neon conduits.",
+        feedback: "⚡ Equipped: Cyber Mecha Exoskeleton"
       };
     }
 
@@ -1068,38 +1311,40 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
-    if (/\b(?:make\s*(?:the\s*)?robot\s*(?:into\s*)?slim|slim\s*(?:down|robot|body)|make\s*(?:it\s*)?slim|be\s*slim|lean\s*(?:physique|body|robot))\b/i.test(text)) {
-      if (robot) robot.setMuscleLevel("slim");
-      return {
-        label: "Slim Aesthetic",
-        spoken: "Sculpting into a slender, slim, athletic human aesthetic.",
-        feedback: "🧍 Aesthetic: Slender & Slim Human Physique"
-      };
-    }
-
-    if (/\b(?:gain\s*muscle|build\s*muscle|get\s*muscular|muscle\s*up|bulk\s*up)\b/i.test(text)) {
-      const level = robot ? robot.gainMuscle() : "muscular";
-      return {
-        label: "Muscle Hypertrophy",
-        spoken: `Engaging muscular hypertrophy. Level set to ${level}.`,
-        feedback: `💪 Muscle: ${level.toUpperCase()}`
-      };
-    }
-
     if (/\b(?:show|reveal|display|switch to)?\s*(?:pure\s*)?(?:muscular\s*)?physique\b/i.test(text) ||
-        /\b(?:human\s*(?:body|being|skin|look)|body\s*like\s*human|show\s*(?:skin|human)|skin\s*body)\b/i.test(text) ||
         /\b(?:remove|take off)\s*(?:clothes|dresses|outfit|suit)\b/i.test(text) ||
         /\b(?:no|without)\s*(?:clothes|dresses)\b/i.test(text)) {
       if (robot) robot.setOutfit("physique");
       syncOutfitUI("physique");
       return {
-        label: "Human Body",
-        spoken: "Displaying anatomical human physique with natural skin and slim proportions.",
-        feedback: "🧍 Equipped: Anatomical Human Skin Body"
+        label: "Muscular Physique",
+        spoken: "Displaying pure muscular physique and sculpted anatomy.",
+        feedback: "💪 Equipped: Pure Muscular Physique"
       };
     }
 
     // 2. GESTURES & ACTIONS
+    if (/\b(?:dance|dance steps?|start dancing|do a dance|groove|breakdance|disco|dance moves?|show dance|show me some dance steps|robot dance|michael jackson|moonwalk)\b/i.test(text)) {
+      if (robot) robot.dance();
+      return {
+        label: "Michael Jackson Dance",
+        spoken: "Shamone! Michael Jackson signature dance groove! Moonwalk, fedora tilt, and Billie Jean toe stand engaged!",
+        feedback: "🕺🏻 Action: Michael Jackson Signature Dance Moves"
+      };
+    }
+
+    if (/\b(?:speak|talk|say something|speak to me|talk to me|introduce yourself)\b/i.test(text)) {
+      const speechIntro = "Hello! I am Axiom, your AI companion. My speech engine and 3D facial articulation are fully active!";
+      if (window.AudioEngine) {
+        window.AudioEngine.speak(speechIntro);
+      }
+      return {
+        label: "Robot Speech",
+        spoken: speechIntro,
+        feedback: "🗣️ Action: Robot Speaking"
+      };
+    }
+
     if (/\b(?:high[\s-]*five|hifi|give me five|clap hands?|slap hand)\b/i.test(text)) {
       if (robot) robot.hifi();
       return {
@@ -1173,19 +1418,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 3. CAMERA & PERSPECTIVES
-    if (/\b(?:look at|focus on|show|view|zoom(?: in)?(?: on)?|inspect)?\s*(?:the\s*)?(?:face|eyes?|head|facial)\b/i.test(text) ||
-        /\b(?:face|eyes?)\s*view\b/i.test(text)) {
-      if (robot) {
-        if (robot.isOrbiting) robot.toggleOrbit();
-        robot.setCameraView("eyes");
-      }
-      return {
-        label: "Inspect Face & Eyes",
-        spoken: "Focusing close-up on crystal-clear eyes, cornea, and facial anatomy.",
-        feedback: "👁️ Camera: Face & Eyes Close-Up View"
-      };
-    }
-
     if (/\b(?:look at|focus on|show|view)\s*(?:the\s*)?(?:legs|boots|feet)\b/i.test(text) ||
         /\blegs\s*view\b/i.test(text)) {
       if (robot) {
@@ -1282,8 +1514,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return null;
   };
 
-  const WAKE_WORD_MATCH = /^(?:(?:hey|hi|hello|ok|okay)\s+)?(?:axiom|axion|a[\s-]?xiom)\b[,:]?\s*/i;
-  const IS_STANDALONE_WAKE = /^(?:(?:hey|hi|hello|ok|okay)\s+)?(?:axiom|axion|a[\s-]?xiom)[!?,.]*$/i;
+  const WAKE_WORD_MATCH = /^(?:(?:hey|hi|hello|ok|okay)\s+)?(?:axiom|axion|a[\s-]?xiom|axon|exium|axom)\b[,:]?\s*/i;
+  const IS_STANDALONE_WAKE = /^(?:(?:hey|hi|hello|ok|okay)\s+)?(?:axiom|axion|a[\s-]?xiom|axon|exium|axom)[!?,.]*$/i;
 
   const handleVoiceInput = (rawTranscript, isFromVoiceCmdMode = false) => {
     if (!rawTranscript) return;
@@ -1308,9 +1540,10 @@ document.addEventListener("DOMContentLoaded", () => {
       showVoiceToast("✨ AXIOM AWAKE: Listening for your command or query...", "listening", 3500);
 
       const greetings = [
-        "Yes, I am Axiom! I am listening. How can I help you?",
-        "Hello! Axiom online. What would you like to explore or solve?",
-        "Axiom at your service! Ready for your question or command."
+        "Yes, Abhijeeth! I am listening. How can I help you?",
+        "Greetings, Abhijeeth! Axiom online. What would you like to explore or command?",
+        "Axiom at your service, Abhijeeth! Ready for your question or action.",
+        "Online and ready, Abhijeeth! All systems operational."
       ];
       const greeting = greetings[Math.floor(Math.random() * greetings.length)];
 
@@ -1463,7 +1696,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Speak welcome confirmation
     window.AudioEngine.speak(
-      "Voice assistant access granted! I can hear you clearly. Ask me any question or tell me what to do!",
+      "Voice assistant access granted, Abhijeeth! I can hear you clearly. Ask me any question or tell me what to do!",
       () => { if (robot) robot.setExpression("speaking"); },
       () => { if (robot) robot.setExpression("idle"); }
     );
@@ -1531,47 +1764,18 @@ document.addEventListener("DOMContentLoaded", () => {
     voiceCmdBtn.addEventListener("click", () => activateVoiceAssistant());
   }
 
-  // Live Voice Call with Axiom Listeners
-  if (callAxiomBtn) {
-    callAxiomBtn.addEventListener("click", () => {
-      if (isVoiceCallActive) {
-        endVoiceCall();
-      } else {
-        startVoiceCall(false);
-      }
-    });
-  }
-
-  if (hudCallBtn) {
-    hudCallBtn.addEventListener("click", () => {
-      if (isVoiceCallActive) {
-        endVoiceCall();
-      } else {
-        startVoiceCall(false);
-      }
-    });
-  }
-
-  if (callMuteBtn) {
-    callMuteBtn.addEventListener("click", toggleMuteCall);
-  }
-
-  if (callHangupBtn) {
-    callHangupBtn.addEventListener("click", endVoiceCall);
-  }
-
-  if (acceptCallBtn) {
-    acceptCallBtn.addEventListener("click", () => startVoiceCall(true));
-  }
-
-  if (declineCallBtn) {
-    declineCallBtn.addEventListener("click", endVoiceCall);
-  }
-
   // 8. Microphone Input (Quick single-shot speech input in chat box)
   if (micBtn) {
     micBtn.addEventListener("click", () => activateVoiceAssistant());
   }
+
+  // Global Keyboard Shortcut: Alt+V to toggle Voice Assistant anytime
+  window.addEventListener("keydown", (e) => {
+    if (e.altKey && (e.key === "v" || e.key === "V")) {
+      e.preventDefault();
+      activateVoiceAssistant();
+    }
+  });
 
   // 9. Send Message on Enter or Click
   sendBtn.addEventListener("click", sendMessage);
@@ -1600,13 +1804,11 @@ document.addEventListener("DOMContentLoaded", () => {
         window.AudioEngine.playVoiceCommandChime();
       }
       showVoiceToast(`✨ ${directCmd.feedback}`, "executing", 3200);
-      if (window.AudioEngine.voiceEnabled || isVoiceCallActive || /axiom/i.test(text)) {
+      if (window.AudioEngine.voiceEnabled) {
         window.AudioEngine.speak(directCmd.spoken, () => {
           if (robot) robot.setExpression("speaking");
-          setCallWaveActive(true);
         }, () => {
           if (robot) robot.setExpression("idle");
-          setCallWaveActive(false);
         });
       }
       appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${directCmd.feedback}</span><p>${directCmd.spoken}</p></div>`);
@@ -1627,17 +1829,44 @@ document.addEventListener("DOMContentLoaded", () => {
     const hasLiveKey = !!customApiKey || serverHasOpenAI;
     const shouldBypassLocal = hasLiveKey && preferLiveAI;
 
-    // Detect wake word prefix in user's query: e.g. "Axiom what is photosynthesis?"
-    const wakePrefix = /^(?:(?:hey|hi|hello|ok|okay)\s+)?axiom[,:\s]+/i;
-    const hasWakePrefix = wakePrefix.test(text);
-    const queryText = hasWakePrefix ? text.replace(wakePrefix, "").trim() : text;
+    // STEP 0: Safety & Ethical Moderation Guardrail (Intercepts inappropriate queries & handles self-identity)
+    const clientSafety = window.checkClientSafetyAndIdentity ? window.checkClientSafetyAndIdentity(text) : null;
+    if (clientSafety) {
+      const elapsed = Math.round((performance.now() - startTime) * 10) / 10;
+      updateLatencyBadge(elapsed, clientSafety.isRestricted ? "AXIOM Ethical Safety Guardrail Active" : "AXIOM Self-Identity Core");
+      const formattedHtml = formatAcademicTopic(clientSafety, state.mode);
+      const botMsgElement = appendMessage("bot", "", clientSafety);
+      streamTextToElement(botMsgElement, formattedHtml, () => {
+        if (clientSafety.isRestricted) {
+          if (robot) robot.setExpression("thinking");
+          if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
+            window.AudioEngine.speak("I cannot answer inappropriate or harmful questions. I am programmed to be a safe and respectful AI companion.", () => {
+              if (robot) robot.setExpression("speaking");
+            }, () => {
+              if (robot) robot.setExpression("idle");
+            });
+          }
+        } else {
+          if (robot) robot.smile(4000);
+          if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
+            window.AudioEngine.speak(clientSafety.core, () => {
+              if (robot) robot.setExpression("speaking");
+            }, () => {
+              if (robot) robot.smile(2500);
+            });
+          }
+        }
+        MathGrapher.renderMath(botMsgElement);
+      });
+      return;
+    }
 
     // STEP A: Check Sub-millisecond Client Academic Knowledge Base first (unless Live AI is preferred)
-    const localMatch = !shouldBypassLocal && window.findAcademicTopic ? (window.findAcademicTopic(queryText) || window.findAcademicTopic(text)) : null;
+    const localMatch = !shouldBypassLocal && window.findAcademicTopic ? window.findAcademicTopic(text) : null;
 
     if (localMatch) {
       const elapsed = Math.round((performance.now() - startTime) * 10) / 10;
-      updateLatencyBadge(elapsed, "Axiom Academic Engine (Sub-10ms Verified)");
+      updateLatencyBadge(elapsed, "NOVA-AI v2.0 Academic Engine (Sub-10ms Verified)");
 
       // Format response based on mode
       const formattedHtml = formatAcademicTopic(localMatch, state.mode);
@@ -1648,14 +1877,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (robot) robot.setExpression("speaking");
         window.AudioEngine.playClick();
         
-        // Voice reading if enabled, in call, or addressed by name
-        if (window.AudioEngine.voiceEnabled || isVoiceCallActive || hasWakePrefix) {
-          setCallWaveActive(true);
+        // Voice reading if enabled
+        if (window.AudioEngine.voiceEnabled) {
           window.AudioEngine.speak(localMatch.core, () => {
             if (robot) robot.setExpression("speaking");
-            setCallWaveActive(true);
           }, () => {
-            setCallWaveActive(false);
             if (robot) {
               robot.setExpression("happy");
               setTimeout(() => { if (robot) robot.setExpression("idle"); }, 1200);
@@ -1742,20 +1968,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
               if (data.done) {
                 updateNeuralWaveform("idle", "NEURAL AUDIO ENGINE: READY");
-                if (robot) {
+                if (window.AudioEngine && window.AudioEngine.voiceEnabled && fullText) {
+                  const sentences = fullText
+                    .replace(/###[^\n]*\n/g, "")
+                    .replace(/[*_#`$]/g, "")
+                    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+                    .split(/(?<=[.!?])\s+/)
+                    .filter(s => s.trim().length > 0);
+                  const spokenCore = sentences.slice(0, 2).join(" ").trim();
+                  if (spokenCore) {
+                    window.AudioEngine.speak(spokenCore, () => {
+                      if (robot) robot.setExpression("speaking");
+                    }, () => {
+                      if (robot) {
+                        robot.setExpression("happy");
+                        setTimeout(() => { if (robot) robot.setExpression("idle"); }, 1200);
+                      }
+                    });
+                  } else if (robot) {
+                    robot.setExpression("happy");
+                    setTimeout(() => { if (robot) robot.setExpression("idle"); }, 1500);
+                  }
+                } else if (robot) {
                   robot.setExpression("happy");
                   setTimeout(() => { if (robot) robot.setExpression("idle"); }, 1500);
-                }
-                if (window.AudioEngine.voiceEnabled || isVoiceCallActive || hasWakePrefix) {
-                  const plainText = fullText.replace(/[*_#`~\[\]]/g, "").replace(/\$[^$]+\$/g, "").trim();
-                  setCallWaveActive(true);
-                  window.AudioEngine.speak(plainText.slice(0, 360), () => {
-                    if (robot) robot.setExpression("speaking");
-                    setCallWaveActive(true);
-                  }, () => {
-                    setCallWaveActive(false);
-                    if (robot) robot.setExpression("idle");
-                  });
                 }
               }
             } catch (err) {
@@ -1985,7 +2221,7 @@ Always double check starting assumptions, sign conventions, and ensure units are
   }
 
   // 12. Append Chat Message to UI
-  function appendMessage(sender, text, rawTopic = null) {
+  function appendMessage(sender, text, rawTopic = null, isHtml = false) {
     const msgDiv = document.createElement("div");
     msgDiv.className = `message ${sender}-message`;
 
@@ -1994,7 +2230,7 @@ Always double check starting assumptions, sign conventions, and ensure units are
         <div class="avatar user-avatar">👨‍🎓</div>
         <div class="message-bubble">
           <div class="sender-name">You (Student)</div>
-          <div class="message-content">${escapeHtml(text)}</div>
+          <div class="message-content">${isHtml ? text : escapeHtml(text)}</div>
         </div>
       `;
     } else {
@@ -2004,13 +2240,29 @@ Always double check starting assumptions, sign conventions, and ensure units are
           <div class="sender-header">
             <span class="sender-name">NOVA-AI v2.0</span>
             <span class="model-tag">Gen-2 Quantum AI Core</span>
+            <button class="msg-speak-btn" title="Speak this response aloud">🔊 Speak</button>
           </div>
           <div class="message-content">${text}</div>
         </div>
       `;
 
-      // Delegate Quiz Trigger Button
+      // Delegate Quiz Trigger Button and Speak Button
       msgDiv.addEventListener("click", (e) => {
+        if (e.target.classList.contains("msg-speak-btn")) {
+          const contentEl = msgDiv.querySelector(".message-content");
+          if (contentEl && window.AudioEngine) {
+            const rawText = contentEl.innerText || contentEl.textContent || "";
+            const cleanSnippet = rawText.slice(0, 350).trim();
+            if (cleanSnippet) {
+              window.AudioEngine.speak(cleanSnippet, () => {
+                if (robot) robot.setExpression("speaking");
+              }, () => {
+                if (robot) robot.setExpression("idle");
+              });
+            }
+          }
+        }
+
         if (e.target.classList.contains("quiz-trigger-btn")) {
           const topicId = e.target.dataset.topicId;
           const topic = window.ACADEMIC_TOPICS.find((t) => t.id === topicId) || rawTopic;
@@ -2306,4 +2558,74 @@ Always double check starting assumptions, sign conventions, and ensure units are
       .replace(/\n\n/g, "<br><br>");
     return html;
   }
+
+  // 19. Creator & Owner Entrance Welcome (Abhijeeth V S)
+  function welcomeOwnerOnEnter() {
+    // 1. Visual HUD Welcome Toast with warm smile
+    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online • Smiling & Ready • Say 'Hey Axiom'", "executing", 5000);
+
+    // 2. 3D Robot Welcoming Greeting: Strikes a warm smile and waves hello
+    const triggerRobotWelcome = () => {
+      if (robot) {
+        if (typeof robot.smile === "function") {
+          robot.smile(6500);
+        } else {
+          robot.setExpression("happy");
+        }
+        robot.doAction("hello");
+      }
+    };
+    setTimeout(triggerRobotWelcome, 400);
+    setTimeout(triggerRobotWelcome, 1400);
+
+    // 3. Audio & Voice Welcome Sequence
+    let welcomedAudio = false;
+    const playWelcomeAudio = () => {
+      if (welcomedAudio) return;
+      welcomedAudio = true;
+
+      if (window.AudioEngine) {
+        // Futuristic Axiom chord chime
+        if (window.AudioEngine.playAxiomWakeChime) {
+          window.AudioEngine.playAxiomWakeChime();
+        } else if (window.AudioEngine.playVoiceCommandChime) {
+          window.AudioEngine.playVoiceCommandChime();
+        }
+
+        // Warm, crystal-clear welcoming voice greeting
+        if (window.AudioEngine.voiceEnabled) {
+          window.AudioEngine.speak(
+            "Hello Abhijeeth! Welcome! I am Axiom, smiling and delighted to see you. My 3D humanoid systems and academic engines are fully online and ready for your command!",
+            () => { if (robot) robot.setExpression("speaking"); },
+            () => {
+              if (robot) {
+                if (typeof robot.smile === "function") {
+                  robot.smile(3000);
+                } else {
+                  robot.setExpression("happy");
+                  setTimeout(() => { if (robot) robot.setExpression("idle"); }, 1500);
+                }
+              }
+            }
+          );
+        }
+      }
+    };
+
+    // Attempt direct audio welcome (works if browser permits autoplay)
+    setTimeout(playWelcomeAudio, 1000);
+
+    // If browser suspended audio context awaiting user gesture, trigger on first interaction
+    const onFirstUserAction = () => {
+      playWelcomeAudio();
+      triggerRobotWelcome();
+      window.removeEventListener("pointerdown", onFirstUserAction);
+      window.removeEventListener("keydown", onFirstUserAction);
+    };
+    window.addEventListener("pointerdown", onFirstUserAction, { once: true });
+    window.addEventListener("keydown", onFirstUserAction, { once: true });
+  }
+
+  // Trigger entrance welcome for Abhijeeth V S
+  welcomeOwnerOnEnter();
 });

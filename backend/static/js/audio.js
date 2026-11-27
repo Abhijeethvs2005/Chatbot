@@ -7,12 +7,31 @@ class AudioEngine {
   constructor() {
     this.audioCtx = null;
     this.soundEnabled = true;
-    this.voiceEnabled = false;
+    this.voiceEnabled = true; // Voice speech synthesis enabled by default
     this.isListening = false;
     this.recognition = null;
     this.currentUtterance = null;
     this.waveformListener = null;
+    this.danceBeatInterval = null;
 
+    // Soothing Female Voice Engine (Anti-Harsh Filtering)
+    this.selectedVoice = null;
+    this.voicePitch = 1.0;
+    this.voiceRate = 0.98;
+    this.preferredVoiceName = "";
+    if (typeof localStorage !== "undefined") {
+      const storedVoice = localStorage.getItem("axiom_voice_enabled");
+      if (storedVoice !== null) {
+        this.voiceEnabled = storedVoice === "true";
+      } else {
+        this.voiceEnabled = true;
+      }
+      this.voicePitch = parseFloat(localStorage.getItem("axiom_voice_pitch") || "1.0");
+      this.voiceRate = parseFloat(localStorage.getItem("axiom_voice_rate") || "0.98");
+      this.preferredVoiceName = localStorage.getItem("axiom_voice_name") || "";
+    }
+
+    this.initVoices();
     this.initSpeechRecognition();
   }
 
@@ -27,14 +46,18 @@ class AudioEngine {
   }
 
   ensureContext() {
-    if (!this.audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) {
-        this.audioCtx = new AudioContext();
+    try {
+      if (!this.audioCtx) {
+        const AudioContext = (typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext));
+        if (AudioContext) {
+          this.audioCtx = new AudioContext();
+        }
       }
-    }
-    if (this.audioCtx && this.audioCtx.state === "suspended") {
-      this.audioCtx.resume();
+      if (this.audioCtx && this.audioCtx.state === "suspended") {
+        this.audioCtx.resume().catch(() => {});
+      }
+    } catch (e) {
+      this.audioCtx = null;
     }
   }
 
@@ -45,6 +68,9 @@ class AudioEngine {
 
   toggleVoice() {
     this.voiceEnabled = !this.voiceEnabled;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("axiom_voice_enabled", this.voiceEnabled ? "true" : "false");
+    }
     if (!this.voiceEnabled && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -53,6 +79,9 @@ class AudioEngine {
 
   setVoiceEnabled(enabled) {
     this.voiceEnabled = !!enabled;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("axiom_voice_enabled", this.voiceEnabled ? "true" : "false");
+    }
     if (!this.voiceEnabled && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -60,8 +89,17 @@ class AudioEngine {
   }
 
   async requestMicrophonePermission() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices) {
       return { ok: false, error: "MediaDevices API not supported in this browser." };
+    }
+    // Fast path: Check permission query if supported
+    if (navigator.permissions && navigator.permissions.query) {
+      try {
+        const status = await navigator.permissions.query({ name: "microphone" });
+        if (status && status.state === "granted") {
+          return { ok: true };
+        }
+      } catch (e) {}
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -216,23 +254,27 @@ class AudioEngine {
 
   playChime() {
     if (!this.soundEnabled) return;
-    this.ensureContext();
-    if (!this.audioCtx) return;
+    try {
+      this.ensureContext();
+      if (!this.audioCtx || typeof this.audioCtx.createOscillator !== "function") return;
 
-    const now = this.audioCtx.currentTime;
-    [659.25, 880, 1046.5].forEach((freq, i) => {
-      const osc = this.audioCtx.createOscillator();
-      const gain = this.audioCtx.createGain();
-      const startTime = now + i * 0.08;
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, startTime);
-      gain.gain.setValueAtTime(0.08, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.25);
-      osc.connect(gain);
-      gain.connect(this.audioCtx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + 0.25);
-    });
+      const now = this.audioCtx.currentTime || 0;
+      [659.25, 880, 1046.5].forEach((freq, i) => {
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        const startTime = now + i * 0.08;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.08, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.25);
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.25);
+      });
+    } catch (e) {
+      // Audio playback suspended or unavailable
+    }
   }
 
   playKissSound() {
@@ -332,57 +374,461 @@ class AudioEngine {
 
   // --- Web Speech API (TTS & Speech-to-Text) ---
 
+  isMaleOrHarshVoice(voice) {
+    if (!voice || !voice.name) return true;
+    const name = voice.name.toLowerCase();
+    const badTokens = [
+      "male", "man", "boy", "guy", "david", "daniel", "alex", "fred", "albert",
+      "junior", "ralph", "eddy", "reed", "rocko", "rishi", "aman", "george",
+      "oliver", "james", "tom", "bruce", "zarvox", "trinoids", "whisper",
+      "bad news", "bahh", "bells", "boing", "bubbles", "cellos", "wobble",
+      "organ", "jester", "superstar", "grandpa", "mark", "paul", "ryan",
+      "steve", "charles", "richard", "arthur", "kurt", "boris", "deranged",
+      "hysterical"
+    ];
+    return badTokens.some((t) => name.includes(t));
+  }
+
+  getAvailableFemaleVoices() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
+    const all = window.speechSynthesis.getVoices() || [];
+    return all.filter((v) => {
+      const isEn = v.lang && v.lang.toLowerCase().startsWith("en");
+      return isEn && !this.isMaleOrHarshVoice(v);
+    });
+  }
+
+  pickBestFemaleVoice(voices) {
+    if (!voices || voices.length === 0) return null;
+
+    // Respect saved preference if valid non-male voice
+    if (this.preferredVoiceName) {
+      const saved = voices.find((v) => v.name === this.preferredVoiceName && !this.isMaleOrHarshVoice(v));
+      if (saved) return saved;
+    }
+
+    // Filter strictly against male and harsh novelty voices
+    const enVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith("en"));
+    const nonMaleVoices = (enVoices.length > 0 ? enVoices : voices).filter((v) => !this.isMaleOrHarshVoice(v));
+    const pool = nonMaleVoices.length > 0 ? nonMaleVoices : voices;
+
+    // 1. Highest Priority: Studio-quality Enhanced / Premium / Natural neural female voices
+    const neuralFemaleNames = [
+      "ava", "samantha", "serena", "zoe", "karen", "moira",
+      "tessa", "allison", "kate", "jenny", "aria", "google",
+      "susan", "victoria"
+    ];
+
+    for (const name of neuralFemaleNames) {
+      const enhancedMatch = pool.find((v) => {
+        const n = v.name.toLowerCase();
+        return n.includes(name) && (n.includes("enhanced") || n.includes("premium") || n.includes("natural") || n.includes("neural"));
+      });
+      if (enhancedMatch) return enhancedMatch;
+    }
+
+    // 2. High-clarity cloud/browser natural assistant voices
+    const cloudNatural = pool.find((v) => {
+      const n = v.name.toLowerCase();
+      return (n.includes("google us english") || n.includes("natural") || n.includes("neural")) && !this.isMaleOrHarshVoice(v);
+    });
+    if (cloudNatural) return cloudNatural;
+
+    // 3. Clean full-bandwidth female voices (avoiding legacy "compact" if full voice exists)
+    for (const name of neuralFemaleNames) {
+      const nonCompact = pool.find((v) => {
+        const n = v.name.toLowerCase();
+        return n.includes(name) && !n.includes("compact");
+      });
+      if (nonCompact) return nonCompact;
+    }
+
+    // 4. Any top-tier female voice match
+    for (const name of neuralFemaleNames) {
+      const found = pool.find((v) => v.name.toLowerCase().includes(name));
+      if (found) return found;
+    }
+
+    // 5. Fall back to any voice that explicitly includes "female"
+    const femaleMatch = pool.find((v) => v.name.toLowerCase().includes("female"));
+    if (femaleMatch) return femaleMatch;
+
+    return pool[0] || null;
+  }
+
+  initVoices() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const updateVoice = () => {
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length > 0) {
+        this.selectedVoice = this.pickBestFemaleVoice(voices);
+      }
+    };
+    updateVoice();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = updateVoice;
+    }
+  }
+
+  setVoice(voiceName) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    const match = voices.find((v) => v.name === voiceName && !this.isMaleOrHarshVoice(v));
+    if (match) {
+      this.selectedVoice = match;
+      this.preferredVoiceName = match.name;
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("axiom_voice_name", match.name);
+      }
+    }
+  }
+
+  setPitch(pitch) {
+    this.voicePitch = Math.max(0.7, Math.min(1.3, parseFloat(pitch) || 1.0));
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("axiom_voice_pitch", this.voicePitch.toString());
+    }
+  }
+
+  setRate(rate) {
+    this.voiceRate = Math.max(0.7, Math.min(1.3, parseFloat(rate) || 0.95));
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("axiom_voice_rate", this.voiceRate.toString());
+    }
+  }
+
+  formatSpeechForHumanCadence(text) {
+    if (!text) return "";
+    let s = text
+      .replace(/<[^>]+>/g, " ") // Strip any HTML tags
+      .replace(/https?:\/\/\S+/gi, "") // Strip raw web URLs
+      .replace(/#+/g, "")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // Markdown links: keep link text
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/\*([^*]+)\*/g, "$1")
+      .replace(/\$\$[\s\S]*?\$\$/g, "the mathematical equation")
+      .replace(/\$[^$]+\$/g, "the formula")
+      .replace(/```[\s\S]*?```/g, "here is the code")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/>/g, "")
+      .replace(/---/g, "")
+      .replace(/[\u{1F300}-\u{1FAFF}|\u{2600}-\u{26FF}|\u{2700}-\u{27BF}]/gu, "")
+      // Convert numbered bullet points into warm, conversational transitions
+      .replace(/^\s*1\.\s+/gm, "First, ")
+      .replace(/^\s*2\.\s+/gm, "Second, ")
+      .replace(/^\s*3\.\s+/gm, "Third, ")
+      .replace(/^\s*4\.\s+/gm, "Fourth, ")
+      .replace(/^\s*5\.\s+/gm, "Fifth, ")
+      // Expand technical acronyms so speech engine pronounces them naturally
+      .replace(/\bAI\b/g, "A.I.")
+      .replace(/\b3D\b/g, "3-D")
+      .replace(/\b2D\b/g, "2-D")
+      .replace(/\be\.g\.,?\s*/gi, "for example, ")
+      .replace(/\bi\.e\.,?\s*/gi, "that is, ")
+      .replace(/\bvs\.?\b/gi, "versus")
+      .replace(/\bBPM\b/g, "beats per minute")
+      .replace(/\bHUD\b/g, "H.U.D.")
+      .replace(/\bXP\b/g, "experience points")
+      .replace(/\bTTS\b/g, "text to speech")
+      .replace(/&amp;/g, "and")
+      .replace(/&/g, "and")
+      // Soft pauses for realistic human breathing rhythm
+      .replace(/[;—–]/g, ", ")
+      .replace(/,\s*,+/g, ", ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    // If text is excessively long (over 85 words), summarize the top thoughts naturally
+    // so the voice sounds like an engaging conversational human partner rather than a monotonous drone
+    const words = s.split(" ");
+    if (words.length > 85) {
+      const sentences = s.match(/[^.!?]+[.!?]+/g);
+      if (sentences && sentences.length >= 2) {
+        s = sentences.slice(0, 3).join(" ") + " I have displayed the complete detailed explanation on your screen.";
+      }
+    }
+    return s;
+  }
+
   speak(text, onStart, onEnd) {
-    if (!this.voiceEnabled || !("speechSynthesis" in window)) {
+    if (!this.voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) {
       return;
     }
 
-    window.speechSynthesis.cancel();
+    try {
+      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    } catch (e) {}
 
-    const cleanText = text
-      .replace(/#+/g, "")
-      .replace(/\*\*([^*]+)\*\*/g, "$1")
-      .replace(/\*([^*]+)\*/g, "$1")
-      .replace(/\$\$[\s\S]*?\$\$/g, "formula")
-      .replace(/\$[^$]+\$/g, "formula")
-      .replace(/`[^`]+`/g, "")
-      .replace(/>/g, "")
-      .replace(/---/g, "")
-      .trim();
+    const cleanText = this.formatSpeechForHumanCadence(text);
+    if (!cleanText) return;
 
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = 1.05;
-    utterance.pitch = 1.15;
+    // Conversational human cadence & warm pitch (0.95 pacing gives natural breath and relaxed crystal-clear diction)
+    utterance.rate = this.voiceRate || 0.95;
+    utterance.pitch = this.voicePitch || 1.0;
+    utterance.volume = 1.0;
 
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice = voices.find((v) => v.lang.startsWith("en") && (v.name.includes("Natural") || v.name.includes("Google") || v.name.includes("Samantha")));
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
+    if (!this.selectedVoice) {
+      const voices = window.speechSynthesis.getVoices();
+      this.selectedVoice = this.pickBestFemaleVoice(voices);
     }
 
-    utterance.onstart = () => {
-      this.notifyWaveform("speaking", "NEURAL AUDIO: SYNTHESIZING SPEECH...");
-      if (onStart) onStart();
+    if (this.selectedVoice) {
+      utterance.voice = this.selectedVoice;
+    }
+
+    const voiceDisplayName = (this.selectedVoice && this.selectedVoice.name) ? this.selectedVoice.name : "Studio Neural Voice";
+
+    const setRobotSpeaking = (isSpeaking) => {
+      const bot = window.robot3d || window.robotInstance;
+      if (bot && typeof bot.setExpression === "function") {
+        bot.setExpression(isSpeaking ? "speaking" : "idle");
+      }
     };
-    utterance.onend = () => {
+
+    // Track active speaking flag to prevent microphone feedback loop
+    this.isSpeaking = true;
+
+    // Chrome/WebKit speech synthesis keep-alive for uninterrupted speech on long answers
+    if (this.speechKeepAlive) clearInterval(this.speechKeepAlive);
+    this.speechKeepAlive = setInterval(() => {
+      if (window.speechSynthesis && window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+        window.speechSynthesis.resume();
+      } else {
+        clearInterval(this.speechKeepAlive);
+      }
+    }, 9000);
+
+    const onSpeechComplete = () => {
+      if (this.speechKeepAlive) {
+        clearInterval(this.speechKeepAlive);
+        this.speechKeepAlive = null;
+      }
+      // Delay resetting isSpeaking slightly so ambient room echo does not get captured by the mic
+      setTimeout(() => {
+        this.isSpeaking = false;
+      }, 350);
       this.notifyWaveform("idle", "NEURAL AUDIO ENGINE: READY");
-      if (onEnd) onEnd();
-    };
-    utterance.onerror = () => {
-      this.notifyWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+      setRobotSpeaking(false);
       if (onEnd) onEnd();
     };
 
-    window.speechSynthesis.speak(utterance);
+    utterance.onstart = () => {
+      this.isSpeaking = true;
+      this.notifyWaveform("speaking", `NEURAL AUDIO: SPEAKING (${voiceDisplayName})...`);
+      setRobotSpeaking(true);
+      if (onStart) onStart();
+    };
+
+    utterance.onend = onSpeechComplete;
+    utterance.onerror = onSpeechComplete;
+
     this.currentUtterance = utterance;
-    this.notifyWaveform("speaking", "NEURAL AUDIO: SYNTHESIZING SPEECH...");
+
+    // 40ms timeout prevents WebKit/Chromium race condition with previous cancel()
+    setTimeout(() => {
+      try {
+        window.speechSynthesis.speak(utterance);
+        this.notifyWaveform("speaking", `NEURAL AUDIO: SPEAKING (${voiceDisplayName})...`);
+      } catch (err) {
+        console.warn("SpeechSynthesis error:", err);
+        onSpeechComplete();
+      }
+    }, 40);
   }
 
   stopSpeaking() {
-    if (window.speechSynthesis) {
+    if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
+    const bot = window.robot3d || window.robotInstance;
+    if (bot && typeof bot.setExpression === "function") {
+      bot.setExpression("idle");
+    }
     this.notifyWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+  }
+
+  playDanceBeat(durationSec = 12.0) {
+    if (!this.soundEnabled) return;
+    this.ensureContext();
+    if (!this.audioCtx) return;
+
+    this.stopDanceBeat();
+    if (this.audioCtx.state === "suspended") {
+      this.audioCtx.resume();
+    }
+
+    // ========================================================
+    // MICHAEL JACKSON "BILLIE JEAN" SIGNATURE BASSLINE & GROOVE
+    // 118 BPM, F# Minor 8-note ostinato, 4-on-the-floor kick,
+    // crisp backbeat snare, ticking hi-hats & iconic "Hee-Hee" synth stab
+    // ========================================================
+    const bpm = 118;
+    const eighthNoteMs = (60 / bpm) * 1000 / 2; // ~254.2ms per eighth note
+    let currentStep = 0;
+    const totalSteps = Math.ceil((durationSec * 1000) / eighthNoteMs);
+
+    // Iconic 8-note F# minor ostinato bassline:
+    // F#2 (92.50) -> C#3 (138.59) -> E3 (164.81) -> F#3 (185.00) -> E3 (164.81) -> C#3 (138.59) -> B2 (123.47) -> C#3 (138.59)
+    const billieJeanBass = [92.50, 138.59, 164.81, 185.00, 164.81, 138.59, 123.47, 138.59];
+
+    const step = () => {
+      if (currentStep >= totalSteps) {
+        this.stopDanceBeat();
+        return;
+      }
+      if (!this.soundEnabled || !this.audioCtx) return;
+
+      const now = this.audioCtx.currentTime;
+      const beatInMeasure = currentStep % 8;
+
+      // 1. BILLIE JEAN PUNCHY ANALOG SYNTH BASS
+      try {
+        const bassFreq = billieJeanBass[beatInMeasure];
+        const bassOsc = this.audioCtx.createOscillator();
+        const bassGain = this.audioCtx.createGain();
+
+        // Punchy sawtooth/triangle blend for authentic 80s analog bass
+        bassOsc.type = "sawtooth";
+        bassOsc.frequency.setValueAtTime(bassFreq, now);
+
+        // Sub-octave reinforcement
+        const subOsc = this.audioCtx.createOscillator();
+        subOsc.type = "sine";
+        subOsc.frequency.setValueAtTime(bassFreq * 0.5, now);
+
+        const filter = this.audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(850, now);
+        filter.frequency.exponentialRampToValueAtTime(220, now + 0.20);
+
+        bassGain.gain.setValueAtTime(0.24, now);
+        bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        bassOsc.connect(filter);
+        subOsc.connect(filter);
+        filter.connect(bassGain);
+        bassGain.connect(this.audioCtx.destination);
+
+        bassOsc.start(now);
+        subOsc.start(now);
+        bassOsc.stop(now + 0.23);
+        subOsc.stop(now + 0.23);
+      } catch (e) {}
+
+      // 2. KICK DRUM (Beats 1 & 3: steps 0 and 4)
+      if (beatInMeasure === 0 || beatInMeasure === 4) {
+        try {
+          const kick = this.audioCtx.createOscillator();
+          const kickGain = this.audioCtx.createGain();
+          kick.type = "sine";
+          kick.frequency.setValueAtTime(145, now);
+          kick.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+          kickGain.gain.setValueAtTime(0.32, now);
+          kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          kick.connect(kickGain);
+          kickGain.connect(this.audioCtx.destination);
+          kick.start(now);
+          kick.stop(now + 0.19);
+        } catch (e) {}
+      }
+
+      // 3. CRISP BACKBEAT SNARE (Beats 2 & 4: steps 2 and 6)
+      if (beatInMeasure === 2 || beatInMeasure === 6) {
+        try {
+          // Snare tone body
+          const snareBody = this.audioCtx.createOscillator();
+          const snareBodyGain = this.audioCtx.createGain();
+          snareBody.type = "triangle";
+          snareBody.frequency.setValueAtTime(210, now);
+          snareBody.frequency.exponentialRampToValueAtTime(90, now + 0.12);
+          snareBodyGain.gain.setValueAtTime(0.18, now);
+          snareBodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          snareBody.connect(snareBodyGain);
+          snareBodyGain.connect(this.audioCtx.destination);
+          snareBody.start(now);
+          snareBody.stop(now + 0.13);
+
+          // Snare crisp noise rattle
+          const bufferSize = Math.floor(this.audioCtx.sampleRate * 0.14);
+          const noiseBuffer = this.audioCtx.createBuffer(1, bufferSize, this.audioCtx.sampleRate);
+          const noiseData = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            noiseData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.audioCtx.sampleRate * 0.035));
+          }
+          const noiseSrc = this.audioCtx.createBufferSource();
+          noiseSrc.buffer = noiseBuffer;
+          const noiseFilter = this.audioCtx.createBiquadFilter();
+          noiseFilter.type = "highpass";
+          noiseFilter.frequency.setValueAtTime(1200, now);
+          const noiseGain = this.audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(0.22, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          noiseSrc.connect(noiseFilter);
+          noiseFilter.connect(noiseGain);
+          noiseGain.connect(this.audioCtx.destination);
+          noiseSrc.start(now);
+          noiseSrc.stop(now + 0.15);
+        } catch (e) {}
+      }
+
+      // 4. METALLIC 16TH/8TH HI-HAT TICK
+      try {
+        const hatBuffer = this.audioCtx.createBuffer(1, Math.floor(this.audioCtx.sampleRate * 0.04), this.audioCtx.sampleRate);
+        const hatData = hatBuffer.getChannelData(0);
+        for (let i = 0; i < hatData.length; i++) {
+          hatData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.audioCtx.sampleRate * 0.008));
+        }
+        const hatSrc = this.audioCtx.createBufferSource();
+        hatSrc.buffer = hatBuffer;
+        const hatFilter = this.audioCtx.createBiquadFilter();
+        hatFilter.type = "highpass";
+        hatFilter.frequency.setValueAtTime(6500, now);
+        const hatGain = this.audioCtx.createGain();
+        hatGain.gain.setValueAtTime(0.09, now);
+        hatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        hatSrc.connect(hatFilter);
+        hatFilter.connect(hatGain);
+        hatGain.connect(this.audioCtx.destination);
+        hatSrc.start(now);
+        hatSrc.stop(now + 0.05);
+      } catch (e) {}
+
+      // 5. MJ SIGNATURE "HEE-HEE!" SYNTH STAB (Triggers at Toe-Stand Freeze: step 30 ~7.6s)
+      if (currentStep === 30 || currentStep === 12) {
+        try {
+          const heeOsc = this.audioCtx.createOscillator();
+          const heeGain = this.audioCtx.createGain();
+          heeOsc.type = "sawtooth";
+          heeOsc.frequency.setValueAtTime(980, now);
+          heeOsc.frequency.linearRampToValueAtTime(1420, now + 0.09);
+          heeOsc.frequency.exponentialRampToValueAtTime(1120, now + 0.28);
+          heeGain.gain.setValueAtTime(0.18, now);
+          heeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+          heeOsc.connect(heeGain);
+          heeGain.connect(this.audioCtx.destination);
+          heeOsc.start(now);
+          heeOsc.stop(now + 0.31);
+        } catch (e) {}
+      }
+
+      currentStep++;
+    };
+
+    // First beat immediate
+    step();
+    this.danceBeatInterval = setInterval(step, eighthNoteMs);
+  }
+
+  stopDanceBeat() {
+    if (this.danceBeatInterval) {
+      clearInterval(this.danceBeatInterval);
+      this.danceBeatInterval = null;
+    }
   }
 
   playVoiceCommandChime() {
@@ -460,20 +906,24 @@ class AudioEngine {
     this.isContinuous = !!continuous;
     this.recognition.continuous = !!continuous;
     this.recognition.interimResults = false;
+    this.recognition.maxAlternatives = 3;
     this.recognition.lang = "en-US";
     this.playClick();
-    this.notifyWaveform("listening", continuous ? "VOICE CMD ENGINE: CONTINUOUS LISTENING..." : "VOICE RECOGNITION: LISTENING...");
+    this.notifyWaveform("listening", continuous ? "VOICE ASSISTANT: LISTENING..." : "VOICE RECOGNITION: LISTENING...");
 
     this.recognition.onresult = (event) => {
+      // Discard microphone audio if robot is speaking to prevent self-triggering feedback loop
+      if (this.isSpeaking) return;
       const results = event.results;
+      if (!results || results.length === 0) return;
       const last = results[results.length - 1];
       const transcript = last[0].transcript;
       if (onResult) onResult(transcript, last.isFinal);
     };
 
     this.recognition.onerror = (e) => {
-      if (this.isContinuous && (e.error === "no-speech" || e.error === "network")) {
-        // Suppress non-fatal quiet errors in continuous voice mode
+      if (this.isContinuous && (e.error === "no-speech" || e.error === "network" || e.error === "aborted")) {
+        // Suppress non-fatal quiet errors/pauses in continuous voice assistant mode
         return;
       }
       this.isListening = false;
@@ -483,13 +933,22 @@ class AudioEngine {
 
     this.recognition.onend = () => {
       if (this.isContinuous && this.isListening) {
-        // Auto-reconnect in continuous voice mode
-        try {
-          this.recognition.start();
-          return;
-        } catch (err) {
-          // Fall through
-        }
+        // Auto-reconnect with safe delay to let Web Speech recognition session reset
+        clearTimeout(this.restartTimeout);
+        this.restartTimeout = setTimeout(() => {
+          if (this.isContinuous && this.isListening && this.recognition) {
+            try {
+              this.recognition.start();
+            } catch (err) {
+              setTimeout(() => {
+                if (this.isContinuous && this.isListening && this.recognition) {
+                  try { this.recognition.start(); } catch(e){}
+                }
+              }, 250);
+            }
+          }
+        }, 120);
+        return;
       }
       this.isListening = false;
       this.isContinuous = false;
@@ -506,103 +965,14 @@ class AudioEngine {
 
   stopListening() {
     this.isContinuous = false;
-    if (this.recognition && this.isListening) {
+    this.isListening = false;
+    clearTimeout(this.restartTimeout);
+    if (this.recognition) {
       try {
         this.recognition.stop();
       } catch (e) {}
-      this.isListening = false;
     }
     this.notifyWaveform("idle", "NEURAL AUDIO ENGINE: READY");
-  }
-
-  // ── TELEPHONY & LIVE VOICE CALL SFX ──────────────────────────────────────────
-
-  playCallRingtone() {
-    if (!this.soundEnabled) return;
-    this.stopCallRingtone();
-
-    const ringCycle = () => {
-      try {
-        const ctx = this.getAudioContext();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-
-        // Telephony Dual Tone Multi-Frequency: 440Hz + 480Hz
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc1.type = "sine";
-        osc1.frequency.setValueAtTime(440, now);
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(480, now);
-
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.setValueAtTime(0.09, now + 1.2);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
-
-        osc1.connect(gain);
-        osc2.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc1.start(now);
-        osc2.start(now);
-        osc1.stop(now + 1.25);
-        osc2.stop(now + 1.25);
-      } catch (e) {}
-    };
-
-    ringCycle();
-    this.ringInterval = setInterval(ringCycle, 2800);
-  }
-
-  stopCallRingtone() {
-    if (this.ringInterval) {
-      clearInterval(this.ringInterval);
-      this.ringInterval = null;
-    }
-  }
-
-  playCallConnect() {
-    if (!this.soundEnabled) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      [523.25, 659.25, 783.99].forEach((freq, i) => { // C5, E5, G5 ascending chord
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + i * 0.08);
-        gain.gain.setValueAtTime(0.12, now + i * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.28);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.08);
-        osc.stop(now + i * 0.08 + 0.28);
-      });
-    } catch (e) {}
-  }
-
-  playCallEnd() {
-    if (!this.soundEnabled) return;
-    try {
-      const ctx = this.getAudioContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      [392.00, 261.63].forEach((freq, i) => { // G4 -> C4 descending
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + i * 0.12);
-        gain.gain.setValueAtTime(0.12, now + i * 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.26);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.12);
-        osc.stop(now + i * 0.12 + 0.26);
-      });
-    } catch (e) {}
   }
 }
 
