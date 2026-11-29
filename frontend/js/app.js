@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const state = {
     subject: "General",
     mode: "standard", // standard, eli5, exam_prep
+    agentMode: false, // Autonomous Multi-Step AI Agent Mode
     currentQuiz: null,
     studyXP: parseInt(localStorage.getItem("nova_xp") || "120"),
     studyStreak: parseInt(localStorage.getItem("nova_streak") || "4"),
@@ -674,6 +675,8 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (action === "basic-science") {
         chatInput.value = "Explain basic science and the scientific method";
         sendMessage();
+      } else if (action === "ai-agent") {
+        toggleAIAgentMode();
       } else if (action === "camera-orbit") {
         if (camOrbitBtn) camOrbitBtn.click();
         else if (robot) robot.toggleOrbit();
@@ -1357,6 +1360,17 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
+    // AI AGENT MODE VOICE TOGGLE
+    if (/^(?:enable|disable|turn on|turn off|activate|deactivate|start|stop|toggle)\s+(?:the\s+)?(?:ai\s*agent|agent\s*mode|autonomous\s*agent)$/i.test(text)) {
+      const turnOn = !/\b(?:disable|turn off|deactivate|stop)\b/i.test(text);
+      const isActive = toggleAIAgentMode(turnOn);
+      return {
+        label: "AI Agent Mode",
+        spoken: isActive ? "AI Agent active." : "AI Agent off.",
+        feedback: isActive ? "🤖 Autonomous AI Agent Mode: ON" : "🤖 Autonomous AI Agent Mode: OFF"
+      };
+    }
+
     // GOOGLE SEARCH ENGINE COMMAND
     if (/\b(?:search\s+(?:in\s+|on\s+)?(?:the\s+)?google(?:\s+search(?:\s+engine)?)?|google\s+search(?:\s+engine)?|google)\b/i.test(text)) {
       const query = text.replace(/^(?:search\s+(?:in\s+|on\s+)?(?:the\s+)?google(?:\s+search(?:\s+engine)?)?|google\s+search(?:\s+engine)?|google)\s*(?:for|about|on)?\s*/i, "").trim() || "basic science";
@@ -1849,6 +1863,127 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // =========================================================
+  // AUTONOMOUS AI AGENT ORCHESTRATOR (Planning & Tool Execution)
+  // =========================================================
+  function toggleAIAgentMode(force = null) {
+    state.agentMode = force !== null ? Boolean(force) : !state.agentMode;
+    const agentBtn = document.getElementById("quick-agent-btn");
+    if (agentBtn) {
+      agentBtn.classList.toggle("active", state.agentMode);
+      agentBtn.innerHTML = state.agentMode ? "🤖 Agent Active" : "🤖 AI Agent";
+    }
+    if (chatInput) {
+      chatInput.placeholder = state.agentMode
+        ? "🤖 AI Agent Ready: Enter a multi-step goal (e.g. 'Research photosynthesis, save notes & quiz me')..."
+        : "Ask any question, scan textbook problem, or solve math... (e.g. 'explain Bayes Theorem' or tap 📷)";
+    }
+    if (window.AudioEngine) window.AudioEngine.playClick();
+    showVoiceToast(
+      state.agentMode
+        ? "🤖 AI Agent Mode Activated: Multi-step reasoning & tool execution enabled!"
+        : "🤖 AI Agent Mode Deactivated",
+      "executing",
+      2800
+    );
+    return state.agentMode;
+  }
+
+  async function executeAutonomousAgent(goal) {
+    if (robot) {
+      robot.setExpression("thinking");
+      robot.triggerOverdrive(2800);
+    }
+    updateNeuralWaveform("thinking", "AI AGENT: PLANNING & EXECUTING TOOLS...");
+    window.AudioEngine.playThinking();
+
+    const startTime = performance.now();
+    const botMsgEl = appendMessage("bot", `<div class="agent-trace-card"><div class="agent-trace-header"><span>🤖 AXIOM AI AGENT: PLANNING WORKFLOW...</span></div><div class="agent-trace-step">⏳ Analyzing goal & dispatching tools...</div></div>`);
+
+    try {
+      const resp = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          goal: goal,
+          subject: state.subject,
+          mode: state.mode,
+          api_key: customApiKey || null
+        })
+      });
+
+      if (!resp.ok) throw new Error(`Agent HTTP ${resp.status}`);
+      const data = await resp.json();
+      const elapsed = Math.round((performance.now() - startTime) * 10) / 10;
+      updateLatencyBadge(data.latency_ms || elapsed, data.agent || "AXIOM Autonomous AI Agent");
+
+      // Build Tool Trace HTML
+      const traceStepsHtml = (data.tool_traces || []).map(t => `
+        <div class="agent-trace-step">
+          <span class="agent-trace-tool">[Step ${t.step}: ${escapeHtml(t.tool)}]</span>
+          <span>✓ ${escapeHtml(t.summary)}</span>
+        </div>
+      `).join("");
+
+      const answerHtml = markedParse(data.final_answer || "");
+      const contentEl = botMsgEl.querySelector(".message-content");
+      if (contentEl) {
+        contentEl.innerHTML = `
+          <div class="agent-trace-card">
+            <div class="agent-trace-header">
+              <span>🤖 ${escapeHtml(data.agent || "AXIOM AI AGENT")}</span>
+              <span>⚡ ${data.latency_ms || elapsed} ms</span>
+            </div>
+            ${traceStepsHtml}
+          </div>
+          <div class="agent-final-output">${answerHtml}</div>
+        `;
+        MathGrapher.renderMath(contentEl);
+      }
+
+      // Execute Client Actions Autonomously
+      if (Array.isArray(data.client_actions)) {
+        for (const act of data.client_actions) {
+          if (act.type === "save_note" && typeof saveNote === "function") {
+            saveNote(act.title, act.content);
+            showVoiceToast(`📝 AI Agent saved study note: "${act.title}"`, "executing", 3200);
+          } else if (act.type === "set_outfit" && robot) {
+            robot.setOutfit(act.value);
+            syncOutfitUI(act.value);
+          } else if (act.type === "do_action" && robot) {
+            robot.doAction(act.value);
+          } else if (act.type === "open_url" && act.url) {
+            window.open(act.url, "_blank", "noopener,noreferrer");
+          } else if (act.type === "open_quiz" && window.ACADEMIC_TOPICS) {
+            const matchedTopic = window.ACADEMIC_TOPICS.find(t =>
+              t.id.includes(act.topic) || t.title.toLowerCase().includes(act.topic) || (t.subject && t.subject.toLowerCase().includes(act.topic))
+            ) || window.ACADEMIC_TOPICS[0];
+            if (matchedTopic && matchedTopic.quiz) {
+              setTimeout(() => openQuizModal(matchedTopic), 900);
+            }
+          }
+        }
+      }
+
+      if (robot) robot.smile(2500);
+      updateNeuralWaveform("idle", "AI AGENT: MISSION COMPLETE");
+      addXP(15);
+
+      if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
+        window.AudioEngine.speak(data.final_answer || "Task completed.");
+      }
+    } catch (err) {
+      console.warn("Agent execution fallback:", err);
+      const contentEl = botMsgEl.querySelector(".message-content");
+      if (contentEl) {
+        contentEl.innerHTML = `<div class="agent-trace-card"><div class="agent-trace-header"><span>🤖 AI Agent Fallback</span></div><div class="agent-trace-step">⚠️ Local reasoning mode engaged.</div></div><p>Could not reach backend agent; please check server connectivity.</p>`;
+      }
+      if (robot) robot.setExpression("idle");
+      updateNeuralWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+    }
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
   // 10. Message Processing Pipeline (Dual Engine: Instant Academic Core + FastAPI SSE)
   async function sendMessage() {
     const text = chatInput.value.trim();
@@ -1875,6 +2010,13 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       }
       appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${directCmd.feedback}</span>${directCmd.spoken ? `<p>${directCmd.spoken}</p>` : ''}</div>`);
+      return;
+    }
+
+    // Check if Autonomous AI Agent Mode is active or requested in prompt
+    const isAgentIntent = state.agentMode || /^(?:ai\s+)?agent\b/i.test(text) || /\b(?:ai\s+agent|autonomous\s+agent)\b/i.test(text);
+    if (isAgentIntent) {
+      await executeAutonomousAgent(text);
       return;
     }
 
