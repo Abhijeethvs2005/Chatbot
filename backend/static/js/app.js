@@ -1666,37 +1666,18 @@ document.addEventListener("DOMContentLoaded", () => {
       lastExecutedCmdText = normalizedPrompt;
       lastExecutedCmdTime = now;
 
-      if (hasWakeWord && window.AudioEngine.playAxiomWakeChime) {
-        window.AudioEngine.playAxiomWakeChime();
-      } else if (window.AudioEngine.playVoiceCommandChime) {
-        window.AudioEngine.playVoiceCommandChime();
-      }
+      showVoiceToast(`✨ ${cmd.feedback}`, "executing", 2800);
 
-      showVoiceToast(`✨ ${cmd.feedback}`, "executing", 3200);
-
-      const spokenResponse = cmd.spoken || "";
-
-      if (spokenResponse && window.AudioEngine.voiceEnabled) {
-        rememberSpokenText(spokenResponse);
-        window.AudioEngine.speak(spokenResponse, () => {
-          if (robot) robot.setExpression("speaking");
-        }, () => {
-          if (robot) robot.setExpression("idle");
-        });
-      }
-
+      // Voice Command executes visually and silently — never talks everything
       appendMessage("user", `🎙️ "${transcript}"`);
-      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${cmd.feedback}</span>${spokenResponse ? `<p>${spokenResponse}</p>` : ''}</div>`);
+      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${cmd.feedback}</span></div>`);
       return true;
     }
 
     lastExecutedCmdText = normalizedPrompt;
     lastExecutedCmdTime = now;
 
-    if (hasWakeWord && window.AudioEngine.playAxiomWakeChime) {
-      window.AudioEngine.playAxiomWakeChime();
-    }
-    showVoiceToast(`🔍 Axiom Query: "${cleanPrompt}"`, "executing", 2500);
+    showVoiceToast(`🔍 Axiom Query: "${cleanPrompt}"`, "executing", 2200);
     chatInput.value = cleanPrompt;
     sendMessage();
     return true;
@@ -1733,10 +1714,11 @@ document.addEventListener("DOMContentLoaded", () => {
         c.innerHTML = "🟢 Listening ('Hey Axiom')";
       });
       if (voiceToggleBtn) {
-        voiceToggleBtn.classList.add("active");
-        voiceToggleBtn.textContent = "🗣️ VOICE: ON";
+        const isVoiceOutOn = Boolean(window.AudioEngine && window.AudioEngine.voiceEnabled);
+        voiceToggleBtn.classList.toggle("active", isVoiceOutOn);
+        voiceToggleBtn.textContent = isVoiceOutOn ? "🗣️ VOICE: ON" : "🗣️ VOICE: OFF";
       }
-      showVoiceToast("🟢 Voice Assistant Online: Listening carefully for 'Hey Axiom' or commands!", "listening", 0);
+      showVoiceToast("🟢 Voice Command Active (Quiet Listening Mode)", "listening", 0);
     } else {
       if (voiceAssistantMasterBtn) {
         voiceAssistantMasterBtn.classList.remove("active");
@@ -1793,16 +1775,11 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // 2. Microphone access granted!
+    // 2. Microphone access granted — start listening quietly WITHOUT turning on TTS speech output
     if (voiceModal) voiceModal.classList.remove("active");
-    window.AudioEngine.setVoiceEnabled(true);
     syncVoiceAssistantUI(true);
 
-    if (!isSilentStartup && window.AudioEngine.playVoiceCommandChime) {
-      window.AudioEngine.playVoiceCommandChime();
-    }
-
-    showVoiceToast("🟢 Listening for 'Hey Axiom' or commands...", "listening", 3000);
+    showVoiceToast("🟢 Listening quietly for commands or questions...", "listening", 2500);
 
     // 3. Start Speech Recognition Engine (Continuous Hands-Free)
     window.AudioEngine.startListening(
@@ -2788,38 +2765,34 @@ Always double check starting assumptions, sign conventions, and ensure units are
     return html;
   }
 
-  // 19. Creator & Owner Entrance Welcome (Abhijeeth V S) - Smooth Single Welcome
+  // 19. Creator & Owner Entrance Welcome (Abhijeeth V S) - Strictly Once, Smooth & Glitch-Free
   let hasTriggeredEntranceGreeting = false;
 
   function welcomeOwnerOnEnter() {
     if (hasTriggeredEntranceGreeting) return;
+    try {
+      if (sessionStorage.getItem("axiom_welcomed_v1") === "true") return;
+      sessionStorage.setItem("axiom_welcomed_v1", "true");
+    } catch (e) {}
     hasTriggeredEntranceGreeting = true;
 
-    // 1. Visual HUD Welcome Toast
-    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online & Ready", "executing", 4500);
+    // 1. Visual HUD Welcome Toast (single clean banner, no audio stutter)
+    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online & Ready", "executing", 4200);
 
-    // 2. Slow, Gentle, Glitch-Free Entrance Welcome (waits 1.3s for WebGL & page layout to finish)
-    const executeSmoothWelcome = () => {
-      if (robot) {
-        if (typeof robot.smile === "function") {
-          robot.smile(5500);
-        } else {
-          robot.setExpression("happy");
-        }
-        if (typeof robot.hello === "function") {
-          robot.hello(null, { silent: true });
-        } else if (typeof robot.doAction === "function") {
-          robot.doAction("hello", null, 5.4, { silent: true });
-        }
-      }
-
-      if (window.AudioEngine && window.AudioEngine.playAxiomWakeChime) {
-        window.AudioEngine.playAxiomWakeChime();
-      }
+    // 2. Wait for WebGL first frames & layout stability, then run ONE smooth silent wave
+    const startSmoothWelcome = () => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (robot && typeof robot.hello === "function") {
+            robot.hello(null, { silent: true });
+          } else if (robot && typeof robot.doAction === "function") {
+            robot.doAction("hello", null, 4.8, { silent: true });
+          }
+        });
+      });
     };
 
-    // Wait 1300ms for full rendering stability before waving slowly & smoothly
-    setTimeout(executeSmoothWelcome, 1300);
+    setTimeout(startSmoothWelcome, 1450);
   }
 
   // Ensure Voice Assistant UI starts OFF as requested (user can click VOICE CMD / VOICE ASSISTANT anytime)
