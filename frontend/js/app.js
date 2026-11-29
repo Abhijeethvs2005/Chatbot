@@ -1324,6 +1324,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 2. GESTURES & ACTIONS
+    if (/\b(?:allow|enable|turn on|activate|start|open)?\s*(?:the\s*)?(?:mic|microphone|voice command|voice assistant|voice listening)\b/i.test(text)) {
+      activateVoiceAssistant(true);
+      return {
+        label: "Allow Microphone",
+        spoken: "Microphone access enabled and listening! Speak your question or robot command.",
+        feedback: "🎙️ Microphone Allowed & Voice Commands Active"
+      };
+    }
+
     if (/\b(?:dance|dance steps?|start dancing|do a dance|groove|breakdance|disco|dance moves?|show dance|show me some dance steps|robot dance|michael jackson|moonwalk)\b/i.test(text)) {
       if (robot) robot.dance();
       return {
@@ -1666,12 +1675,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 1. Explicitly request microphone access from browser
-    showVoiceToast("🎙️ Requesting microphone permission...", "listening", 0);
+    showVoiceToast("🎙️ Requesting microphone permission... Click 'Allow'", "listening", 0);
     const permResult = await window.AudioEngine.requestMicrophonePermission();
 
     if (!permResult.ok) {
       syncVoiceAssistantUI(false);
-      showVoiceToast("⚠️ Microphone access needed. Opening permission setup...", "executing", 2800);
+      showVoiceToast(`⚠️ Microphone access needed: ${permResult.error}`, "executing", 3500);
       if (voiceModal) {
         voiceModal.classList.add("active");
         if (voicePermissionFeedback) {
@@ -1679,7 +1688,7 @@ document.addEventListener("DOMContentLoaded", () => {
           voicePermissionFeedback.style.background = "rgba(239, 68, 68, 0.15)";
           voicePermissionFeedback.style.border = "1px solid #ef4444";
           voicePermissionFeedback.style.color = "#fca5a5";
-          voicePermissionFeedback.innerHTML = `⚠️ <strong>Microphone Access Needed (${permResult.error})</strong><br>Please click <strong>"Allow"</strong> in your browser popup, or enable microphone permissions in the URL bar settings.`;
+          voicePermissionFeedback.innerHTML = `⚠️ <strong>Microphone Access Needed:</strong> ${permResult.error}<br>Please click <strong>"Allow"</strong> on your browser prompt, or click the 🔒 icon in the URL bar and allow Microphone.`;
         }
       }
       return;
@@ -1694,9 +1703,11 @@ document.addEventListener("DOMContentLoaded", () => {
       window.AudioEngine.playVoiceCommandChime();
     }
 
+    showVoiceToast("🟢 Microphone Allowed! Listening for 'Hey Axiom' or commands...", "listening", 4000);
+
     // Speak welcome confirmation
     window.AudioEngine.speak(
-      "Voice assistant access granted, Abhijeeth! I can hear you clearly. Ask me any question or tell me what to do!",
+      "Microphone allowed, Abhijeeth! I can hear you clearly. Ask me any question or tell me what to do!",
       () => { if (robot) robot.setExpression("speaking"); },
       () => { if (robot) robot.setExpression("idle"); }
     );

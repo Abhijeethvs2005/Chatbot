@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AXIOM • Voice-Controlled 3D Robot &amp; AI Companion</title>
-  
+
   <!-- KaTeX for Rigorous Mathematical Equations (Local + CDN fallback) -->
   <link rel="stylesheet" href="/static/vendor/katex.min.css">
   <script src="/static/vendor/katex.min.js"></script>
@@ -21,6 +22,7 @@
   <!-- Robot System Stylesheet -->
   <link rel="stylesheet" href="/static/css/style.css?v=6.1.0">
 </head>
+
 <body class="theme-amber">
   <div class="app-shell">
     <!-- Top Mecha Navigation Bar -->
@@ -32,7 +34,8 @@
 
       <!-- Theme Switcher -->
       <div class="theme-selector" title="Switch 3D Robot System Theme">
-        <span style="font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-right: 4px;">THEME:</span>
+        <span
+          style="font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-right: 4px;">THEME:</span>
         <div class="theme-pill" data-theme="cyber_cyan" title="Cyber Cyan Mecha"></div>
         <div class="theme-pill active" data-theme="amber_hazard" title="Amber Industrial Hazard (Default Orange)"></div>
         <div class="theme-pill" data-theme="quantum_violet" title="Quantum Void Nebula"></div>
@@ -57,11 +60,16 @@
 
       <!-- Controls -->
       <div style="display: flex; align-items: center; gap: 8px;">
-        <button id="scan-question-header-btn" class="btn-sm scan-glow-btn" title="Scan or Upload Question / Mathematical Formula with Camera">📷 SCAN QUESTION</button>
-        <button id="voice-assistant-master-btn" class="btn-sm voice-assistant-glow-btn" title="Grant Microphone Access &amp; Activate Full Voice Assistant">🎙️ VOICE ASSISTANT</button>
-        <button id="settings-btn" class="btn-sm" title="Configure AI Engine &amp; API Key">⚙️ API KEY <span id="api-status-dot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#64748b; margin-left:4px; vertical-align:middle;"></span></button>
+        <button id="scan-question-header-btn" class="btn-sm scan-glow-btn"
+          title="Scan or Upload Question / Mathematical Formula with Camera">📷 SCAN QUESTION</button>
+        <button id="voice-assistant-master-btn" class="btn-sm voice-assistant-glow-btn"
+          title="Grant Microphone Access &amp; Activate Full Voice Assistant">🎙️ VOICE ASSISTANT</button>
+        <button id="settings-btn" class="btn-sm" title="Configure AI Engine &amp; API Key">⚙️ API KEY <span
+            id="api-status-dot"
+            style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#64748b; margin-left:4px; vertical-align:middle;"></span></button>
         <button id="sound-toggle-btn" class="btn-sm active" title="Robot Servo &amp; Audio SFX: ON">🔊 SFX</button>
-        <button id="voice-toggle-btn" class="btn-sm active" title="Speech Synthesis (TTS): ON / OFF">🗣️ VOICE: ON</button>
+        <button id="voice-toggle-btn" class="btn-sm active" title="Speech Synthesis (TTS): ON / OFF">🗣️ VOICE:
+          ON</button>
         <button id="notes-toggle-btn" class="btn-sm">🎒 NOTES</button>
         <button id="maker-notes-btn" class="btn-sm">🛠️ SYSTEM</button>
       </div>
@@ -102,12 +110,21 @@
         <!-- Wardrobe / Outfits Selector -->
         <div class="hud-wardrobe-bar">
           <span class="wardrobe-label">👗 OUTFIT:</span>
-          <button class="outfit-pill active" data-outfit="suit" title="Disciplined Bespoke Tailored Suit, Shoulder Epaulettes, Gold Crest, Crisp Poplin Shirt, Silk Tie, Belt &amp; Oxford Shoes">👔 Disciplined Suit</button>
-          <button class="outfit-pill" data-outfit="cyber" title="Next-Gen 2026 Cyber Android V2.0 Armor Plates, Quantum Arc Reactor &amp; Glowing Waveguides">⚡ Cyber Android V2</button>
-          <button class="outfit-pill" data-outfit="student" title="Navy Uniform Blazer, White Collared Shirt, Red Tie &amp; Academic Shield Crest">🎓 Student Uniform</button>
-          <button class="outfit-pill" data-outfit="scientist" title="White Lab Coat, ID Badge, Stethoscope, Pens &amp; Smart Spectacles">🥼 Scientist Coat</button>
-          <button class="outfit-pill" data-outfit="hoodie" title="Streetwear Hoodie, Pouch, Drawstrings, Neon Symbol &amp; Denim Jeans">🧥 Streetwear Hoodie</button>
-          <button class="outfit-pill" data-outfit="astronaut" title="Pressurized Lunar EVA Suit, Mission Patch, O2 Valves &amp; Backpack">🚀 Astronaut Suit</button>
+          <button class="outfit-pill active" data-outfit="suit"
+            title="Disciplined Bespoke Tailored Suit, Shoulder Epaulettes, Gold Crest, Crisp Poplin Shirt, Silk Tie, Belt &amp; Oxford Shoes">👔
+            Disciplined Suit</button>
+          <button class="outfit-pill" data-outfit="cyber"
+            title="Next-Gen 2026 Cyber Android V2.0 Armor Plates, Quantum Arc Reactor &amp; Glowing Waveguides">⚡ Cyber
+            Android V2</button>
+          <button class="outfit-pill" data-outfit="student"
+            title="Navy Uniform Blazer, White Collared Shirt, Red Tie &amp; Academic Shield Crest">🎓 Student
+            Uniform</button>
+          <button class="outfit-pill" data-outfit="scientist"
+            title="White Lab Coat, ID Badge, Stethoscope, Pens &amp; Smart Spectacles">🥼 Scientist Coat</button>
+          <button class="outfit-pill" data-outfit="hoodie"
+            title="Streetwear Hoodie, Pouch, Drawstrings, Neon Symbol &amp; Denim Jeans">🧥 Streetwear Hoodie</button>
+          <button class="outfit-pill" data-outfit="astronaut"
+            title="Pressurized Lunar EVA Suit, Mission Patch, O2 Valves &amp; Backpack">🚀 Astronaut Suit</button>
         </div>
 
         <!-- 3D Orbit & Zoom Control Hint -->
@@ -121,26 +138,34 @@
         <!-- Floating Voice Command Live HUD Toast -->
         <div id="voice-toast" class="voice-toast hidden">
           <span class="voice-toast-dot"></span>
-          <span class="voice-toast-text" id="voice-toast-text">🎙️ Say "Hey Axiom" • "Hey Axiom, wear suit" • "Hey Axiom, salute"...</span>
+          <span class="voice-toast-text" id="voice-toast-text">🎙️ Say "Hey Axiom" • "Hey Axiom, wear suit" • "Hey
+            Axiom, salute"...</span>
         </div>
 
         <!-- Unified Stepped HUD Deck (Interactive Actions Tier & Viewport Controls Tier) -->
         <div class="hud-stepped-deck" id="hud-stepped-deck">
           <!-- Robot Interactive Actions & Gestures Tier -->
           <div class="hud-actions-bar">
-            <button class="action-btn" id="act-hello-btn" title="Friendly Wave Greeting &amp; Cheerful Glow">👋 Hello</button>
-            <button class="action-btn" id="act-hifi-btn" title="Interactive High-Five - Lift hand and tap to slap!">✋ High-Five</button>
-            <button class="action-btn" id="act-dance-btn" title="Michael Jackson Signature Dance Moves &amp; Billie Jean Groove!">🕺🏻 Dance</button>
-            <button class="action-btn" id="act-salute-btn" title="Military / Mecha Salute Standing at Attention">🫡 Salute</button>
-            <button class="action-btn" id="act-kiss-btn" title="Sweeping Flying Kiss with Floating 3D Glowing Hearts">💋 Flying Kiss</button>
+            <button class="action-btn" id="act-hello-btn" title="Friendly Wave Greeting &amp; Cheerful Glow">👋
+              Hello</button>
+            <button class="action-btn" id="act-hifi-btn" title="Interactive High-Five - Lift hand and tap to slap!">✋
+              High-Five</button>
+            <button class="action-btn" id="act-dance-btn"
+              title="Michael Jackson Signature Dance Moves &amp; Billie Jean Groove!">🕺🏻 Dance</button>
+            <button class="action-btn" id="act-salute-btn" title="Military / Mecha Salute Standing at Attention">🫡
+              Salute</button>
+            <button class="action-btn" id="act-kiss-btn" title="Sweeping Flying Kiss with Floating 3D Glowing Hearts">💋
+              Flying Kiss</button>
             <button class="action-btn" id="act-bye-btn" title="Warm Farewell Wave with Gentle Head Tilt">👋 Bye</button>
           </div>
 
           <!-- Viewport & Camera Navigation -->
           <div class="hud-bottom-bar">
             <span class="hud-deck-tag">VIEWPORT</span>
-            <button class="hud-btn voice-cmd-btn" id="voice-cmd-btn" title="Toggle Hands-Free Voice Command Operation (speak commands to control robot)">🎙️ VOICE CMD</button>
-            <button class="hud-btn overdrive-btn" id="overdrive-btn" title="Trigger high-speed thinking mode">⚡ OVERDRIVE</button>
+            <button class="hud-btn voice-cmd-btn" id="voice-cmd-btn"
+              title="Toggle Hands-Free Voice Command Operation (speak commands to control robot)">🎙️ VOICE CMD</button>
+            <button class="hud-btn overdrive-btn" id="overdrive-btn" title="Trigger high-speed thinking mode">⚡
+              OVERDRIVE</button>
             <button class="hud-btn" id="cam-command-btn" title="Full chassis &amp; body view">🎥 FULL</button>
             <button class="hud-btn" id="cam-orbit-btn" title="Toggle 360° cinematic orbit mode">🔄 ORBIT</button>
             <button class="hud-btn" id="cam-reset-btn" title="Reset camera view">↺ RESET</button>
@@ -165,7 +190,9 @@
           </div>
 
           <div style="display: flex; align-items: center; gap: 8px;">
-            <button id="edu-resources-btn" class="hud-btn" style="padding: 5px 12px; font-size: 11px; background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent);" title="Open Curated Educational Resource Cheat Sheets & Study Roadmaps">📚 RESOURCES</button>
+            <button id="edu-resources-btn" class="hud-btn"
+              style="padding: 5px 12px; font-size: 11px; background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent);"
+              title="Open Curated Educational Resource Cheat Sheets & Study Roadmaps">📚 RESOURCES</button>
             <div class="eli5-control" title="Explain Like I'm 5 (Intuitive Student Analogies)">
               <span>ELI5</span>
               <label class="switch">
@@ -183,27 +210,46 @@
             <div class="message-bubble">
               <div class="sender-tag">
                 <span class="sender-name">AXIOM // Autonomous Quantum Core</span>
-                <span style="color: #22c55e; font-size: 10px; font-weight: 700;">[OWNER: ABHIJEETH V S • WAKE: "HEY AXIOM"]</span>
+                <span style="color: #22c55e; font-size: 10px; font-weight: 700;">[OWNER: ABHIJEETH V S • WAKE: "HEY
+                  AXIOM"]</span>
               </div>
               <div class="message-content">
                 <div class="topic-header">
-                  <span class="badge accuracy-badge" style="background: rgba(147, 51, 234, 0.2); border-color: #a855f7; color: #c084fc;">👑 Owner &amp; Creator Recognized</span>
+                  <span class="badge accuracy-badge"
+                    style="background: rgba(147, 51, 234, 0.2); border-color: #a855f7; color: #c084fc;">👑 Owner &amp;
+                    Creator Recognized</span>
                   <h3>Welcome Back, Abhijeeth! Axiom System Online 👋</h3>
                 </div>
-                <p>Welcome to your personal cybernetic laboratory, <strong>Abhijeeth V S</strong>! All humanoid biomechanics, facial kinematics, voice recognition, and academic quantum cores are fully operational and waiting for your command. Speak <strong>"Hey Axiom"</strong> anytime hands-free!</p>
+                <p>Welcome to your personal cybernetic laboratory, <strong>Abhijeeth V S</strong>! All humanoid
+                  biomechanics, facial kinematics, voice recognition, and academic quantum cores are fully operational
+                  and waiting for your command. Speak <strong>"Hey Axiom"</strong> anytime hands-free!</p>
                 <br>
                 <div class="analogy-box">
                   <div class="box-title">⚡ Axiom Operational Capabilities for Abhijeeth:</div>
                   <ul style="padding-left: 20px; margin-top: 6px;">
-                    <li><strong>🎙️ Voice Command Operation (Call: <em>"Hey Axiom"</em>):</strong> Speak <em>"Hey Axiom"</em> to wake me up! You can give direct commands like: <em>"Hey Axiom, wear suit"</em>, <em>"Hey Axiom, salute"</em>, <em>"Hey Axiom, explain Bayes' Theorem"</em>, or <em>"Hey Axiom, wave hello"</em>.</li>
-                    <li><strong>NOVA-X Cyber Android Chassis:</strong> Sleek aerodynamic ceramic composite armor shells, pulsating multi-ring quantum singularity arc reactor with magnetic containment torus, glowing neon waveguides, and mag-lev hover boots.</li>
-                    <li><strong>Anatomical Facial Realism:</strong> Handsome masculine human facial anatomy with photorealistic cornea reflections, crystalline iris depth, pupil dilation, articulated lips, teeth, tongue, and modern quiff hair.</li>
-                    <li><strong>Complete Wardrobe System:</strong> Seamlessly transform between ⚡ Cyber Android V2, 👔 Disciplined Suit, 🎓 Student Uniform, 🥼 Scientist Lab Coat, 🧥 Streetwear Hoodie, and 🚀 Astronaut Suit.</li>
-                    <li><strong>Interactive Gestures &amp; SFX:</strong> Tap <strong>✋ High-Five</strong>, <strong>👋 Hello</strong>, <strong>👋 Bye</strong>, <strong>💋 Flying Kiss</strong>, or <strong>🫡 Salute</strong>!</li>
-                    <li><strong>Next-Gen Multimodal Terminal:</strong> Real-time neural audio frequency visualizer, quick action chips, and sub-10ms KaTeX STEM knowledge core.</li>
+                    <li><strong>🎙️ Voice Command Operation (Call: <em>"Hey Axiom"</em>):</strong> Speak <em>"Hey
+                        Axiom"</em> to wake me up! You can give direct commands like: <em>"Hey Axiom, wear suit"</em>,
+                      <em>"Hey Axiom, salute"</em>, <em>"Hey Axiom, explain Bayes' Theorem"</em>, or <em>"Hey Axiom,
+                        wave hello"</em>.</li>
+                    <li><strong>NOVA-X Cyber Android Chassis:</strong> Sleek aerodynamic ceramic composite armor shells,
+                      pulsating multi-ring quantum singularity arc reactor with magnetic containment torus, glowing neon
+                      waveguides, and mag-lev hover boots.</li>
+                    <li><strong>Anatomical Facial Realism:</strong> Handsome masculine human facial anatomy with
+                      photorealistic cornea reflections, crystalline iris depth, pupil dilation, articulated lips,
+                      teeth, tongue, and modern quiff hair.</li>
+                    <li><strong>Complete Wardrobe System:</strong> Seamlessly transform between ⚡ Cyber Android V2, 👔
+                      Disciplined Suit, 🎓 Student Uniform, 🥼 Scientist Lab Coat, 🧥 Streetwear Hoodie, and 🚀
+                      Astronaut Suit.</li>
+                    <li><strong>Interactive Gestures &amp; SFX:</strong> Tap <strong>✋ High-Five</strong>, <strong>👋
+                        Hello</strong>, <strong>👋 Bye</strong>, <strong>💋 Flying Kiss</strong>, or <strong>🫡
+                        Salute</strong>!</li>
+                    <li><strong>Next-Gen Multimodal Terminal:</strong> Real-time neural audio frequency visualizer,
+                      quick action chips, and sub-10ms KaTeX STEM knowledge core.</li>
                   </ul>
                 </div>
-                <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 8px;">Click <strong>🎙️ VOICE ASSISTANT</strong> in the header to grant microphone access, then say <strong>"Hey Axiom"</strong>!</p>
+                <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 8px;">Click <strong>🎙️ VOICE
+                    ASSISTANT</strong> in the header to grant microphone access, then say <strong>"Hey Axiom"</strong>!
+                </p>
               </div>
             </div>
           </div>
@@ -211,22 +257,39 @@
 
         <!-- Quick Prompts Bar -->
         <div class="quick-prompts-row">
-          <button class="quick-prompt" data-prompt="Explain Bayes' Theorem with formula and medical diagnosis example">📐 Bayes' Theorem</button>
-          <button class="quick-prompt" data-prompt="What is Einstein's Special Relativity and Time Dilation?">⚛️ Special Relativity</button>
-          <button class="quick-prompt" data-prompt="How do Transformers and Self-Attention work in LLMs?">💻 Transformers & AI</button>
-          <button class="quick-prompt" data-prompt="Explain CRISPR-Cas9 precision gene editing mechanism">🧬 CRISPR Gene Editing</button>
-          <button class="quick-prompt" data-prompt="What is Le Chatelier's Principle in Chemical Equilibrium?">🧪 Le Chatelier's Shift</button>
-          <button class="quick-prompt" data-prompt="How does Spaced Repetition conquer the Ebbinghaus Forgetting Curve?">🧠 Spaced Repetition</button>
-          <button class="quick-prompt" data-prompt="Define serendipity with etymology and pronunciation">📖 Define Serendipity</button>
-          <button class="quick-prompt" data-prompt="Give me the Word of the Day with full pronunciation, definitions, and word history">✨ Word of the Day</button>
-          <button class="quick-prompt" data-prompt="Teach me the 7 C's of Effective Communication with examples">🗣️ 7 C's Communication</button>
-          <button class="quick-prompt" data-prompt="How do I answer interview questions using the STAR Method?">💼 STAR Interview Method</button>
-          <button class="quick-prompt" data-prompt="Explain Derivatives and the Chain Rule in Calculus">📐 Chain Rule</button>
-          <button class="quick-prompt" data-prompt="How does Newton's Third Law work? Give me an analogy">⚛️ Newton's 3rd Law</button>
-          <button class="quick-prompt" data-prompt="Why is QuickSort average O(n log n) but worst-case O(n^2)?">💻 QuickSort Proof</button>
+          <button class="quick-prompt"
+            data-prompt="Explain Bayes' Theorem with formula and medical diagnosis example">📐 Bayes' Theorem</button>
+          <button class="quick-prompt" data-prompt="What is Einstein's Special Relativity and Time Dilation?">⚛️ Special
+            Relativity</button>
+          <button class="quick-prompt" data-prompt="How do Transformers and Self-Attention work in LLMs?">💻
+            Transformers & AI</button>
+          <button class="quick-prompt" data-prompt="Explain CRISPR-Cas9 precision gene editing mechanism">🧬 CRISPR Gene
+            Editing</button>
+          <button class="quick-prompt" data-prompt="What is Le Chatelier's Principle in Chemical Equilibrium?">🧪 Le
+            Chatelier's Shift</button>
+          <button class="quick-prompt"
+            data-prompt="How does Spaced Repetition conquer the Ebbinghaus Forgetting Curve?">🧠 Spaced
+            Repetition</button>
+          <button class="quick-prompt" data-prompt="Define serendipity with etymology and pronunciation">📖 Define
+            Serendipity</button>
+          <button class="quick-prompt"
+            data-prompt="Give me the Word of the Day with full pronunciation, definitions, and word history">✨ Word of
+            the Day</button>
+          <button class="quick-prompt" data-prompt="Teach me the 7 C's of Effective Communication with examples">🗣️ 7
+            C's Communication</button>
+          <button class="quick-prompt" data-prompt="How do I answer interview questions using the STAR Method?">💼 STAR
+            Interview Method</button>
+          <button class="quick-prompt" data-prompt="Explain Derivatives and the Chain Rule in Calculus">📐 Chain
+            Rule</button>
+          <button class="quick-prompt" data-prompt="How does Newton's Third Law work? Give me an analogy">⚛️ Newton's
+            3rd Law</button>
+          <button class="quick-prompt" data-prompt="Why is QuickSort average O(n log n) but worst-case O(n^2)?">💻
+            QuickSort Proof</button>
           <button class="quick-prompt" data-prompt="How does DNA Polymerase replicate DNA?">🧬 DNA Replication</button>
-          <button class="quick-prompt" data-prompt="What is Gibbs Free Energy and spontaneity?">🧪 Gibbs Free Energy</button>
-          <button class="quick-prompt" data-prompt="Explain the Feynman Technique for exam revision">🧠 Feynman Technique</button>
+          <button class="quick-prompt" data-prompt="What is Gibbs Free Energy and spontaneity?">🧪 Gibbs Free
+            Energy</button>
+          <button class="quick-prompt" data-prompt="Explain the Feynman Technique for exam revision">🧠 Feynman
+            Technique</button>
         </div>
 
         <!-- Input Console -->
@@ -249,21 +312,31 @@
 
           <!-- Glassmorphism Quick Action Chips (Order-Wise Flow) -->
           <div class="chat-quick-actions">
-            <button class="quick-chip active" data-action="outfit-suit" title="Equip Disciplined Bespoke Suit">👔 Suit</button>
-            <button class="quick-chip" data-action="outfit-cyber" title="Equip Next-Gen Cyber Android V2.0">⚡ V2 Cyber</button>
+            <button class="quick-chip active" data-action="outfit-suit" title="Equip Disciplined Bespoke Suit">👔
+              Suit</button>
+            <button class="quick-chip" data-action="outfit-cyber" title="Equip Next-Gen Cyber Android V2.0">⚡ V2
+              Cyber</button>
             <button class="quick-chip" data-action="gesture-hello" title="Friendly Wave Greeting">👋 Hello</button>
             <button class="quick-chip" data-action="gesture-hifi" title="Interactive High-Five">✋ High-Five</button>
-            <button class="quick-chip" data-action="gesture-dance" title="Perform Michael Jackson Dance Moves">🕺🏻 Dance</button>
+            <button class="quick-chip" data-action="gesture-dance" title="Perform Michael Jackson Dance Moves">🕺🏻
+              Dance</button>
             <button class="quick-chip" data-action="gesture-salute" title="Salute at Attention">🫡 Salute</button>
-            <button class="quick-chip" data-action="gesture-kiss" title="Flying Kiss with 3D Glowing Hearts">💋 Kiss</button>
+            <button class="quick-chip" data-action="gesture-kiss" title="Flying Kiss with 3D Glowing Hearts">💋
+              Kiss</button>
             <button class="quick-chip" data-action="gesture-bye" title="Warm Farewell Wave">👋 Bye</button>
-            <button class="quick-chip scan-chip" data-action="scan-question" title="Optical Question Scanner: Scan or Upload Problem">📷 Scan Question</button>
+            <button class="quick-chip scan-chip" data-action="scan-question"
+              title="Optical Question Scanner: Scan or Upload Problem">📷 Scan Question</button>
+            <button class="quick-chip voice-cmd-chip" data-action="voice-toggle" id="quick-voice-btn"
+              title="Allow Microphone &amp; Start Voice Command Operation (Say 'Hey Axiom')">🎙️ Voice Command</button>
           </div>
 
           <div class="input-box">
-            <button id="scan-input-btn" class="input-icon-btn scan-icon-btn" title="Scan Question with Camera or Photo">📷</button>
+            <button id="scan-input-btn" class="input-icon-btn scan-icon-btn"
+              title="Scan Question with Camera or Photo">📷</button>
             <button id="mic-btn" class="input-icon-btn" title="Speak via microphone">🎤</button>
-            <input type="text" id="chat-input" placeholder="Ask any question, scan textbook problem, or solve math... (e.g. 'explain Bayes Theorem' or tap 📷)" autocomplete="off">
+            <input type="text" id="chat-input"
+              placeholder="Ask any question, scan textbook problem, or solve math... (e.g. 'explain Bayes Theorem' or tap 📷)"
+              autocomplete="off">
             <button id="send-btn" class="send-action-btn" title="Send Query">➔</button>
           </div>
 
@@ -289,7 +362,8 @@
     <!-- Active Recall Quiz Modal -->
     <div id="quiz-modal" class="modal-backdrop">
       <div class="modal-box">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
           <h3 style="font-family: var(--font-mono); color: var(--accent);">🎯 KNOWLEDGE CHECK</h3>
           <button id="close-quiz-btn" class="close-btn">&times;</button>
         </div>
@@ -300,75 +374,105 @@
     <!-- API Key Settings Modal -->
     <div id="settings-modal" class="modal-backdrop">
       <div class="modal-box">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
           <h3 style="font-family: var(--font-mono); color: var(--accent);">⚙️ AI ENGINE SETTINGS</h3>
           <button id="close-settings-btn" class="close-btn">&times;</button>
         </div>
         <div style="font-size: 13px; line-height: 1.6; color: #cbd5e1;">
           <!-- Status Banner -->
-          <div id="engine-status-box" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 6px; font-family: var(--font-mono); font-size: 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); color: #38bdf8;">
+          <div id="engine-status-box"
+            style="margin-bottom: 14px; padding: 10px 14px; border-radius: 6px; font-family: var(--font-mono); font-size: 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); color: #38bdf8;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <span id="engine-status-icon">⚡</span>
               <strong id="engine-status-title">Sub-10ms Offline Academic &amp; Math Engine Active</strong>
             </div>
-            <p id="engine-status-desc" style="margin-top: 4px; font-size: 11px; color: var(--text-dim);">Instant curriculum solver with zero latency. Add an OpenAI key below to enable live unrestricted AI generation.</p>
+            <p id="engine-status-desc" style="margin-top: 4px; font-size: 11px; color: var(--text-dim);">Instant
+              curriculum solver with zero latency. Add an OpenAI key below to enable live unrestricted AI generation.
+            </p>
           </div>
 
           <div style="margin-bottom: 12px;">
-            <label style="display: block; font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 6px;">OPENAI API KEY:</label>
-            <input type="password" id="custom-api-key-input" placeholder="sk-..." style="width: 100%; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; color: var(--text-main); font-family: var(--font-mono); font-size: 13px; outline: none;">
+            <label
+              style="display: block; font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 6px;">OPENAI
+              API KEY:</label>
+            <input type="password" id="custom-api-key-input" placeholder="sk-..."
+              style="width: 100%; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; color: var(--text-main); font-family: var(--font-mono); font-size: 13px; outline: none;">
           </div>
 
           <!-- Feedback message from Test Key -->
-          <div id="key-test-feedback" style="display: none; margin-bottom: 12px; padding: 8px 12px; border-radius: 6px; font-size: 11.5px; font-family: var(--font-mono);"></div>
+          <div id="key-test-feedback"
+            style="display: none; margin-bottom: 12px; padding: 8px 12px; border-radius: 6px; font-size: 11.5px; font-family: var(--font-mono);">
+          </div>
 
           <div style="margin-bottom: 14px;">
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; color: #e2e8f0;">
-              <input type="checkbox" id="prefer-live-ai-checkbox" checked style="accent-color: var(--accent); cursor: pointer;">
+            <label
+              style="display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; color: #e2e8f0;">
+              <input type="checkbox" id="prefer-live-ai-checkbox" checked
+                style="accent-color: var(--accent); cursor: pointer;">
               <span>Route all conceptual questions to Live OpenAI (when key is present)</span>
             </label>
           </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-            <button id="clear-api-key-btn" class="btn-sm" style="border-color: #ef4444; color: #f87171;">Clear Key</button>
+            <button id="clear-api-key-btn" class="btn-sm" style="border-color: #ef4444; color: #f87171;">Clear
+              Key</button>
             <div style="display: flex; gap: 8px;">
-              <button id="test-api-key-btn" class="btn-sm" style="border-color: #38bdf8; color: #38bdf8;">🔍 Test Key</button>
-              <button id="save-api-key-btn" class="btn-sm" style="background: var(--accent); color: var(--bg-primary);">Save Key</button>
+              <button id="test-api-key-btn" class="btn-sm" style="border-color: #38bdf8; color: #38bdf8;">🔍 Test
+                Key</button>
+              <button id="save-api-key-btn" class="btn-sm"
+                style="background: var(--accent); color: var(--bg-primary);">Save Key</button>
             </div>
           </div>
 
           <!-- Voice Assistant Audio Persona & Model Settings -->
-          <div style="margin-top: 14px; margin-bottom: 14px; padding: 12px; border-radius: 8px; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25);">
+          <div
+            style="margin-top: 14px; margin-bottom: 14px; padding: 12px; border-radius: 8px; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-              <span style="font-family: var(--font-mono); font-size: 11.5px; color: #c084fc; font-weight: 600;">🎙️ AI VOICE PERSONA (WARM &amp; SOOTHING FEMALE)</span>
+              <span style="font-family: var(--font-mono); font-size: 11.5px; color: #c084fc; font-weight: 600;">🎙️ AI
+                VOICE PERSONA (WARM &amp; SOOTHING FEMALE)</span>
               <span style="font-size: 11px; color: #22c55e;">● Male Voice Filter: ACTIVE</span>
             </div>
-            
+
             <div style="margin-bottom: 10px;">
-              <label style="display: block; font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 4px;">SELECT FEMALE VOICE MODEL:</label>
-              <select id="voice-model-select" style="width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border-color); padding: 7px 10px; border-radius: 6px; color: var(--text-main); font-family: var(--font-mono); font-size: 12px; outline: none;">
+              <label
+                style="display: block; font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 4px;">SELECT
+                FEMALE VOICE MODEL:</label>
+              <select id="voice-model-select"
+                style="width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border-color); padding: 7px 10px; border-radius: 6px; color: var(--text-main); font-family: var(--font-mono); font-size: 12px; outline: none;">
                 <option value="">Auto-Detect Best Soothing Voice (Samantha / Warm Female)</option>
               </select>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
               <div>
-                <label style="display: block; font-size: 10.5px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 3px;">PITCH: <span id="pitch-val-label">1.0x</span> (Natural Tone)</label>
-                <input type="range" id="voice-pitch-slider" min="0.8" max="1.2" step="0.05" value="1.0" style="width: 100%; accent-color: #a855f7;">
+                <label
+                  style="display: block; font-size: 10.5px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 3px;">PITCH:
+                  <span id="pitch-val-label">1.0x</span> (Natural Tone)</label>
+                <input type="range" id="voice-pitch-slider" min="0.8" max="1.2" step="0.05" value="1.0"
+                  style="width: 100%; accent-color: #a855f7;">
               </div>
               <div>
-                <label style="display: block; font-size: 10.5px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 3px;">SPEED: <span id="rate-val-label">1.0x</span> (Relaxed)</label>
-                <input type="range" id="voice-rate-slider" min="0.8" max="1.2" step="0.05" value="0.98" style="width: 100%; accent-color: #a855f7;">
+                <label
+                  style="display: block; font-size: 10.5px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 3px;">SPEED:
+                  <span id="rate-val-label">1.0x</span> (Relaxed)</label>
+                <input type="range" id="voice-rate-slider" min="0.8" max="1.2" step="0.05" value="0.98"
+                  style="width: 100%; accent-color: #a855f7;">
               </div>
             </div>
 
             <div style="display: flex; justify-content: flex-end;">
-              <button id="test-voice-btn" class="btn-sm" style="border-color: #a855f7; color: #c084fc; background: rgba(168, 85, 247, 0.1);">🔊 Test Soothing Voice</button>
+              <button id="test-voice-btn" class="btn-sm"
+                style="border-color: #a855f7; color: #c084fc; background: rgba(168, 85, 247, 0.1);">🔊 Test Soothing
+                Voice</button>
             </div>
           </div>
 
-          <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 11px; color: var(--text-dim); line-height: 1.5;">
-            💡 <strong>Note:</strong> Need an API key? Generate one at <a href="https://platform.openai.com/api-keys" target="_blank" style="color: var(--accent); text-decoration: underline;">platform.openai.com</a> (requires active billing balance). Chatbot Abhi will work offline indefinitely with zero keys required!
+          <div
+            style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 11px; color: var(--text-dim); line-height: 1.5;">
+            💡 <strong>Note:</strong> Need an API key? Generate one at <a href="https://platform.openai.com/api-keys"
+              target="_blank" style="color: var(--accent); text-decoration: underline;">platform.openai.com</a>
+            (requires active billing balance). Chatbot Abhi will work offline indefinitely with zero keys required!
           </div>
         </div>
       </div>
@@ -377,7 +481,8 @@
     <!-- Maker Notes Modal -->
     <div id="maker-modal" class="modal-backdrop">
       <div class="modal-box">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
           <h3 style="font-family: var(--font-mono); color: var(--accent);">🛠️ ROBOT SYSTEM ARCHITECTURE</h3>
           <button id="close-maker-btn" class="close-btn">&times;</button>
         </div>
@@ -387,10 +492,14 @@
           <br>
           <p><strong>Architecture Highlights:</strong></p>
           <ul style="padding-left: 20px; margin-top: 6px;">
-            <li><strong>Procedural Mecha Assembly:</strong> 3D meshes generated purely via Three.js primitives and custom shaders with zero external downloads.</li>
-            <li><strong>Inverse Kinematics Tracking:</strong> Spring-damped vector projection following cursor coordinates in real-time.</li>
-            <li><strong>Dynamic Canvas Visor:</strong> High-resolution 2D canvas texture with scanline rasterization mapped onto 3D curved visor mesh.</li>
-            <li><strong>Sub-10ms Inference Core:</strong> High-precision STEM academic knowledge graph delivering answers under 10ms.</li>
+            <li><strong>Procedural Mecha Assembly:</strong> 3D meshes generated purely via Three.js primitives and
+              custom shaders with zero external downloads.</li>
+            <li><strong>Inverse Kinematics Tracking:</strong> Spring-damped vector projection following cursor
+              coordinates in real-time.</li>
+            <li><strong>Dynamic Canvas Visor:</strong> High-resolution 2D canvas texture with scanline rasterization
+              mapped onto 3D curved visor mesh.</li>
+            <li><strong>Sub-10ms Inference Core:</strong> High-precision STEM academic knowledge graph delivering
+              answers under 10ms.</li>
           </ul>
         </div>
       </div>
@@ -399,88 +508,123 @@
     <!-- Educational Resources & Study Roadmaps Modal -->
     <div id="resources-modal" class="modal-backdrop">
       <div class="modal-box" style="max-width: 680px; max-height: 85vh; display: flex; flex-direction: column;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
           <div>
-            <h3 style="font-family: var(--font-mono); color: var(--accent); margin: 0; font-size: 16px;">📚 EDUCATIONAL RESOURCES & FORMULA SHEETS</h3>
-            <p style="font-size: 11.5px; color: var(--text-dim); margin: 4px 0 0 0;">Curated high-yield academic cheat sheets & instant tutoring roadmaps</p>
+            <h3 style="font-family: var(--font-mono); color: var(--accent); margin: 0; font-size: 16px;">📚 EDUCATIONAL
+              RESOURCES & FORMULA SHEETS</h3>
+            <p style="font-size: 11.5px; color: var(--text-dim); margin: 4px 0 0 0;">Curated high-yield academic cheat
+              sheets & instant tutoring roadmaps</p>
           </div>
           <button id="close-resources-btn" class="close-btn">&times;</button>
         </div>
 
         <div style="overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 10px;">
           <!-- Resource Card 1 -->
-          <div class="resource-card" data-prompt="Explain Bayes' Theorem with formula and medical diagnosis example" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
+          <div class="resource-card" data-prompt="Explain Bayes' Theorem with formula and medical diagnosis example"
+            style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">📐 Bayes' Theorem & Conditional Probability</span>
-              <span class="badge" style="font-size: 10px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8;">Mathematics</span>
+              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">📐 Bayes' Theorem & Conditional
+                Probability</span>
+              <span class="badge"
+                style="font-size: 10px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8;">Mathematics</span>
             </div>
-            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Calculates updated posterior confidence as new evidence arrives. Solves diagnostic testing problems and avoids base rate fallacies.</p>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #38bdf8;">
+            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Calculates updated posterior confidence as
+              new evidence arrives. Solves diagnostic testing problems and avoids base rate fallacies.</p>
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #38bdf8;">
               <code>P(A|B) = [P(B|A) · P(A)] / P(B)</code>
               <span style="color: var(--accent);">Study Lesson ➔</span>
             </div>
           </div>
 
           <!-- Resource Card 2 -->
-          <div class="resource-card" data-prompt="What is Einstein's Special Relativity and Time Dilation?" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
+          <div class="resource-card" data-prompt="What is Einstein's Special Relativity and Time Dilation?"
+            style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">⚛️ Einstein's Special Relativity & Mass-Energy</span>
-              <span class="badge" style="font-size: 10px; background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid #c084fc;">Physics</span>
+              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">⚛️ Einstein's Special Relativity &
+                Mass-Energy</span>
+              <span class="badge"
+                style="font-size: 10px; background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid #c084fc;">Physics</span>
             </div>
-            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Invariant speed of light demands time dilation, length contraction, and mass-energy equivalence ($E = mc^2$).</p>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #c084fc;">
+            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Invariant speed of light demands time
+              dilation, length contraction, and mass-energy equivalence ($E = mc^2$).</p>
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #c084fc;">
               <code>E = mc² • Δt = γΔt₀</code>
               <span style="color: var(--accent);">Study Lesson ➔</span>
             </div>
           </div>
 
           <!-- Resource Card 3 -->
-          <div class="resource-card" data-prompt="How do Transformers and Self-Attention work in LLMs?" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
+          <div class="resource-card" data-prompt="How do Transformers and Self-Attention work in LLMs?"
+            style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">💻 Transformer Architecture & Self-Attention in LLMs</span>
-              <span class="badge" style="font-size: 10px; background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #4ade80;">Comp Sci</span>
+              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">💻 Transformer Architecture &
+                Self-Attention in LLMs</span>
+              <span class="badge"
+                style="font-size: 10px; background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #4ade80;">Comp
+                Sci</span>
             </div>
-            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Parallel token processing with Query, Key, and Value dot-product attention powering modern GPT and BERT models.</p>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #4ade80;">
+            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Parallel token processing with Query, Key,
+              and Value dot-product attention powering modern GPT and BERT models.</p>
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #4ade80;">
               <code>Attention(Q,K,V) = softmax(QKᵀ / √dₖ) V</code>
               <span style="color: var(--accent);">Study Lesson ➔</span>
             </div>
           </div>
 
           <!-- Resource Card 4 -->
-          <div class="resource-card" data-prompt="Explain CRISPR-Cas9 precision gene editing mechanism" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
+          <div class="resource-card" data-prompt="Explain CRISPR-Cas9 precision gene editing mechanism"
+            style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">🧬 CRISPR-Cas9 & Precision Genomic Engineering</span>
-              <span class="badge" style="font-size: 10px; background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid #f472b6;">Biology</span>
+              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">🧬 CRISPR-Cas9 & Precision Genomic
+                Engineering</span>
+              <span class="badge"
+                style="font-size: 10px; background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid #f472b6;">Biology</span>
             </div>
-            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Molecular scissors guided by 20-nt sgRNA to create double-strand breaks for knockout or knock-in repair.</p>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #f472b6;">
+            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Molecular scissors guided by 20-nt sgRNA to
+              create double-strand breaks for knockout or knock-in repair.</p>
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #f472b6;">
               <code>sgRNA + Cas9 ➔ PAM (5'-NGG-3') ➔ DSB</code>
               <span style="color: var(--accent);">Study Lesson ➔</span>
             </div>
           </div>
 
           <!-- Resource Card 5 -->
-          <div class="resource-card" data-prompt="What is Le Chatelier's Principle in Chemical Equilibrium?" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
+          <div class="resource-card" data-prompt="What is Le Chatelier's Principle in Chemical Equilibrium?"
+            style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">🧪 Chemical Equilibrium & Le Chatelier's Principle</span>
-              <span class="badge" style="font-size: 10px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #fbbf24;">Chemistry</span>
+              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">🧪 Chemical Equilibrium & Le
+                Chatelier's Principle</span>
+              <span class="badge"
+                style="font-size: 10px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #fbbf24;">Chemistry</span>
             </div>
-            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Predicts how systems shift under pressure, temperature, and concentration stresses (e.g. Haber-Bosch ammonia synthesis).</p>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #fbbf24;">
+            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Predicts how systems shift under pressure,
+              temperature, and concentration stresses (e.g. Haber-Bosch ammonia synthesis).</p>
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #fbbf24;">
               <code>K_eq = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ</code>
               <span style="color: var(--accent);">Study Lesson ➔</span>
             </div>
           </div>
 
           <!-- Resource Card 6 -->
-          <div class="resource-card" data-prompt="How does Spaced Repetition conquer the Ebbinghaus Forgetting Curve?" style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
+          <div class="resource-card" data-prompt="How does Spaced Repetition conquer the Ebbinghaus Forgetting Curve?"
+            style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.2); padding: 12px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">🧠 Spaced Repetition &amp; Cognitive Memory Retention</span>
-              <span class="badge" style="font-size: 10px; background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid #38bdf8;">Study Strategy</span>
+              <span style="font-size: 13.5px; font-weight: 600; color: #e2e8f0;">🧠 Spaced Repetition &amp; Cognitive
+                Memory Retention</span>
+              <span class="badge"
+                style="font-size: 10px; background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid #38bdf8;">Study
+                Strategy</span>
             </div>
-            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Schedules active recall at exponential intervals to flatten memory decay and achieve permanent retention.</p>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #38bdf8;">
+            <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 4px 0;">Schedules active recall at exponential
+              intervals to flatten memory decay and achieve permanent retention.</p>
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: #38bdf8;">
               <code>R = e^(-t/S) • Active Recall SRS</code>
               <span style="color: var(--accent);">Study Lesson ➔</span>
             </div>
@@ -492,36 +636,50 @@
     <!-- Voice Assistant Access & Microphone Permission Modal -->
     <div id="voice-modal" class="modal-backdrop">
       <div class="modal-box" style="max-width: 520px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-          <h3 style="font-family: var(--font-mono); color: var(--accent); margin: 0; font-size: 16px;">🎙️ VOICE ASSISTANT ACCESS</h3>
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+          <h3 style="font-family: var(--font-mono); color: var(--accent); margin: 0; font-size: 16px;">🎙️ VOICE
+            ASSISTANT ACCESS</h3>
           <button id="close-voice-modal-btn" class="close-btn">&times;</button>
         </div>
 
         <div style="font-size: 13px; line-height: 1.6; color: #cbd5e1;">
-          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); padding: 12px 14px; border-radius: 8px;">
+          <div
+            style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); padding: 12px 14px; border-radius: 8px;">
             <div style="font-size: 28px;">🎙️</div>
             <div>
-              <div style="font-weight: 700; color: #f1f5f9; font-size: 14px;">Axiom Voice Operation • Wake Word: "Hey Axiom"</div>
-              <div style="font-size: 12px; color: var(--text-dim);">Continuous hands-free speech recognition &amp; spoken AI voice responses</div>
+              <div style="font-weight: 700; color: #f1f5f9; font-size: 14px;">Axiom Voice Operation • Wake Word: "Hey
+                Axiom"</div>
+              <div style="font-size: 12px; color: var(--text-dim);">Continuous hands-free speech recognition &amp;
+                spoken AI voice responses</div>
             </div>
           </div>
 
-          <p style="margin-bottom: 12px;">To interact with <strong>Axiom</strong> hands-free using the voice command <strong>"Hey Axiom"</strong>, your browser needs microphone permission:</p>
+          <p style="margin-bottom: 12px;">To interact with <strong>Axiom</strong> hands-free using the voice command
+            <strong>"Hey Axiom"</strong>, your browser needs microphone permission:</p>
 
-          <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 16px; font-family: var(--font-mono); font-size: 11.5px;">
-            <div style="color: var(--accent); font-weight: 700; margin-bottom: 6px;">📋 How to Grant Microphone Access:</div>
+          <div
+            style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 16px; font-family: var(--font-mono); font-size: 11.5px;">
+            <div style="color: var(--accent); font-weight: 700; margin-bottom: 6px;">📋 How to Grant Microphone Access:
+            </div>
             <ol style="padding-left: 18px; margin: 0; display: flex; flex-direction: column; gap: 4px; color: #94a3b8;">
               <li>Click the <strong>"Grant Access &amp; Activate"</strong> button below.</li>
               <li>When your browser displays the popup, click <strong>"Allow"</strong>.</li>
-              <li>If already blocked, click the 🔒 / ⚙️ icon in your browser's address bar and set <em>Microphone</em> to <strong>Allow</strong>.</li>
+              <li>If already blocked, click the 🔒 / ⚙️ icon in your browser's address bar and set <em>Microphone</em>
+                to <strong>Allow</strong>.</li>
             </ol>
           </div>
 
-          <div id="voice-permission-feedback" style="display: none; margin-bottom: 14px; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono);"></div>
+          <div id="voice-permission-feedback"
+            style="display: none; margin-bottom: 14px; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: var(--font-mono);">
+          </div>
 
           <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button id="cancel-voice-modal-btn" class="btn-sm" style="border-color: #64748b; color: #94a3b8;">Cancel</button>
-            <button id="grant-mic-permission-btn" class="btn-sm" style="background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #ffffff; font-weight: 700; padding: 6px 16px; border: none; cursor: pointer; box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);">🎙️ Grant Access &amp; Activate</button>
+            <button id="cancel-voice-modal-btn" class="btn-sm"
+              style="border-color: #64748b; color: #94a3b8;">Cancel</button>
+            <button id="grant-mic-permission-btn" class="btn-sm"
+              style="background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #ffffff; font-weight: 700; padding: 6px 16px; border: none; cursor: pointer; box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);">🎙️
+              Grant Access &amp; Activate</button>
           </div>
         </div>
       </div>
@@ -535,7 +693,8 @@
             <span class="scanner-icon">📷</span>
             <div>
               <h3>AXIOM OPTICAL SCANNER &amp; PICTURE STUDIO</h3>
-              <p class="scanner-subtitle">Live Camera Capture with Permission Control &amp; Dedicated Picture Upload Lab</p>
+              <p class="scanner-subtitle">Live Camera Capture with Permission Control &amp; Dedicated Picture Upload Lab
+              </p>
             </div>
           </div>
           <button id="close-scanner-btn" class="close-btn" title="Close Scanner Studio">&times;</button>
@@ -573,9 +732,11 @@
             <div id="scanner-permission-prompt" class="scanner-permission-prompt hidden">
               <div class="permission-icon">📷</div>
               <h4>Camera Permission Required</h4>
-              <p>To take a live picture and solve your question, Axiom needs access to your camera. Click below to grant permission in your browser.</p>
+              <p>To take a live picture and solve your question, Axiom needs access to your camera. Click below to grant
+                permission in your browser.</p>
               <div style="display: flex; gap: 10px; margin-top: 14px; justify-content: center; flex-wrap: wrap;">
-                <button id="request-camera-perm-btn" class="btn-sm voice-assistant-glow-btn">📸 ALLOW CAMERA PERMISSION</button>
+                <button id="request-camera-perm-btn" class="btn-sm voice-assistant-glow-btn">📸 ALLOW CAMERA
+                  PERMISSION</button>
                 <button id="scanner-file-fallback-btn" class="btn-sm">📁 SWITCH TO PICTURE UPLOAD</button>
               </div>
             </div>
@@ -602,7 +763,8 @@
               <span class="capture-circle"></span>
               <span>📸 TAKE LIVE PICTURE</span>
             </button>
-            <button id="scanner-flip-cam-btn" class="scanner-btn-secondary" title="Switch between front and rear camera">
+            <button id="scanner-flip-cam-btn" class="scanner-btn-secondary"
+              title="Switch between front and rear camera">
               🔄 SWITCH CAM
             </button>
             <button id="goto-upload-deck-btn" class="scanner-btn-secondary" title="Open picture upload space">
@@ -649,11 +811,20 @@
 
         <!-- Sample STEM Problems Quick Select Bar -->
         <div class="scanner-samples-bar">
-          <span style="font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-right: 6px;">QUICK STEM SAMPLES:</span>
-          <button class="scanner-sample-pill" data-problem="Solve definite integral: \int_{0}^{1} x^2 e^x dx using integration by parts">📐 Calculus Integral</button>
-          <button class="scanner-sample-pill" data-problem="Calculate escape velocity from Earth given M = 5.972 \times 10^{24}\text{ kg} and R = 6371\text{ km}">⚛️ Physics Escape Velocity</button>
-          <button class="scanner-sample-pill" data-problem="Balance redox reaction: MnO4^- + Fe^2+ -> Mn^2+ + Fe^3+ in acidic solution">🧪 Chemistry Redox</button>
-          <button class="scanner-sample-pill" data-problem="Explain average vs worst-case time complexity of QuickSort and how randomized pivot prevents O(n^2)">💻 QuickSort Proof</button>
+          <span style="font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-right: 6px;">QUICK
+            STEM SAMPLES:</span>
+          f <button class="scanner-sample-pill"
+            data-problem="Solve definite integral: \int_{0}^{1} x^2 e^x dx using integration by parts">📐 Calculus
+            Integral</button>
+          <button class="scanner-sample-pill"
+            data-problem="Calculate escape velocity from Earth given M = 5.972 \times 10^{24}\text{ kg} and R = 6371\text{ km}">⚛️
+            Physics Escape Velocity</button>
+          <button class="scanner-sample-pill"
+            data-problem="Balance redox reaction: MnO4^- + Fe^2+ -> Mn^2+ + Fe^3+ in acidic solution">🧪 Chemistry
+            Redox</button>
+          <button class="scanner-sample-pill"
+            data-problem="Explain average vs worst-case time complexity of QuickSort and how randomized pivot prevents O(n^2)">💻
+            QuickSort Proof</button>
         </div>
       </div>
     </div>
@@ -666,4 +837,5 @@
   <script src="/static/js/robot3d.js?v=6.5.0"></script>
   <script src="/static/js/app.js?v=6.5.0"></script>
 </body>
+
 </html>
