@@ -2777,55 +2777,37 @@ Always double check starting assumptions, sign conventions, and ensure units are
     hasTriggeredEntranceGreeting = true;
 
     // 1. Visual HUD Welcome Toast
-    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online & Ready", "executing", 4000);
+    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online & Ready", "executing", 4500);
 
-    // 2. Ultra-Smooth Single Entrance Welcome (waits for initial layout & WebGL frame stabilization)
+    // 2. Slow, Gentle, Glitch-Free Entrance Welcome (waits 1.3s for WebGL & page layout to finish)
     const executeSmoothWelcome = () => {
       if (robot) {
         if (typeof robot.smile === "function") {
-          robot.smile(4200);
+          robot.smile(5500);
         } else {
           robot.setExpression("happy");
         }
         if (typeof robot.hello === "function") {
           robot.hello(null, { silent: true });
         } else if (typeof robot.doAction === "function") {
-          robot.doAction("hello", null, 3.2, { silent: true });
+          robot.doAction("hello", null, 5.4, { silent: true });
         }
       }
 
-      if (window.AudioEngine) {
-        if (window.AudioEngine.playAxiomWakeChime) {
-          window.AudioEngine.playAxiomWakeChime();
-        }
-        if (window.AudioEngine.voiceEnabled) {
-          window.AudioEngine.speak(
-            "Hello Abhijeeth, welcome!",
-            () => { if (robot) robot.setExpression("speaking"); },
-            () => { if (robot) robot.smile(1800); }
-          );
-        }
+      if (window.AudioEngine && window.AudioEngine.playAxiomWakeChime) {
+        window.AudioEngine.playAxiomWakeChime();
       }
     };
 
-    // Wait 850ms for WebGL shaders & layout frames to settle before starting entrance wave
-    setTimeout(executeSmoothWelcome, 850);
+    // Wait 1300ms for full rendering stability before waving slowly & smoothly
+    setTimeout(executeSmoothWelcome, 1300);
   }
 
-  // Auto-listen initialization: deferred cleanly to 4600ms so it never collides with entrance welcome
-  if (navigator.permissions && navigator.permissions.query) {
-    try {
-      navigator.permissions.query({ name: "microphone" }).then((perm) => {
-        if (perm.state === "granted") {
-          setTimeout(() => activateVoiceAssistant(true, { silentStartup: true }), 4600);
-        }
-        perm.onchange = () => {
-          if (perm.state === "granted") {
-            activateVoiceAssistant(true, { silentStartup: true });
-          }
-        };
-      }).catch(() => {});
-    } catch (e) {}
+  // Ensure Voice Assistant UI starts OFF as requested (user can click VOICE CMD / VOICE ASSISTANT anytime)
+  syncVoiceAssistantUI(false);
+  if (voiceToggleBtn) {
+    voiceToggleBtn.classList.remove("active");
+    voiceToggleBtn.textContent = "🗣️ VOICE: OFF";
   }
 
   // Trigger entrance welcome for Abhijeeth V S

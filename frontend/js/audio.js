@@ -7,7 +7,7 @@ class AudioEngine {
   constructor() {
     this.audioCtx = null;
     this.soundEnabled = true;
-    this.voiceEnabled = true; // Voice speech synthesis enabled by default
+    this.voiceEnabled = false; // Voice speech assistant turned OFF by default
     this.isListening = false;
     this.recognition = null;
     this.currentUtterance = null;
@@ -20,12 +20,10 @@ class AudioEngine {
     this.voiceRate = 0.98;
     this.preferredVoiceName = "";
     if (typeof localStorage !== "undefined") {
-      const storedVoice = localStorage.getItem("axiom_voice_enabled");
-      if (storedVoice !== null) {
-        this.voiceEnabled = storedVoice === "true";
-      } else {
-        this.voiceEnabled = true;
-      }
+      // Keep Voice Assistant OFF at startup unless user toggles it on explicitly
+      this.voiceEnabled = false;
+      localStorage.setItem("axiom_voice_enabled", "false");
+      localStorage.setItem("axiom_voice_cmd_active", "false");
       this.voicePitch = parseFloat(localStorage.getItem("axiom_voice_pitch") || "1.0");
       this.voiceRate = parseFloat(localStorage.getItem("axiom_voice_rate") || "0.98");
       this.preferredVoiceName = localStorage.getItem("axiom_voice_name") || "";
