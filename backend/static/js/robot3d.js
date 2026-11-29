@@ -268,13 +268,11 @@ class Robot3D {
     // 8. Setup Cursor Orbit & Zoom Event Listeners
     this.setupInteractions();
 
-    // Ensure accurate sizing immediately and on subsequent layout stabilization ticks
+    // Ensure accurate sizing immediately and on next frame (ResizeObserver handles dynamic updates cleanly)
     this.onResize();
     if (typeof requestAnimationFrame !== "undefined") {
       requestAnimationFrame(() => this.onResize());
     }
-    setTimeout(() => this.onResize(), 150);
-    setTimeout(() => this.onResize(), 600);
 
     if (typeof ResizeObserver !== "undefined" && this.container) {
       try {
@@ -1015,190 +1013,77 @@ class Robot3D {
     glabella.position.set(0, 0.145, 0.405);
     this.headGroup.add(glabella);
 
-    // Supraorbital Brow Ridge (Left & Right sculpted masculine brow arches)
-    [-0.19, 0.19].forEach((bx) => {
+    // Supraorbital Brow Ridge (Smooth, clean anatomical brow arches with clear skin)
+    [-0.195, 0.195].forEach((bx) => {
       const isLeft = bx < 0;
-      const browArchGeo = new THREE.SphereGeometry(0.14, 16, 16);
-      browArchGeo.scale(1.28, 0.42, 0.72);
+      const browArchGeo = new THREE.SphereGeometry(0.135, 20, 20);
+      browArchGeo.scale(1.24, 0.38, 0.68);
       const browArch = new THREE.Mesh(browArchGeo, this.matSkin);
-      browArch.position.set(bx, 0.150, 0.395);
-      browArch.rotation.z = isLeft ? -0.08 : 0.08;
+      browArch.position.set(bx, 0.172, 0.395);
+      browArch.rotation.z = isLeft ? -0.06 : 0.06;
       browArch.rotation.y = isLeft ? 0.12 : -0.12;
       this.headGroup.add(browArch);
     });
 
-    // Fronto-Temporal Planar Facets (Crisp architectural transition between forehead and temples)
-    [-0.24, 0.24].forEach((tx) => {
-      const isLeft = tx < 0;
-      const temporalGeo = new THREE.BoxGeometry(0.065, 0.18, 0.14);
-      const temporalPlane = new THREE.Mesh(temporalGeo, this.matSkin);
-      temporalPlane.position.set(tx, 0.20, 0.22);
-      temporalPlane.rotation.y = isLeft ? -0.42 : 0.42;
-      temporalPlane.rotation.z = isLeft ? 0.15 : -0.15;
-      this.headGroup.add(temporalPlane);
-
-      // Temporal Crest Line (Sharp highlight ridge defining lateral forehead angle)
-      const crestGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.18, 8);
-      const crest = new THREE.Mesh(crestGeo, this.matSkinHighlight);
-      crest.position.set(tx * 0.94, 0.21, 0.29);
-      crest.rotation.y = isLeft ? -0.35 : 0.35;
-      crest.rotation.z = isLeft ? 0.14 : -0.14;
-      this.headGroup.add(crest);
-    });
-
     // ==========================================
-    // 2. CHISELED ZYGOMATIC CHEEKBONES, HIGH SHELF & BUCCAL HOLLOW (FACE CUT)
+    // 2. SMOOTH, CLEAR-SKIN CHEEKS & SCULPTED MIDFACE (NO BOXY EDGES OR PATCHES)
     // ==========================================
-    [-0.205, 0.205].forEach((cx) => {
+    [-0.215, 0.215].forEach((cx) => {
       const isLeft = cx < 0;
 
-      // 2a. Zygomatic Bone Body (High, angular lateral cheekbone prominence)
-      const cheekGeo = new THREE.BoxGeometry(0.12, 0.10, 0.15);
+      // Smooth rounded cheekbone contour positioned on the lateral cheeks (keeps central face open)
+      const cheekGeo = new THREE.SphereGeometry(0.145, 24, 24);
+      cheekGeo.scale(0.88, 1.05, 0.85);
       const cheek = new THREE.Mesh(cheekGeo, this.matSkin);
-      cheek.position.set(cx, -0.012, 0.315);
-      cheek.rotation.y = isLeft ? 0.35 : -0.35;
-      cheek.rotation.z = isLeft ? -0.15 : 0.15;
-      cheek.rotation.x = -0.10;
+      cheek.position.set(cx, -0.025, 0.280);
+      cheek.rotation.y = isLeft ? 0.25 : -0.25;
       this.headGroup.add(cheek);
 
-      // 2b. High Zygomatic Arch Shelf (Horizontal high-fashion cheekbone ledge)
-      const archShelfGeo = new THREE.CylinderGeometry(0.016, 0.022, 0.19, 12);
-      archShelfGeo.scale(1.0, 1.0, 0.65);
-      const archShelf = new THREE.Mesh(archShelfGeo, this.matSkin);
-      archShelf.position.set(cx * 1.02, 0.005, 0.285);
-      archShelf.rotation.z = isLeft ? 1.45 : -1.45;
-      archShelf.rotation.y = isLeft ? -0.30 : 0.30;
-      archShelf.rotation.x = 0.12;
-      this.headGroup.add(archShelf);
-
-      // 2c. Specular Cheekbone Crest Highlight (Catches directional key light for razor-sharp cheek cut)
-      const crestGeo = new THREE.CylinderGeometry(0.006, 0.007, 0.17, 8);
-      const crest = new THREE.Mesh(crestGeo, this.matSkinHighlight);
-      crest.position.set(cx * 1.03, 0.016, 0.320);
-      crest.rotation.z = isLeft ? 1.45 : -1.45;
-      crest.rotation.y = isLeft ? -0.32 : 0.32;
-      crest.rotation.x = 0.10;
-      this.headGroup.add(crest);
-
-      // 2d. Chiseled Buccal Hollow (Sunken cheek cavity underneath the zygomatic shelf)
-      // This concavity between cheekbone and jawline creates the chiseled supermodel face cut
-      const buccalGeo = new THREE.BoxGeometry(0.065, 0.11, 0.13);
-      const buccalHollow = new THREE.Mesh(buccalGeo, this.matSkinShadow);
-      buccalHollow.position.set(cx * 0.88, -0.095, 0.285);
-      buccalHollow.rotation.y = isLeft ? 0.32 : -0.32;
-      buccalHollow.rotation.z = isLeft ? -0.10 : 0.10;
-      buccalHollow.rotation.x = 0.08;
-      this.headGroup.add(buccalHollow);
-
-      // 2e. Canine Fossa & Maxillary Midface Contour (slopes gracefully to mouth)
-      const maxillaGeo = new THREE.SphereGeometry(0.095, 16, 16);
-      maxillaGeo.scale(0.85, 1.20, 0.85);
-      const maxilla = new THREE.Mesh(maxillaGeo, this.matSkin);
-      maxilla.position.set(cx * 0.58, -0.075, 0.375);
-      maxilla.rotation.y = isLeft ? 0.22 : -0.22;
-      this.headGroup.add(maxilla);
+      // Soft lower cheek taper sloping cleanly toward jaw without harsh shadow patches
+      const lowerCheekGeo = new THREE.SphereGeometry(0.125, 22, 22);
+      lowerCheekGeo.scale(0.85, 1.05, 0.90);
+      const lowerCheek = new THREE.Mesh(lowerCheekGeo, this.matSkin);
+      lowerCheek.position.set(cx * 0.88, -0.115, 0.265);
+      lowerCheek.rotation.y = isLeft ? 0.20 : -0.20;
+      this.headGroup.add(lowerCheek);
     });
 
     // ==========================================
-    // 3. CHISELED MANDIBLE JAWLINE, GONIAL ANGLE, UNDERCUT & SQUARE CHIN (FACE CUT)
+    // 3. SMOOTH CLEAN JAWLINE & WELL-SPACED HUMAN CHIN
     // ==========================================
-    [-0.20, 0.20].forEach((jx) => {
+    [-0.185, 0.185].forEach((jx) => {
       const isLeft = jx < 0;
 
-      // 3a. Sharp Gonial Angle (Crisp 115° corner of the jaw where ramus meets mandibular body)
-      const gonionGeo = new THREE.BoxGeometry(0.055, 0.125, 0.120);
-      const gonion = new THREE.Mesh(gonionGeo, this.matSkin);
-      gonion.position.set(jx * 1.05, -0.155, 0.160);
-      gonion.rotation.y = isLeft ? 0.32 : -0.32;
-      gonion.rotation.z = isLeft ? -0.18 : 0.18;
-      this.headGroup.add(gonion);
+      // Smooth rounded gonial jaw corner blending cleanly into lower cheek
+      const jawCornerGeo = new THREE.SphereGeometry(0.105, 20, 20);
+      jawCornerGeo.scale(0.82, 1.10, 1.15);
+      const jawCorner = new THREE.Mesh(jawCornerGeo, this.matSkin);
+      jawCorner.position.set(jx * 1.02, -0.155, 0.165);
+      jawCorner.rotation.y = isLeft ? 0.28 : -0.28;
+      this.headGroup.add(jawCorner);
 
-      // Gonial Corner Peak Highlight (Sharp specular point at the jaw angle)
-      const gonionPeakGeo = new THREE.SphereGeometry(0.024, 12, 12);
-      gonionPeakGeo.scale(0.80, 1.10, 1.20);
-      const gonionPeak = new THREE.Mesh(gonionPeakGeo, this.matSkinHighlight);
-      gonionPeak.position.set(jx * 1.08, -0.165, 0.165);
-      this.headGroup.add(gonionPeak);
-
-      // 3b. Mandibular Body Blade (Sculpted angular blade cutting from gonion forward to chin)
-      const jawBladeGeo = new THREE.BoxGeometry(0.042, 0.058, 0.23);
-      const jawBlade = new THREE.Mesh(jawBladeGeo, this.matSkin);
-      jawBlade.position.set(jx * 0.72, -0.190, 0.265);
-      jawBlade.rotation.y = isLeft ? 0.40 : -0.40;
-      jawBlade.rotation.z = isLeft ? -0.16 : 0.16;
-      jawBlade.rotation.x = -0.06;
-      this.headGroup.add(jawBlade);
-
-      // 3c. Jawline Sharp Top Crest Highlight (Specular dermal line defining the visible jawline cut)
-      const jawCrestGeo = new THREE.CylinderGeometry(0.005, 0.006, 0.22, 8);
-      const jawCrest = new THREE.Mesh(jawCrestGeo, this.matSkinHighlight);
-      jawCrest.position.set(jx * 0.74, -0.182, 0.272);
-      jawCrest.rotation.x = 1.48;
-      jawCrest.rotation.y = isLeft ? 0.42 : -0.42;
-      jawCrest.rotation.z = isLeft ? -0.14 : 0.14;
-      this.headGroup.add(jawCrest);
-
-      // 3d. Submandibular Undercut Shelf (Inward-angled shadow plane carving the jaw separation from neck)
-      // This creates the razor-sharp dark shadow line along the bottom of the jaw
-      const undercutGeo = new THREE.BoxGeometry(0.038, 0.025, 0.22);
-      const undercut = new THREE.Mesh(undercutGeo, this.matSkinShadow);
-      undercut.position.set(jx * 0.68, -0.212, 0.245);
-      undercut.rotation.y = isLeft ? 0.40 : -0.40;
-      undercut.rotation.x = isLeft ? 0.28 : -0.28;
-      undercut.rotation.z = isLeft ? -0.25 : 0.25;
-      this.headGroup.add(undercut);
-
-      // 3e. Ascending Ramus of Mandible (Vertical jaw bone plane rising to ear)
-      const ramusGeo = new THREE.BoxGeometry(0.036, 0.16, 0.055);
-      const ramus = new THREE.Mesh(ramusGeo, this.matSkin);
-      ramus.position.set(jx * 1.02, -0.075, 0.135);
-      ramus.rotation.y = isLeft ? 0.15 : -0.15;
-      ramus.rotation.z = isLeft ? -0.08 : 0.08;
-      this.headGroup.add(ramus);
+      // Smooth continuous mandibular jawline sloping gently forward to the chin
+      const jawSweepGeo = new THREE.SphereGeometry(0.092, 20, 20);
+      jawSweepGeo.scale(0.82, 0.78, 1.55);
+      const jawSweep = new THREE.Mesh(jawSweepGeo, this.matSkin);
+      jawSweep.position.set(jx * 0.65, -0.205, 0.255);
+      jawSweep.rotation.y = isLeft ? 0.42 : -0.42;
+      jawSweep.rotation.x = 0.16;
+      this.headGroup.add(jawSweep);
     });
 
-    // 3f. Chiseled Square Male Chin (Well-spaced below lower lip with distinct labiomental separation)
-    const chinFrontGeo = new THREE.BoxGeometry(0.130, 0.072, 0.070);
-    const chinFront = new THREE.Mesh(chinFrontGeo, this.matSkin);
-    chinFront.position.set(0, -0.242, 0.375);
-    this.headGroup.add(chinFront);
-
-    // Chin Core Volume (proportioned cleanly so it never crowds into the mouth)
-    const chinCoreGeo = new THREE.SphereGeometry(0.088, 20, 20);
-    chinCoreGeo.scale(1.15, 0.72, 0.88);
+    // Well-spaced, clean, rounded human chin (clearly separated below lower lip)
+    const chinCoreGeo = new THREE.SphereGeometry(0.095, 24, 24);
+    chinCoreGeo.scale(1.12, 0.76, 0.92);
     const chinCore = new THREE.Mesh(chinCoreGeo, this.matSkin);
-    chinCore.position.set(0, -0.240, 0.340);
+    chinCore.position.set(0, -0.242, 0.345);
     this.headGroup.add(chinCore);
 
-    // Dual Mental Tubercles (Left & Right corner bosses defining the angular square chin cut)
-    [-0.054, 0.054].forEach((tx) => {
-      const isLeft = tx < 0;
-      const tubercleGeo = new THREE.BoxGeometry(0.040, 0.050, 0.045);
-      const tubercle = new THREE.Mesh(tubercleGeo, this.matSkin);
-      tubercle.position.set(tx, -0.246, 0.402);
-      tubercle.rotation.y = isLeft ? 0.25 : -0.25;
-      this.headGroup.add(tubercle);
-
-      // Highlight on chin corner peaks
-      const tubPeak = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), this.matSkinHighlight);
-      tubPeak.position.set(tx * 1.05, -0.246, 0.418);
-      this.headGroup.add(tubPeak);
-    });
-
-    // 3g. Labiomental Sulcus Crease (Crisp spacing groove separating lower lip from chin)
-    const labioCreaseGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.125, 12);
-    labioCreaseGeo.scale(1.0, 1.0, 0.45);
-    const labioCrease = new THREE.Mesh(labioCreaseGeo, this.matSkinShadow);
-    labioCrease.rotation.z = Math.PI / 2;
-    labioCrease.position.set(0, -0.175, 0.402);
-    this.headGroup.add(labioCrease);
-
-    // 3h. Submental Undercut Shelf (Clean chin separation from neck)
-    const submentalGeo = new THREE.BoxGeometry(0.125, 0.022, 0.080);
-    const submental = new THREE.Mesh(submentalGeo, this.matSkinShadow);
-    submental.position.set(0, -0.275, 0.325);
-    submental.rotation.x = -0.32;
-    this.headGroup.add(submental);
+    const chinTipGeo = new THREE.SphereGeometry(0.068, 20, 20);
+    chinTipGeo.scale(1.15, 0.75, 0.85);
+    const chinTip = new THREE.Mesh(chinTipGeo, this.matSkin);
+    chinTip.position.set(0, -0.245, 0.372);
+    this.headGroup.add(chinTip);
 
     // ==========================================
     // 4. NORMAL HUMAN HAIR GROWTH SYSTEM
@@ -1589,23 +1474,24 @@ class Robot3D {
     if (this.cyberElements) this.cyberElements.push(collarRing);
 
     // ==========================================
-    // 7. HIGH-FIDELITY ANATOMICAL MALE NOSE (CLEARLY SPACED BETWEEN EYES & MOUTH)
+    // 7. HIGH-FIDELITY ANATOMICAL MALE NOSE (CLEAR SKIN & SPACIOUS SEPARATION)
     // ==========================================
     const noseGroup = new THREE.Group();
-    noseGroup.position.set(0, 0.055, 0.430);
+    noseGroup.position.set(0, 0.048, 0.432);
+    noseGroup.scale.set(0.84, 0.86, 0.88);
 
     // 7a. Nasion & Straight Nasal Dorsal Bridge
-    const bridgeGeo = new THREE.CylinderGeometry(0.022, 0.032, 0.130, 16);
-    bridgeGeo.scale(1.0, 1.0, 1.25);
+    const bridgeGeo = new THREE.CylinderGeometry(0.021, 0.030, 0.125, 18);
+    bridgeGeo.scale(1.0, 1.0, 1.22);
     const bridge = new THREE.Mesh(bridgeGeo, this.matSkin);
     bridge.rotation.x = 0.30;
     bridge.position.set(0, 0.022, 0.035);
     noseGroup.add(bridge);
 
-    // Lateral Nasal Sidewalls (Smooth anatomical bridge slope)
-    [-0.029, 0.029].forEach((nx) => {
+    // Lateral Nasal Sidewalls (Smooth clear-skin anatomical bridge slope)
+    [-0.027, 0.027].forEach((nx) => {
       const isLeft = nx < 0;
-      const sidewallGeo = new THREE.CylinderGeometry(0.011, 0.016, 0.105, 12);
+      const sidewallGeo = new THREE.CylinderGeometry(0.010, 0.015, 0.100, 14);
       sidewallGeo.scale(1.0, 1.0, 0.65);
       const sidewall = new THREE.Mesh(sidewallGeo, this.matSkin);
       sidewall.position.set(nx, 0.018, 0.028);
@@ -1614,102 +1500,76 @@ class Robot3D {
       noseGroup.add(sidewall);
     });
 
-    // 7b. Sculpted Nose Tip (Apex / Lobule with Supra-tip break)
-    const tipGeo = new THREE.SphereGeometry(0.033, 18, 18);
-    tipGeo.scale(1.12, 0.92, 1.18);
+    // 7b. Sculpted Nose Tip (Apex / Lobule)
+    const tipGeo = new THREE.SphereGeometry(0.032, 20, 20);
+    tipGeo.scale(1.10, 0.90, 1.15);
     const noseTip = new THREE.Mesh(tipGeo, this.matSkin);
-    noseTip.position.set(0, -0.038, 0.100);
+    noseTip.position.set(0, -0.036, 0.098);
     noseGroup.add(noseTip);
 
     // 7c. Symmetrical Curved Alar Nostril Wings
-    [-0.038, 0.038].forEach((nx) => {
-      const ala = new THREE.Mesh(new THREE.SphereGeometry(0.021, 16, 16), this.matSkin);
-      ala.scale.set(0.86, 0.80, 1.10);
-      ala.position.set(nx, -0.048, 0.082);
+    [-0.036, 0.036].forEach((nx) => {
+      const ala = new THREE.Mesh(new THREE.SphereGeometry(0.020, 16, 16), this.matSkin);
+      ala.scale.set(0.84, 0.78, 1.08);
+      ala.position.set(nx, -0.045, 0.080);
       noseGroup.add(ala);
 
       // Anatomical Teardrop Nostril Openings
-      const nostril = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.009, 0.014, 10), this.matEyeSocket);
-      nostril.position.set(nx * 0.72, -0.062, 0.080);
+      const nostril = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.0085, 0.014, 10), this.matEyeSocket);
+      nostril.position.set(nx * 0.72, -0.058, 0.078);
       nostril.rotation.x = 0.55;
       noseGroup.add(nostril);
     });
 
     // 7d. Nasal Columella (Central column dividing nostrils)
-    const columellaGeo = new THREE.CylinderGeometry(0.007, 0.008, 0.024, 12);
+    const columellaGeo = new THREE.CylinderGeometry(0.007, 0.008, 0.022, 12);
     columellaGeo.scale(0.85, 1.0, 1.2);
     const columella = new THREE.Mesh(columellaGeo, this.matSkin);
-    columella.position.set(0, -0.056, 0.080);
+    columella.position.set(0, -0.054, 0.078);
     noseGroup.add(columella);
 
-    // 7d2. Rhinion Highlight (Specular point at nasal tip where light catches)
-    const rhinion = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 12), this.matNoseHighlight);
+    // Subtle clear-skin nasal tip highlight
+    const rhinion = new THREE.Mesh(new THREE.SphereGeometry(0.010, 12, 12), this.matSkinHighlight);
     rhinion.scale.set(0.9, 0.7, 1.1);
-    rhinion.position.set(0, -0.022, 0.110);
+    rhinion.position.set(0, -0.022, 0.106);
     noseGroup.add(rhinion);
 
-    // 7d3. Alar Facial Groove Shadows (Soft nasal base contours)
-    [-0.048, 0.048].forEach(ax => {
-      const alarGrooveGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 0.038, 8);
-      const alarGroove = new THREE.Mesh(alarGrooveGeo, this.matSkinShadow);
-      alarGroove.position.set(ax, -0.056, 0.064);
-      alarGroove.rotation.y = ax < 0 ? 0.4 : -0.4;
-      alarGroove.rotation.z = ax < 0 ? -0.15 : 0.15;
-      noseGroup.add(alarGroove);
-    });
-
-    // 7d4. Nasal Sill (Horizontal shelf below nostrils)
-    const nasalSillGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.060, 10);
+    // Nasal Sill (Clean clear-skin shelf below nostrils)
+    const nasalSillGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.056, 10);
     const nasalSill = new THREE.Mesh(nasalSillGeo, this.matSkin);
     nasalSill.rotation.z = Math.PI / 2;
-    nasalSill.position.set(0, -0.066, 0.070);
+    nasalSill.position.set(0, -0.062, 0.068);
     noseGroup.add(nasalSill);
-
-    // 7d5. Inter-alar Width Shadows (Shade under alar base)
-    [-0.035, 0.035].forEach(iax => {
-      const alarBase = new THREE.Mesh(new THREE.SphereGeometry(0.010, 10, 10), this.matSkinShadow);
-      alarBase.scale.set(1.0, 0.5, 0.8);
-      alarBase.position.set(iax, -0.066, 0.070);
-      noseGroup.add(alarBase);
-    });
-
-    // 7e. Philtrum Space Columns & Central Groove (Generous separation between nose and upper lip)
-    [-0.015, 0.015].forEach((px) => {
-      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.052, 12), this.matSkin);
-      column.position.set(px, -0.098, 0.058);
-      noseGroup.add(column);
-    });
-
-    const philtrumGrooveGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.048, 10);
-    philtrumGrooveGeo.scale(1.2, 1.0, 0.45);
-    const philtrumGroove = new THREE.Mesh(philtrumGrooveGeo, this.matSkinShadow);
-    philtrumGroove.position.set(0, -0.098, 0.056);
-    noseGroup.add(philtrumGroove);
 
     this.faceNose = noseGroup;
     this.headGroup.add(noseGroup);
 
     // ==========================================
-    // 8. HIGH-CLARITY ALMOND EYES & EYELIDS (SPACIOUS LATERAL BALANCE)
+    // 8. HIGH-CLARITY ALMOND EYES (GOLDEN 5-EYE PROPORTION — SPACIOUS BRIDGE & CHEEKS)
     // ==========================================
-    this.leftEye = this.createHumanoidEye(-0.20);
-    this.rightEye = this.createHumanoidEye(0.20);
+    this.leftEye = this.createHumanoidEye(-0.195);
+    this.rightEye = this.createHumanoidEye(0.195);
+    this.leftEye.scale.set(0.76, 0.76, 0.78);
+    this.rightEye.scale.set(0.76, 0.76, 0.78);
     this.headGroup.add(this.leftEye);
     this.headGroup.add(this.rightEye);
 
     // ==========================================
     // 9. GROOMED 3-PART MASCULINE EYEBROWS
     // ==========================================
-    this.leftBrow = this.createEyebrow(-0.20, true);
-    this.rightBrow = this.createEyebrow(0.20, false);
+    this.leftBrow = this.createEyebrow(-0.195, true);
+    this.rightBrow = this.createEyebrow(0.195, false);
+    this.leftBrow.scale.set(0.86, 0.86, 0.90);
+    this.rightBrow.scale.set(0.86, 0.86, 0.90);
     this.headGroup.add(this.leftBrow);
     this.headGroup.add(this.rightBrow);
 
     // ==========================================
-    // 10. ANATOMICAL ORAL CAVITY, TEETH, TONGUE & DYNAMIC LIPS (GOLDEN RATIO)
+    // 10. ANATOMICAL ORAL CAVITY, TEETH, TONGUE & DYNAMIC LIPS (SPACIOUS PHILTRUM & CHIN)
     // ==========================================
     const mouthRoot = new THREE.Group();
-    mouthRoot.position.set(0, -0.125, 0.422);
+    mouthRoot.position.set(0, -0.140, 0.416);
+    mouthRoot.scale.set(0.92, 0.92, 0.95);
 
     // 10a. Deep Oral Cavity Pharynx Chamber (Organic mucosal depth)
     const oralCavity = new THREE.Mesh(
@@ -1950,24 +1810,6 @@ class Robot3D {
     labFren.position.set(0, 0.014, -0.004);
     mouthRoot.add(labFren);
 
-    // 10f. Oral Commissures (Natural dimple nodes at left and right corners of the mouth)
-    [-0.088, 0.088].forEach((cx) => {
-      const commissure = new THREE.Mesh(
-        new THREE.SphereGeometry(0.010, 10, 10),
-        this.matSkinShadow
-      );
-      commissure.position.set(cx, 0.004, 0.014);
-      mouthRoot.add(commissure);
-    });
-
-    // 10g. Mentolabial Sulcus (Smooth horizontal anatomical depression between lower lip & chin)
-    const mentolabialGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.11, 12);
-    mentolabialGeo.scale(1.0, 1.0, 0.5);
-    const mentolabial = new THREE.Mesh(mentolabialGeo, this.matSkinShadow);
-    mentolabial.rotation.z = Math.PI / 2;
-    mentolabial.position.set(0, -0.042, 0.014);
-    mouthRoot.add(mentolabial);
-
     // 10h. Uvula (Pendant mucosal dangly hanging from soft palate)
     const uvulaGroup = new THREE.Group();
     uvulaGroup.position.set(0, 0.025, -0.038);
@@ -2002,7 +1844,7 @@ class Robot3D {
   createHumanoidEye(xPos) {
     const isLeft = xPos < 0;
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(xPos, 0.088, 0.440);
+    eyeGroup.position.set(xPos, 0.098, 0.435);
 
     // ── 1. ALMOND-SHAPED PALPEBRAL ORBITAL RIM & CANTHI ──────────────────────
     const almondArchGeo = new THREE.TorusGeometry(0.106, 0.012, 18, 36);
@@ -4943,38 +4785,47 @@ class Robot3D {
     if (!this.leftBrow || !this.rightBrow) return;
 
     if (expr === "happy") {
-      this.leftBrow.rotation.z = -0.16;
-      this.rightBrow.rotation.z = 0.16;
-      this.leftBrow.position.y = 0.165;
-      this.rightBrow.position.y = 0.165;
-      if (this.faceLips) this.faceLips.scale.set(1.12, 0.96, 1.0);
-      if (this.leftEye) this.leftEye.scale.set(1.0, 0.90, 1.0);
-      if (this.rightEye) this.rightEye.scale.set(1.0, 0.90, 1.0);
+      this.leftBrow.rotation.z = -0.14;
+      this.rightBrow.rotation.z = 0.14;
+      this.leftBrow.position.y = 0.185;
+      this.rightBrow.position.y = 0.185;
+      if (this.faceLips) this.faceLips.scale.set(1.02, 0.90, 0.95);
+      if (this.leftEye) this.leftEye.scale.set(0.76, 0.70, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.76, 0.70, 0.78);
+    } else if (expr === "speaking") {
+      // Keep warm welcoming expression without abruptly dropping eyebrows or shrinking lips
+      this.leftBrow.rotation.z = -0.08;
+      this.rightBrow.rotation.z = 0.08;
+      this.leftBrow.position.y = 0.178;
+      this.rightBrow.position.y = 0.178;
+      if (this.faceLips) this.faceLips.scale.set(0.96, 0.92, 0.95);
+      if (this.leftEye) this.leftEye.scale.set(0.76, 0.76, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.76, 0.76, 0.78);
     } else if (expr === "surprised") {
       this.leftBrow.rotation.z = 0.0;
       this.rightBrow.rotation.z = 0.0;
-      this.leftBrow.position.y = 0.180;
-      this.rightBrow.position.y = 0.180;
-      if (this.faceLips) this.faceLips.scale.set(0.92, 1.10, 1.0);
-      if (this.leftEye) this.leftEye.scale.set(1.10, 1.15, 1.0);
-      if (this.rightEye) this.rightEye.scale.set(1.10, 1.15, 1.0);
+      this.leftBrow.position.y = 0.195;
+      this.rightBrow.position.y = 0.195;
+      if (this.faceLips) this.faceLips.scale.set(0.86, 1.02, 0.95);
+      if (this.leftEye) this.leftEye.scale.set(0.82, 0.86, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.82, 0.86, 0.78);
     } else if (expr === "thinking") {
-      this.leftBrow.rotation.z = -0.22;
+      this.leftBrow.rotation.z = -0.18;
       this.rightBrow.rotation.z = 0.05;
-      this.leftBrow.position.y = 0.138;
-      this.rightBrow.position.y = 0.155;
-      if (this.faceLips) this.faceLips.scale.set(0.96, 0.96, 1.0);
-      if (this.leftEye) this.leftEye.scale.set(1.0, 1.0, 1.0);
-      if (this.rightEye) this.rightEye.scale.set(1.0, 1.0, 1.0);
+      this.leftBrow.position.y = 0.168;
+      this.rightBrow.position.y = 0.180;
+      if (this.faceLips) this.faceLips.scale.set(0.90, 0.88, 0.95);
+      if (this.leftEye) this.leftEye.scale.set(0.76, 0.76, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.76, 0.76, 0.78);
     } else {
-      // Idle
-      this.leftBrow.rotation.z = -0.06;
-      this.rightBrow.rotation.z = 0.06;
-      this.leftBrow.position.y = 0.145;
-      this.rightBrow.position.y = 0.145;
-      if (this.faceLips) this.faceLips.scale.set(1.0, 1.0, 1.0);
-      if (this.leftEye) this.leftEye.scale.set(1.0, 1.0, 1.0);
-      if (this.rightEye) this.rightEye.scale.set(1.0, 1.0, 1.0);
+      // Idle (clear, well-spaced facial baseline)
+      this.leftBrow.rotation.z = -0.05;
+      this.rightBrow.rotation.z = 0.05;
+      this.leftBrow.position.y = 0.175;
+      this.rightBrow.position.y = 0.175;
+      if (this.faceLips) this.faceLips.scale.set(0.92, 0.92, 0.95);
+      if (this.leftEye) this.leftEye.scale.set(0.76, 0.76, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.76, 0.76, 0.78);
     }
   }
 
@@ -5028,7 +4879,8 @@ class Robot3D {
     const raf = typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame : (typeof window !== "undefined" && window.requestAnimationFrame ? window.requestAnimationFrame : ((cb) => setTimeout(cb, 16)));
     raf(() => this.animate());
 
-    const delta = this.clock.getDelta();
+    // Clamp delta to prevent bone/animation jumps on startup WebGL compilation or tab switch
+    const delta = Math.min(this.clock.getDelta(), 0.05);
     const time = this.clock.getElapsedTime();
 
     // 1. Camera Orbit & Zoom Update
@@ -5041,34 +4893,22 @@ class Robot3D {
     this.mouse.x += (this.mouse.targetX - this.mouse.x) * 0.08;
     this.mouse.y += (this.mouse.targetY - this.mouse.y) * 0.08;
 
-    // 3. Head & Eyes Cursor Tracking with Expressive Kinematics
+    // 3. Compute Smooth Base Head Target (merged smoothly with action targets in Step 6 — no fighting)
+    let baseHeadTarget = { x: -this.mouse.y * 0.30, y: this.mouse.x * 0.45, z: 0 };
     if (this.headGroup && !this.isDragging) {
       if (this.expression === "thinking") {
-        // Inquisitive head tilt up and to the side with subtle cognitive oscillation
-        this.headGroup.rotation.y = this.mouse.x * 0.25 + 0.16;
-        this.headGroup.rotation.x = -0.15 + Math.sin(time * 3.0) * 0.03;
-        this.headGroup.rotation.z = 0.14;
+        baseHeadTarget = { x: -0.15 + Math.sin(time * 3.0) * 0.03, y: this.mouse.x * 0.25 + 0.16, z: 0.14 };
       } else if (this.expression === "speaking") {
-        // Subtle rhythmic conversational head nods synchronized with speech cadence
-        this.headGroup.rotation.y = this.mouse.x * 0.45;
-        this.headGroup.rotation.x = -this.mouse.y * 0.30 + Math.sin(time * 6.0) * 0.035;
-        this.headGroup.rotation.z = Math.sin(time * 3.0) * 0.02;
+        baseHeadTarget = { x: -this.mouse.y * 0.28 + Math.sin(time * 5.0) * 0.025, y: this.mouse.x * 0.40, z: Math.sin(time * 2.5) * 0.015 };
       } else if (this.expression === "happy") {
-        // Cheerful affirmative encouraging head nod
-        this.headGroup.rotation.y = this.mouse.x * 0.40;
-        this.headGroup.rotation.x = -this.mouse.y * 0.25 + Math.sin(time * 5.0) * 0.04;
-        this.headGroup.rotation.z = 0.04;
-      } else {
-        this.headGroup.rotation.y = this.mouse.x * 0.45;
-        this.headGroup.rotation.x = -this.mouse.y * 0.30;
-        this.headGroup.rotation.z = 0;
+        baseHeadTarget = { x: -this.mouse.y * 0.22 + Math.sin(time * 3.2) * 0.02, y: this.mouse.x * 0.38, z: 0.03 };
       }
 
-      // Natural human hair micro-dynamics (subtle organic response of front hair locks to movement & breathing)
+      // Natural human hair micro-dynamics
       if (this.hairQuiff) {
-        const hairSway = Math.sin(time * 3.2) * 0.010 + (this.expression === "speaking" ? Math.sin(time * 6.5) * 0.015 : 0);
+        const hairSway = Math.sin(time * 3.2) * 0.008 + (this.expression === "speaking" ? Math.sin(time * 5.5) * 0.012 : 0);
         this.hairQuiff.rotation.x = hairSway;
-        this.hairQuiff.rotation.z = Math.cos(time * 2.8) * 0.006;
+        this.hairQuiff.rotation.z = Math.cos(time * 2.8) * 0.005;
       }
     }
 
@@ -5418,7 +5258,7 @@ class Robot3D {
         fore: { x: -1.05 + breathe, y: 0.0, z: 0.0 },
         hand: { x: -0.25, y: -0.40, z: 0.0 }
       };
-      const targetHead = { x: 0.0, y: 0.0, z: 0.0 };
+      const targetHead = { x: baseHeadTarget.x, y: baseHeadTarget.y, z: baseHeadTarget.z };
       let leftFingersTarget = Math.sin(time * 2.2) * 0.12 + 0.18;
       let rightFingersTarget = Math.sin(time * 2.2) * 0.12 + 0.18;
 
@@ -5467,9 +5307,10 @@ class Robot3D {
           targetHead.z = 0.08 * ease;
           targetHead.x = -0.04 * ease;
         } else if (this.actionTimer < 2.5) {
-          // Phase 2: Open hand waving side-to-side outside right shoulder
-          const wavePhase = (this.actionTimer - 0.7) * 6.5;
-          const wave = Math.sin(wavePhase) * 0.35;
+          // Phase 2: Smoothly enveloped 2-cycle wave (zero discontinuity at start or end)
+          const progress = (this.actionTimer - 0.7) / 1.8;
+          const envelope = Math.sin(progress * Math.PI);
+          const wave = Math.sin(progress * Math.PI * 4.0) * 0.35 * envelope;
           targetRight.upper = { x: 0.41, y: -0.22, z: 1.89 };
           targetRight.fore = { x: -0.37, y: 0.09, z: 1.79 + wave * 0.12 };
           targetRight.hand = { x: 0.15, y: -0.72, z: -0.34 + wave };
