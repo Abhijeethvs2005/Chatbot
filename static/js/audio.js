@@ -89,25 +89,51 @@ class AudioEngine {
   }
 
   async requestMicrophonePermission() {
-    if (typeof navigator === "undefined" || !navigator.mediaDevices) {
-      return { ok: false, error: "MediaDevices API not supported in this browser." };
+    if (typeof navigator === "undefined") {
+      return { ok: false, error: "Navigator API not supported in this environment." };
     }
-    // Fast path: Check permission query if supported
-    if (navigator.permissions && navigator.permissions.query) {
+
+    // Direct invocation of getUserMedia ensures the user click gesture token is preserved,
+    // allowing the browser's native "Allow microphone" popup to appear immediately without being dropped.
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
-        const status = await navigator.permissions.query({ name: "microphone" });
-        if (status && status.state === "granted") {
-          return { ok: true };
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        this.micStream = stream;
+        this.hasMicPermission = true;
+        return { ok: true, stream };
+      } catch (err) {
+        console.warn("Direct getUserMedia permission error:", err);
+        const errName = err.name || "";
+        if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+          return { ok: false, error: "Permission denied. Please click 'Allow' on the microphone prompt, or enable microphone in site settings." };
+        } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+          return { ok: false, error: "No microphone device detected on this system." };
         }
-      } catch (e) {}
+        return { ok: false, error: err.message || "Microphone access blocked." };
+      }
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, error: err.name || err.message || "Microphone access blocked." };
+
+    // Fallback for legacy webkit browsers
+    const legacyGUM = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+    if (legacyGUM) {
+      return new Promise((resolve) => {
+        legacyGUM.call(navigator, { audio: true }, (stream) => {
+          this.micStream = stream;
+          this.hasMicPermission = true;
+          resolve({ ok: true, stream });
+        }, (err) => {
+          resolve({ ok: false, error: err.name || "Microphone access blocked." });
+        });
+      });
     }
+
+    return { ok: false, error: "MediaDevices getUserMedia not supported in this browser." };
   }
 
   // --- Procedural Robotics SFX ---
@@ -970,6 +996,12 @@ class AudioEngine {
     if (this.recognition) {
       try {
         this.recognition.stop();
+      } catch (e) {}
+    }
+    if (this.micStream) {
+      try {
+        this.micStream.getTracks().forEach((track) => track.stop());
+        this.micStream = null;
       } catch (e) {}
     }
     this.notifyWaveform("idle", "NEURAL AUDIO ENGINE: READY");
