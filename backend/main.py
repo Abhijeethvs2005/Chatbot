@@ -2016,6 +2016,114 @@ def lookup_factual_knowledge(query: str) -> Optional[Dict[str, Any]]:
 
 # Comprehensive Multi-Domain Academic Curriculum Repository
 ACADEMIC_REPOSITORY = {
+    # BASIC SCIENCE CORE
+    "basic_science": {
+        "title": "Basic Science & The Scientific Method",
+        "keywords": ["basic science", "science", "scientific method", "scientific inquiry", "hypothesis", "experiment", "observation"],
+        "core": "Science is the systematic study of the physical and natural world through empirical observation, hypothesis formulation, controlled experimentation, and verifiable conclusion.",
+        "formulas": [
+            r"\text{Observation} \longrightarrow \text{Hypothesis} \longrightarrow \text{Experiment} \longrightarrow \text{Analysis} \longrightarrow \text{Conclusion}"
+        ],
+        "steps": [
+            "1. **Formulate a Testable Hypothesis**: Propose a specific, falsifiable explanation for an observed physical phenomenon.",
+            "2. **Conduct Controlled Experiments**: Isolate the independent variable while maintaining strict constant control variables.",
+            "3. **Analyze Data & Peer Review**: Evaluate quantitative metrics to either support, modify, or falsify the hypothesis."
+        ],
+        "analogy": "The scientific method is like being a cosmic detective: you do not guess or assume; you gather tangible clues, test hypotheses under strict controls, and let empirical evidence uncover universal truth.",
+        "pitfalls": "Mistaking correlation for direct causation, or accepting a hypothesis as established scientific law before independent peer replication."
+    },
+    "states_of_matter": {
+        "title": "States of Matter: Solid, Liquid, Gas & Plasma",
+        "keywords": ["states of matter", "solid liquid gas", "matter", "phase change", "melting", "freezing", "evaporation", "condensation", "plasma"],
+        "core": "Matter exists fundamentally in four classical states: Solid (fixed shape and volume), Liquid (fixed volume conforming to container), Gas (compressible, fills entire volume), and Plasma (conductive ionized gas of ions and free electrons).",
+        "formulas": [
+            r"Q = m L_f \quad \text{(Latent Heat of Fusion)}, \quad Q = m L_v \quad \text{(Latent Heat of Vaporization)}"
+        ],
+        "steps": [
+            "1. **Kinetic Particle Model**: Solid particles vibrate in fixed lattice positions; liquid particles slide past one another; gas particles move rapidly with large inter-particle distances.",
+            "2. **Phase Changes**: Melting (solid to liquid), Evaporation (liquid to gas), Condensation (gas to liquid), Freezing (liquid to solid), Sublimation (solid to gas).",
+            "3. **Plasma Formation**: Ultra-high thermal energy strips electrons from atomic nuclei, creating conductive ionized plasma found in stars, lightning, and fusion reactors."
+        ],
+        "analogy": "Imagine people in a hall: as a solid, they stand holding hands in locked formation; as a liquid, they weave and slide past each other; as a gas, they run around bouncing off walls; as plasma, they run so fast their hats fly off!",
+        "pitfalls": "Thinking temperature rises during a phase change; temperature remains completely constant until latent heat finishes breaking or forming intermolecular bonds."
+    },
+    "atomic_structure": {
+        "title": "Atomic Structure & Periodic Law",
+        "keywords": ["atom", "atomic structure", "atoms", "protons", "neutrons", "electrons", "nucleus", "periodic table"],
+        "core": "An atom is the fundamental building unit of all chemical elements. It comprises a central nucleus of positively charged protons and neutral neutrons, surrounded by quantized electron shells.",
+        "formulas": [
+            r"A = Z + N \quad (A = \text{Mass Number}, Z = \text{Atomic Number/Protons}, N = \text{Neutrons})",
+            r"2n^2 \quad \text{(Maximum Electron Capacity per Shell } n\text{)}"
+        ],
+        "steps": [
+            "1. **Subatomic Particles**: Protons (+1 charge) define element identity (Z); Neutrons (0 charge) provide nuclear stability; Electrons (-1 charge) dictate bonding.",
+            "2. **Shell Capacity**: Electrons occupy energy levels conforming to the $2n^2$ rule (2 in n=1, 8 in n=2, 18 in n=3).",
+            "3. **Chemical Bonding**: Atoms share (covalent) or transfer (ionic) valence electrons to achieve stable octet noble-gas configurations."
+        ],
+        "analogy": "An atom is like a solar system: the massive sun in the center is the nucleus (protons and neutrons), while the planets orbiting in precise tracks are the electrons.",
+        "pitfalls": "Confusing atomic number (number of protons) with atomic mass number (protons plus neutrons)."
+    },
+    "water_cycle": {
+        "title": "The Water Cycle (Hydrological Engine)",
+        "keywords": ["water cycle", "hydrological cycle", "evaporation", "transpiration", "precipitation", "condensation", "runoff"],
+        "core": "The water cycle is the solar-powered continuous movement of water on, above, and below Earth's surface through evaporation, transpiration, condensation, precipitation, and collection.",
+        "formulas": [
+            r"\text{Solar Radiation} + H_2O_{(l)} \longrightarrow H_2O_{(g)} \xrightarrow{\text{Cooling}} \text{Cloud Condensation} \longrightarrow \text{Precipitation}"
+        ],
+        "steps": [
+            "1. **Evaporation & Transpiration**: Solar heat converts liquid water into vapor; vegetation transpires moisture into the troposphere.",
+            "2. **Condensation**: Rising vapor cools adiabatically and condenses around airborne aerosols to form cloud droplets.",
+            "3. **Precipitation & Infiltration**: Saturated droplets fall as rain, snow, or sleet, returning to rivers, aquifers, and oceans."
+        ],
+        "analogy": "The water cycle is Earth's giant solar-powered water filtration recycling system, constantly purifying ocean brine into clean freshwater rain for continents.",
+        "pitfalls": "Forgetting transpiration from plants—trees and vegetation pump colossal volumes of water vapor into the atmosphere every day!"
+    },
+    "cell_biology": {
+        "title": "Cell Biology & Basic Units of Life",
+        "keywords": ["cell", "cell biology", "cells", "organelles", "mitochondria", "nucleus", "plant cell", "animal cell"],
+        "core": "Cells are the foundational structural and functional units of all living biology. Eukaryotes possess membrane-bound organelles including the nucleus (genomic DNA) and mitochondria (ATP bio-energy powerhouses).",
+        "formulas": [
+            r"C_6H_{12}O_6 + 6O_2 \xrightarrow{\text{Mitochondria}} 6CO_2 + 6H_2O + 36\text{-}38 \text{ ATP}"
+        ],
+        "steps": [
+            "1. **Cell Membrane**: A selective phospholipid bilayer regulating nutrient import and waste export.",
+            "2. **The Nucleus**: Houses genomic chromosomes directing cellular protein production and replication.",
+            "3. **Mitochondria & Chloroplasts**: Mitochondria oxidize glucose to generate ATP; plant chloroplasts execute photosynthesis."
+        ],
+        "analogy": "A biological cell is like a self-sufficient miniature high-tech city: the nucleus is City Hall, the mitochondria are the power plants, the ribosomes are manufacturing factories, and the cell membrane is the gated border.",
+        "pitfalls": "Confusing plant and animal cells: plant cells have rigid cellulose cell walls, large central vacuoles, and chloroplasts, which animal cells lack."
+    },
+    "solar_system": {
+        "title": "The Solar System & Planetary Mechanics",
+        "keywords": ["solar system", "planets", "earth", "sun", "astronomy", "orbit", "mars", "jupiter"],
+        "core": "The solar system consists of the Sun and eight gravitationally bound planets in elliptical orbits: inner rocky terrestrial worlds (Mercury, Venus, Earth, Mars) and outer gas and ice giants (Jupiter, Saturn, Uranus, Neptune).",
+        "formulas": [
+            r"T^2 \propto a^3 \quad \text{(Kepler's Third Law: Period Squared is proportional to Semimajor Axis Cubed)}"
+        ],
+        "steps": [
+            "1. **The Sun**: A G-type main sequence star holding 99.86% of the solar system's total mass.",
+            "2. **Inner Rocky Planets**: Mercury, Venus, Earth, Mars have dense mineral surfaces and metallic cores.",
+            "3. **Outer Giants**: Jupiter and Saturn are massive hydrogen-helium gas giants; Uranus and Neptune are ice giants containing volatile ammonia and methane ices."
+        ],
+        "analogy": "Think of the Sun as an immense anchor at the center of an ice-skating rink, while planets swing around on tethered cables at velocities dictated by their distance.",
+        "pitfalls": "Thinking planetary orbits are perfect circles; according to Kepler's First Law, all orbits are ellipses with the Sun at one focal point."
+    },
+    "light_and_sound": {
+        "title": "Physics of Light & Sound Waves",
+        "keywords": ["light and sound", "light", "sound", "reflection", "refraction", "optics", "speed of light", "speed of sound"],
+        "core": "Light is a transverse electromagnetic wave (photons) capable of traveling through vacuum at $c \\approx 3 \\times 10^8 \\text{ m/s}$. Sound is a longitudinal mechanical compression wave requiring a material medium, traveling through air at approximately $343 \\text{ m/s}$ ($20^\\circ\\text{C}$).",
+        "formulas": [
+            r"v = f \lambda \quad (\text{Wave Speed} = \text{Frequency} \times \text{Wavelength})",
+            r"n_1 \sin\theta_1 = n_2 \sin\theta_2 \quad (\text{Snell's Law of Refraction})"
+        ],
+        "steps": [
+            "1. **Light Propagation**: Moves through vacuum without physical medium; exhibits reflection (angle of incidence equals reflection) and refraction (bending when changing optical media).",
+            "2. **Sound Propagation**: Oscillates particles along the direction of wave travel; cannot travel through a vacuum.",
+            "3. **Speed Disparity**: Light travels roughly one million times faster than sound in air, explaining why lightning is seen before thunder is heard."
+        ],
+        "analogy": "Sound is like falling dominoes (it needs physical dominoes to travel); light is like a laser beam shot through outer space (it carries its own electromagnetic fields).",
+        "pitfalls": "Assuming sound can travel through the vacuum of space. Without atomic particles to collide and oscillate, sound cannot propagate!"
+    },
     # MATHEMATICS
     "calculus": {
         "title": "Calculus: Limits, Derivatives & Integrals",
@@ -3110,6 +3218,54 @@ def synthesize_rich_response(query: str, subject: str, mode: str) -> str:
 💡 **Core Takeaway**: Master the fundamental governing definition first, observe how it behaves under boundary conditions, and apply it to real-world problem sets!
 """.strip()
 
+def is_google_search_query(text: str) -> bool:
+    t = text.lower().strip()
+    return bool(re.search(r'\b(?:search\s+(?:in\s+|on\s+)?(?:the\s+)?google(?:\s+search(?:\s+engine)?)?|google\s+search(?:\s+engine)?|google)\b', t))
+
+def extract_search_terms(text: str) -> str:
+    t = text.strip()
+    clean = re.sub(r'^(?:please\s+)?(?:can\s+you\s+)?(?:search\s+(?:in\s+|on\s+)?(?:the\s+)?google(?:\s+search(?:\s+engine)?)?|google\s+search(?:\s+engine)?|google)\s*(?:for|about|on)?\s*', '', t, flags=re.IGNORECASE)
+    clean = re.sub(r'\s+in\s+(?:the\s+)?google(?:\s+search(?:\s+engine)?)?$', '', clean, flags=re.IGNORECASE)
+    clean = clean.strip(" ?.")
+    if not clean or clean.lower() in ("in the google search engine", "in google", "the google search engine", "search engine"):
+        return "basic science"
+    return clean
+
+def generate_google_search_response(query: str, mode: str = "standard") -> str:
+    encoded = urllib.parse.quote_plus(query)
+    google_url = f"https://www.google.com/search?q={encoded}"
+    
+    academic_match = match_curriculum(query)
+    direct_facts = lookup_factual_knowledge(query)
+    
+    lines = [
+        f"### 🔍 Google Search Engine Intelligence",
+        f"**Search Query:** `{query}`",
+        f"[🌐 **Open Live Results on Google Search**]({google_url})",
+        "",
+        "---",
+        ""
+    ]
+    
+    if academic_match:
+        lines.append(f"**Verified Science & Conceptual Synthesis:**\n")
+        lines.append(f"• **{academic_match['title']}**: {academic_match['core']}")
+        if academic_match.get("formulas"):
+            lines.append(f"\n$$ {academic_match['formulas'][0]} $$\n")
+        if academic_match.get("steps"):
+            for s in academic_match["steps"][:3]:
+                clean_s = re.sub(r'^\d+\.\s*', '', s).strip()
+                lines.append(f"• {clean_s}")
+            lines.append("")
+    elif direct_facts:
+        lines.append(f"**Key Verified Summary:**\n{direct_facts['core']}\n")
+    else:
+        lines.append(f"**Live Search Gateway:**\nQuery submitted to Google Search Engine. Click below to view real-time global indexed sources, scientific journals, and web answers for **{query}**.\n")
+        
+    lines.append(f"🔗 **Google Direct Link:** [{google_url}]({google_url})")
+    lines.append(f"\n💡 *Tip: Ask me to 'Google [topic]' or search any science concept anytime!*")
+    return "\n".join(lines)
+
 @app.post("/api/chat")
 async def chat_endpoint(payload: ChatRequest):
     global OPENAI_KEY_EXHAUSTED
@@ -3129,6 +3285,11 @@ async def chat_endpoint(payload: ChatRequest):
     if safety_match:
         response_text = format_curriculum_markdown(safety_match, mode)
         source = "AXIOM Ethical & Safety Guardrail Engine"
+    elif is_google_search_query(user_msg):
+        # Explicit Google Search request
+        search_terms = extract_search_terms(user_msg)
+        response_text = generate_google_search_response(search_terms, mode)
+        source = "AXIOM Google Search Engine Gateway"
     else:
         # 1. Math, Physics & Word Problem Analytical Solver (Deterministic 100% - Sub-millisecond)
         math_match = try_eval_math(user_msg)

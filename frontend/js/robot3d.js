@@ -4703,15 +4703,21 @@ class Robot3D {
 
   /**
    * Execute a robot action gesture with promise-based lifecycle.
-   * @param {string} actionName - 'hello', 'bye', 'hifi', 'kiss', 'salute', 'think', 'nod', 'shakeHead', 'celebrate'
+   * @param {string} actionName - 'hello', 'bye', 'hifi', 'kiss', 'salute', 'think', 'nod', 'shakeHead', 'celebrate', 'dance'
    * @param {Function} [onComplete] - Optional callback invoked when action concludes
    * @param {number} [duration] - Optional override duration in seconds
+   * @param {Object} [options] - Options such as { silent: true }
    * @returns {Promise<void>}
    */
-  doAction(actionName, onComplete, duration = null) {
+  doAction(actionName, onComplete, duration = null, options = {}) {
+    // If this action is already actively and smoothly executing, do not stutter or re-trigger
+    if (this.currentAction === actionName && this.actionTimer < 1.2) {
+      return Promise.resolve();
+    }
     this.currentAction = actionName;
     this.actionTimer = 0;
-    this.actionDuration = duration || (actionName === "dance" ? 11.2 : null);
+    this.actionDuration = duration || (actionName === "dance" ? 12.0 : null);
+    const isSilent = Boolean(options && options.silent);
 
     return new Promise((resolve) => {
       this._actionResolver = () => {
@@ -4723,15 +4729,15 @@ class Robot3D {
 
       if (actionName === "hello") {
         this.setExpression("happy");
-        if (window.AudioEngine) {
+        if (!isSilent && window.AudioEngine) {
           window.AudioEngine.playRobotChirp();
-          window.AudioEngine.speak("Hello there! Wonderful to meet you!");
+          window.AudioEngine.speak("Hello there!");
         }
       } else if (actionName === "bye") {
         this.setExpression("happy");
-        if (window.AudioEngine) {
+        if (!isSilent && window.AudioEngine) {
           window.AudioEngine.playRobotChirp();
-          window.AudioEngine.speak("Goodbye! Have an extraordinary study session!");
+          window.AudioEngine.speak("Goodbye!");
         }
       } else if (actionName === "hifi") {
         this.setExpression("happy");
@@ -4739,14 +4745,12 @@ class Robot3D {
         this.hifiSlapped = false;
         if (window.AudioEngine) {
           window.AudioEngine.playRobotChirp();
-          window.AudioEngine.speak("Give me a high-five! Tap my hand or screen!");
         }
       } else if (actionName === "kiss") {
         this.setExpression("happy");
         if (window.AudioEngine) {
           if (window.AudioEngine.playKissSound) window.AudioEngine.playKissSound();
           else window.AudioEngine.playRobotChirp();
-          window.AudioEngine.speak("Sending you lots of love and positive energy!");
         }
         setTimeout(() => this.spawnHeartParticles(), 1200);
       } else if (actionName === "salute") {
@@ -4754,7 +4758,6 @@ class Robot3D {
         if (window.AudioEngine) {
           if (window.AudioEngine.playSalute) window.AudioEngine.playSalute();
           else window.AudioEngine.playServoHum();
-          window.AudioEngine.speak("Standing at attention! System fully operational!");
         }
       } else if (actionName === "think") {
         this.setExpression("thinking");
@@ -4776,19 +4779,18 @@ class Robot3D {
         if (window.AudioEngine) {
           if (window.AudioEngine.playVictoryFanfare) window.AudioEngine.playVictoryFanfare();
           else if (window.AudioEngine.playChime) window.AudioEngine.playChime();
-          window.AudioEngine.speak("Outstanding job! Goal achieved!");
         }
       } else if (actionName === "flex") {
         this.setExpression("happy");
         if (window.AudioEngine) {
           if (window.AudioEngine.playServoHum) window.AudioEngine.playServoHum();
-          window.AudioEngine.speak("Front double-biceps flex! Peak muscle hypertrophy engaged!");
         }
       } else if (actionName === "dance") {
         this.setExpression("happy");
+        // DANCE MODE: Stop any voice synthesis immediately — give pure music groove and dance choreography
         if (window.AudioEngine) {
-          if (window.AudioEngine.playDanceBeat) window.AudioEngine.playDanceBeat(12.0);
-          window.AudioEngine.speak("Shamone! Michael Jackson signature dance groove! Moonwalk, fedora tilt, and Billie Jean toe stand engaged!");
+          if (window.AudioEngine.stopSpeaking) window.AudioEngine.stopSpeaking();
+          if (window.AudioEngine.playDanceBeat) window.AudioEngine.playDanceBeat(this.actionDuration || 12.0);
         }
       }
     });
@@ -4823,10 +4825,10 @@ class Robot3D {
 
   // First-Class Convenient Action Methods
   dance(onComplete) {
-    return this.doAction("dance", onComplete, 12.0);
+    return this.doAction("dance", onComplete, 12.0, { silent: true });
   }
-  hello(onComplete) {
-    return this.doAction("hello", onComplete);
+  hello(onComplete, options = {}) {
+    return this.doAction("hello", onComplete, 3.2, options);
   }
 
   bye(onComplete) {
@@ -5535,32 +5537,67 @@ class Robot3D {
 
       if (this.currentAction === "hello") {
         this.actionTimer += delta;
-        // Step-by-Step Action (OUTSIDE the body):
-        // Step 1 (0.0s - 0.6s): Right hand comes up over the right arm outside the body
-        // Step 2 (0.6s - 2.6s): Raised hand waves side-to-side over the right arm outside the body
-        // Step 3 (2.6s - 3.2s): Smoothly lowers arm back to idle ready stance
-        if (this.actionTimer < 0.6) {
-          // Phase 1: Bringing right hand up over right arm OUTSIDE the body
+        // Step-by-Step Smooth Humanoid Welcome (OUTSIDE the body):
+        // Phase 1 (0.0s - 0.7s): Right hand raises gracefully up outside the body with smooth ease-in-out
+        // Phase 2 (0.7s - 2.5s): Raised hand waves naturally side-to-side outside the body
+        // Phase 3 (2.5s - 3.2s): Smooth ease-out descent back to idle posture
+        const tTotal = 3.2;
+        if (this.actionTimer < 0.7) {
+          // Phase 1: Smooth Hermite ease-in-out arm elevation outside the body
+          const p = Math.min(1.0, this.actionTimer / 0.7);
+          const ease = p * p * (3.0 - 2.0 * p);
+          targetRight.upper = {
+            x: 0.25 + (0.41 - 0.25) * ease,
+            y: -0.22 * ease,
+            z: 0.14 + (1.89 - 0.14) * ease
+          };
+          targetRight.fore = {
+            x: -1.05 + (-0.37 - -1.05) * ease,
+            y: 0.09 * ease,
+            z: 1.79 * ease
+          };
+          targetRight.hand = {
+            x: -0.25 + (0.15 - -0.25) * ease,
+            y: -0.40 + (-0.72 - -0.40) * ease,
+            z: -0.34 * ease
+          };
+          rightFingersTarget = -0.02 * ease + 0.18 * (1.0 - ease);
+          targetHead.z = 0.08 * ease;
+          targetHead.x = -0.04 * ease;
+        } else if (this.actionTimer < 2.5) {
+          // Phase 2: Open hand waving side-to-side outside right shoulder
+          const wavePhase = (this.actionTimer - 0.7) * 6.5;
+          const wave = Math.sin(wavePhase) * 0.35;
           targetRight.upper = { x: 0.41, y: -0.22, z: 1.89 };
-          targetRight.fore = { x: -0.37, y: 0.09, z: 1.79 };
-          targetRight.hand = { x: 0.15, y: -0.72, z: -0.34 };
-          rightFingersTarget = -0.02;
-          targetHead.z = 0.08;
-          targetHead.x = -0.04;
-        } else if (this.actionTimer < 2.6) {
-          // Phase 2: Hand is over right arm OUTSIDE the body — WAVE IT side-to-side!
-          const wave = Math.sin((this.actionTimer - 0.6) * 7.0) * 0.35;
-          targetRight.upper = { x: 0.41, y: -0.22, z: 1.89 };
-          targetRight.fore = { x: -0.37, y: 0.09, z: 1.79 + wave * 0.15 };
+          targetRight.fore = { x: -0.37, y: 0.09, z: 1.79 + wave * 0.12 };
           targetRight.hand = { x: 0.15, y: -0.72, z: -0.34 + wave };
-          rightFingersTarget = -0.02; // Open flat waving hand
-          targetHead.z = 0.10 + wave * 0.04;
+          rightFingersTarget = -0.02; // Open welcoming hand
+          targetHead.z = 0.08 + wave * 0.04;
           targetHead.x = -0.04;
+        } else if (this.actionTimer < tTotal) {
+          // Phase 3: Smooth Hermite descent back to resting idle stance
+          const p = Math.min(1.0, (this.actionTimer - 2.5) / 0.7);
+          const ease = p * p * (3.0 - 2.0 * p);
+          targetRight.upper = {
+            x: 0.41 + (0.25 - 0.41) * ease,
+            y: -0.22 + 0.22 * ease,
+            z: 1.89 + (0.14 - 1.89) * ease
+          };
+          targetRight.fore = {
+            x: -0.37 + (-1.05 - -0.37) * ease,
+            y: 0.09 - 0.09 * ease,
+            z: 1.79 * (1.0 - ease)
+          };
+          targetRight.hand = {
+            x: 0.15 + (-0.25 - 0.15) * ease,
+            y: -0.72 + (-0.40 - -0.72) * ease,
+            z: -0.34 * (1.0 - ease)
+          };
+          rightFingersTarget = -0.02 * (1.0 - ease) + 0.18 * ease;
+          targetHead.z = 0.08 * (1.0 - ease);
+          targetHead.x = -0.04 * (1.0 - ease);
         } else {
-          // Phase 3: Lowering arm smoothly back to idle
-          if (this.actionTimer > 3.2) {
-            this.endAction();
-          }
+          this.endAction();
         }
 
         // Left arm relaxed supportive posture outside body
