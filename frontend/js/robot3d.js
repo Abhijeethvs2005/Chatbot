@@ -350,8 +350,8 @@ class Robot3D {
       skinCanvas.height = 1024;
       const sctx = skinCanvas.getContext ? skinCanvas.getContext("2d") : null;
       if (sctx) {
-        // Base tone: Clear, luminous, healthy human skin complexion
-        sctx.fillStyle = "#f8d9c6";
+        // Base tone: Ultra-clear, luminous, uniform healthy human complexion
+        sctx.fillStyle = "#fae2d1";
         sctx.fillRect(0, 0, 1024, 1024);
 
         if (sctx.getImageData && sctx.putImageData) {
@@ -361,8 +361,8 @@ class Robot3D {
             for (let y = 0; y < 1024; y++) {
               for (let x = 0; x < 1024; x++) {
                 const i = (y * 1024 + x) * 4;
-                // Soft, silky micro-translucency (warm dermal glow, zero grainy noise)
-                const subCap = (Math.sin(x * 0.03) * Math.cos(y * 0.03)) * 1.5;
+                // Silky even subsurface sheen (zero blotches or grainy noise)
+                const subCap = (Math.sin(x * 0.025) * Math.cos(y * 0.025)) * 0.8;
                 data[i] = Math.max(0, Math.min(255, data[i] + subCap));
                 data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + subCap * 0.6));
                 data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + subCap * 0.3));
@@ -676,36 +676,36 @@ class Robot3D {
       metalness: 0.98
     });
 
-    // --- REALISTIC HUMAN DERMAL & MUSCLE SHADING ---
-    // Primary human skin: Clear, smooth, radiant healthy human complexion with soft satin dermal sheen
+    // --- ULTRA-CLEAR HUMAN DERMAL & MUSCLE SHADING ---
+    // Primary human skin: Ultra-clear, smooth, luminous porcelain-warm skin with gentle satin sheen
     this.matSkin = new THREE.MeshStandardMaterial({
-      color: 0xf8d9c6,
+      color: 0xfae2d1,
       map: this.texSkin || null,
       bumpMap: this.texSkinBump || null,
-      bumpScale: 0.0003,
-      roughness: 0.38,
-      metalness: 0.01,
-      emissive: 0x3d1410,
+      bumpScale: 0.00015,
+      roughness: 0.33,
+      metalness: 0.0,
+      emissive: 0x3b1812,
+      emissiveIntensity: 0.06
+    });
+
+    // Facial high-points highlight: luminous clear dermal sheen on brow, cheekbones, nose bridge, chin
+    this.matSkinHighlight = new THREE.MeshStandardMaterial({
+      color: 0xfff3ea,
+      map: this.texSkin || null,
+      roughness: 0.25,
+      metalness: 0.0,
+      emissive: 0x26100b,
       emissiveIntensity: 0.05
     });
 
-    // Facial high-points highlight: luminous dermal sheen on brow, cheekbones, nose bridge, chin
-    this.matSkinHighlight = new THREE.MeshStandardMaterial({
-      color: 0xfff0e4,
-      map: this.texSkin || null,
-      roughness: 0.28,
-      metalness: 0.01,
-      emissive: 0x220e0a,
-      emissiveIntensity: 0.04
-    });
-
-    // Facial soft contours: gentle warm anatomical shading, zero muddy dark patches
+    // Facial soft contours: ultra-clean subtle warm contour tone (zero muddy shadows)
     this.matSkinShadow = new THREE.MeshStandardMaterial({
-      color: 0xeac7b4,
+      color: 0xf1d1c0,
       map: this.texSkin || null,
-      roughness: 0.44,
+      roughness: 0.38,
       metalness: 0.0,
-      emissive: 0x240e0a,
+      emissive: 0x24100b,
       emissiveIntensity: 0.04
     });
 
@@ -1080,76 +1080,83 @@ class Robot3D {
     this.headGroup.scale.set(0.68, 0.68, 0.68); // 8-head canonical athletic human male proportion
 
     // ==========================================
-    // 1. MASCULINE CRANIUM & FOREHEAD (FRONTAL BONE)
+    // 1. MASCULINE CRANIUM & CLEAR-SKIN FOREHEAD (FRONTAL BONE)
     // ==========================================
-    // Proportional masculine cranium foundation
-    const craniumGeo = new THREE.SphereGeometry(0.50, 36, 36);
-    craniumGeo.scale(0.88, 1.05, 0.94);
+    // Set back slightly (-0.04) with clean facial relief (z=+0.400) so eyes, nose & mouth never clip cranium
+    const craniumGeo = new THREE.SphereGeometry(0.50, 38, 38);
+    craniumGeo.scale(0.87, 1.05, 0.88);
     const cranium = new THREE.Mesh(craniumGeo, this.matSkin);
-    cranium.position.set(0, 0.02, -0.02);
+    cranium.position.set(0, 0.02, -0.04);
     this.headGroup.add(cranium);
 
-    // Curved Frontal Bone (Smooth forehead curvature without box edges)
+    // Curved Frontal Bone (Smooth forehead curvature with clear skin space above brows)
     const foreheadGeo = new THREE.SphereGeometry(0.36, 28, 28);
-    foreheadGeo.scale(1.15, 0.74, 0.82);
+    foreheadGeo.scale(1.14, 0.72, 0.82);
     const forehead = new THREE.Mesh(foreheadGeo, this.matSkin);
-    forehead.position.set(0, 0.22, 0.26);
+    forehead.position.set(0, 0.23, 0.245);
     forehead.rotation.x = -0.10;
     this.headGroup.add(forehead);
 
-    // Central Glabella (Depression between the brows above nasal root)
-    const glabella = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), this.matSkin);
-    glabella.scale.set(1.15, 0.80, 0.65);
-    glabella.position.set(0, 0.145, 0.405);
+    // Central Glabella (Clean smooth bridge space between the brows above nasal root)
+    const glabella = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 16), this.matSkin);
+    glabella.scale.set(1.18, 0.82, 0.65);
+    glabella.position.set(0, 0.175, 0.390);
     this.headGroup.add(glabella);
 
-    // Supraorbital Brow Ridge (Smooth, clean anatomical brow arches with clear skin)
-    [-0.195, 0.195].forEach((bx) => {
+    // Supraorbital Brow Ridge (Elevated cleanly at y=0.205 leaving generous eyelid clearance)
+    [-0.202, 0.202].forEach((bx) => {
       const isLeft = bx < 0;
-      const browArchGeo = new THREE.SphereGeometry(0.135, 20, 20);
-      browArchGeo.scale(1.24, 0.38, 0.68);
+      const browArchGeo = new THREE.SphereGeometry(0.130, 20, 20);
+      browArchGeo.scale(1.22, 0.36, 0.68);
       const browArch = new THREE.Mesh(browArchGeo, this.matSkin);
-      browArch.position.set(bx, 0.172, 0.395);
-      browArch.rotation.z = isLeft ? -0.06 : 0.06;
+      browArch.position.set(bx, 0.198, 0.382);
+      browArch.rotation.z = isLeft ? -0.05 : 0.05;
       browArch.rotation.y = isLeft ? 0.12 : -0.12;
       this.headGroup.add(browArch);
     });
 
     // ==========================================
-    // 2. SMOOTH, CLEAR-SKIN CHEEKS (CLEAN UPPER/MID CHEEKS — ZERO GROWTHS BELOW MOUTH)
+    // 2. SMOOTH, CLEAR-SKIN CHEEKS (SPACIOUS MALAR CONTOURS BESIDE NOSE & MOUTH)
     // ==========================================
-    [-0.220, 0.220].forEach((cx) => {
+    [-0.215, 0.215].forEach((cx) => {
       const isLeft = cx < 0;
 
-      // Smooth rounded upper-cheekbone contour positioned laterally (never protruding below mouth)
-      const cheekGeo = new THREE.SphereGeometry(0.135, 24, 24);
-      cheekGeo.scale(0.85, 0.95, 0.78);
+      // Clear-skin upper cheekbone arch brought forward cleanly without overlapping nose or mouth
+      const cheekGeo = new THREE.SphereGeometry(0.124, 24, 24);
+      cheekGeo.scale(0.88, 0.90, 0.78);
       const cheek = new THREE.Mesh(cheekGeo, this.matSkin);
-      cheek.position.set(cx, -0.015, 0.255);
-      cheek.rotation.y = isLeft ? 0.22 : -0.22;
+      cheek.position.set(cx, -0.028, 0.335);
+      cheek.rotation.y = isLeft ? 0.20 : -0.20;
       this.headGroup.add(cheek);
     });
 
+    // Clear-Skin Upper Philtrum & Cheek Transition Cushion (bridges nose sill cleanly to upper lip)
+    const upperFaceBridgeGeo = new THREE.SphereGeometry(0.145, 24, 20);
+    upperFaceBridgeGeo.scale(1.25, 0.72, 0.56);
+    const upperFaceBridge = new THREE.Mesh(upperFaceBridgeGeo, this.matSkin);
+    upperFaceBridge.position.set(0, -0.088, 0.342);
+    this.headGroup.add(upperFaceBridge);
+
     // ==========================================
-    // 3. CLEAN SMOOTH LOWER JAW & SINGLE CENTERED CHIN (ZERO EXTRA SKIN LUMPS)
+    // 3. CLEAN SMOOTH LOWER JAW & SINGLE CENTERED CHIN (SPACIOUS BELOW MOUTH)
     // ==========================================
-    [-0.195, 0.195].forEach((jx) => {
+    [-0.188, 0.188].forEach((jx) => {
       const isLeft = jx < 0;
 
-      // Subtle lateral jaw corner neatly tucked at side of face
-      const jawCornerGeo = new THREE.SphereGeometry(0.095, 20, 20);
-      jawCornerGeo.scale(0.75, 1.0, 1.05);
+      // Clean lateral jaw contour framing lower face without any dark stubble or extra lumps
+      const jawCornerGeo = new THREE.SphereGeometry(0.092, 20, 20);
+      jawCornerGeo.scale(0.76, 0.98, 1.05);
       const jawCorner = new THREE.Mesh(jawCornerGeo, this.matSkin);
-      jawCorner.position.set(jx * 1.02, -0.150, 0.140);
-      jawCorner.rotation.y = isLeft ? 0.25 : -0.25;
+      jawCorner.position.set(jx, -0.172, 0.165);
+      jawCorner.rotation.y = isLeft ? 0.24 : -0.24;
       this.headGroup.add(jawCorner);
     });
 
-    // Single smooth, centered human chin cleanly tucked below lower lip
-    const chinCoreGeo = new THREE.SphereGeometry(0.088, 24, 24);
-    chinCoreGeo.scale(1.08, 0.72, 0.85);
+    // Single smooth, centered clear-skin chin with generous vertical space below lower lip
+    const chinCoreGeo = new THREE.SphereGeometry(0.086, 24, 24);
+    chinCoreGeo.scale(1.06, 0.72, 0.84);
     const chinCore = new THREE.Mesh(chinCoreGeo, this.matSkin);
-    chinCore.position.set(0, -0.242, 0.330);
+    chinCore.position.set(0, -0.268, 0.332);
     this.headGroup.add(chinCore);
 
     // ==========================================
@@ -1345,19 +1352,6 @@ class Robot3D {
       hairRoot.add(new THREE.Mesh(napeGeo, n.mat));
     });
 
-    // 4h. Subtle Natural Masculine Jawline Shadow (Delicate 5 o'clock stubble shadow)
-    [-0.24, 0.24].forEach((jx) => {
-      const isLeft = jx < 0;
-      const jawStubble = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.016, 0.022, 0.20, 10),
-        this.matBeardShadow
-      );
-      jawStubble.position.set(jx, -0.22, 0.25);
-      jawStubble.rotation.z = isLeft ? -0.48 : 0.48;
-      jawStubble.rotation.y = isLeft ? 0.32 : -0.32;
-      hairRoot.add(jawStubble);
-    });
-
     this.hairGroup = hairRoot;
     this.headGroup.add(hairRoot);
 
@@ -1536,8 +1530,8 @@ class Robot3D {
     // 7. HIGH-FIDELITY ANATOMICAL MALE NOSE (CLEAR SKIN & SPACIOUS SEPARATION)
     // ==========================================
     const noseGroup = new THREE.Group();
-    noseGroup.position.set(0, 0.048, 0.432);
-    noseGroup.scale.set(0.84, 0.86, 0.88);
+    noseGroup.position.set(0, 0.032, 0.415);
+    noseGroup.scale.set(0.78, 0.82, 0.88);
 
     // 7a. Nasion & Straight Nasal Dorsal Bridge
     const bridgeGeo = new THREE.CylinderGeometry(0.021, 0.030, 0.125, 18);
@@ -1604,20 +1598,20 @@ class Robot3D {
     this.headGroup.add(noseGroup);
 
     // ==========================================
-    // 8. HIGH-CLARITY ALMOND EYES (GOLDEN 5-EYE PROPORTION — SPACIOUS BRIDGE & CHEEKS)
+    // 8. HIGH-CLARITY ALMOND EYES (SPACIOUS INTER-OCULAR BRIDGE, BROWS & CHEEKS)
     // ==========================================
-    this.leftEye = this.createHumanoidEye(-0.195);
-    this.rightEye = this.createHumanoidEye(0.195);
-    this.leftEye.scale.set(0.76, 0.76, 0.78);
-    this.rightEye.scale.set(0.76, 0.76, 0.78);
+    this.leftEye = this.createHumanoidEye(-0.202);
+    this.rightEye = this.createHumanoidEye(0.202);
+    this.leftEye.scale.set(0.74, 0.74, 0.78);
+    this.rightEye.scale.set(0.74, 0.74, 0.78);
     this.headGroup.add(this.leftEye);
     this.headGroup.add(this.rightEye);
 
     // ==========================================
-    // 9. GROOMED 3-PART MASCULINE EYEBROWS
+    // 9. GROOMED 3-PART MASCULINE EYEBROWS (GENEROUS CLEAR SKIN ABOVE EYES)
     // ==========================================
-    this.leftBrow = this.createEyebrow(-0.195, true);
-    this.rightBrow = this.createEyebrow(0.195, false);
+    this.leftBrow = this.createEyebrow(-0.202, true);
+    this.rightBrow = this.createEyebrow(0.202, false);
     this.leftBrow.scale.set(0.86, 0.86, 0.90);
     this.rightBrow.scale.set(0.86, 0.86, 0.90);
     this.headGroup.add(this.leftBrow);
@@ -1627,8 +1621,8 @@ class Robot3D {
     // 10. ANATOMICAL ORAL CAVITY, TEETH, TONGUE & DYNAMIC LIPS (SPACIOUS PHILTRUM & CHIN)
     // ==========================================
     const mouthRoot = new THREE.Group();
-    mouthRoot.position.set(0, -0.140, 0.416);
-    mouthRoot.scale.set(0.92, 0.92, 0.95);
+    mouthRoot.position.set(0, -0.155, 0.418);
+    mouthRoot.scale.set(0.88, 0.88, 0.94);
 
     // 10a. Deep Oral Cavity Pharynx Chamber (Organic mucosal depth)
     const oralCavity = new THREE.Mesh(
@@ -1903,7 +1897,7 @@ class Robot3D {
   createHumanoidEye(xPos) {
     const isLeft = xPos < 0;
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(xPos, 0.098, 0.435);
+    eyeGroup.position.set(xPos, 0.105, 0.418);
 
     // ── 1. ALMOND-SHAPED PALPEBRAL ORBITAL RIM & CANTHI ──────────────────────
     const almondArchGeo = new THREE.TorusGeometry(0.106, 0.012, 18, 36);
@@ -2244,7 +2238,7 @@ class Robot3D {
 
   createEyebrow(xPos, isLeft) {
     const brow = new THREE.Group();
-    brow.position.set(xPos, 0.175, 0.455);
+    brow.position.set(xPos, 0.205, 0.432);
 
     // Groomed Natural Masculine Eyebrow:
     // 1. Head (Medial end at glabella: thicker, angled slightly upward)
@@ -2597,11 +2591,11 @@ class Robot3D {
 
     armGroup.add(deltoidGroup);
 
-    // 2. UPPER ARM (SLIM ATHLETIC BICEPS & TRICEPS)
+    // 2. UPPER ARM (SLIM ATHLETIC BICEPS & TRICEPS) — initialized in resting idle pose (zero startup snap)
     const upperArm = new THREE.Group();
     upperArm.position.set(isLeft ? -0.018 : 0.018, -0.04, 0);
     upperArm.rotation.x = 0.25;
-    upperArm.rotation.z = isLeft ? -0.12 : 0.12;
+    upperArm.rotation.z = isLeft ? -0.14 : 0.14;
     armGroup.add(upperArm);
 
     // Bare Upper Arm Skin Group (culled when wearing covered outfit)
@@ -2641,10 +2635,10 @@ class Robot3D {
     elbowHinge.rotation.z = Math.PI / 2;
     upperSkinGroup.add(elbowHinge);
 
-    // 4. FOREARM (SLIM HANDSOME GUY FOREARM)
+    // 4. FOREARM (SLIM HANDSOME GUY FOREARM) — initialized at resting idle angle
     const forearm = new THREE.Group();
-    forearm.rotation.x = -1.1;
-    forearm.rotation.y = isLeft ? 0.35 : -0.35;
+    forearm.rotation.x = -1.05;
+    forearm.rotation.y = 0.0;
     elbow.add(forearm);
 
     // Bare Forearm Skin Group (culled when wearing covered outfit)
@@ -2685,11 +2679,11 @@ class Robot3D {
       foreSkinGroup.add(styloid);
     });
 
-    // 6. CLEAR 5-DIGIT ARTICULATED HUMAN HAND
+    // 6. CLEAR 5-DIGIT ARTICULATED HUMAN HAND — initialized at resting idle angle
     const hand = this.createHumanoidHand(side);
     hand.position.set(0, -0.045, 0);
     hand.rotation.x = -0.25;
-    hand.rotation.y = isLeft ? 0.35 : -0.35;
+    hand.rotation.y = isLeft ? 0.40 : -0.40;
     wrist.add(hand);
 
     return {
@@ -4533,7 +4527,7 @@ class Robot3D {
 
     this.currentAction = actionName;
     this.actionTimer = 0;
-    this.actionDuration = duration || (actionName === "dance" ? 12.0 : (actionName === "hello" ? 4.6 : null));
+    this.actionDuration = duration || (actionName === "dance" ? 12.0 : (actionName === "hello" ? 4.8 : null));
     const isSilent = Boolean(options && options.silent);
 
     return new Promise((resolve) => {
@@ -4637,7 +4631,7 @@ class Robot3D {
     return this.doAction("dance", onComplete, 12.0, { silent: true });
   }
   hello(onComplete, options = {}) {
-    return this.doAction("hello", onComplete, 4.6, options);
+    return this.doAction("hello", onComplete, 4.8, options);
   }
 
   bye(onComplete, options = {}) {
@@ -4851,45 +4845,45 @@ class Robot3D {
     if (expr === "happy") {
       this.leftBrow.rotation.z = -0.14;
       this.rightBrow.rotation.z = 0.14;
-      this.leftBrow.position.y = 0.185;
-      this.rightBrow.position.y = 0.185;
-      if (this.faceLips) this.faceLips.scale.set(1.02, 0.90, 0.95);
-      if (this.leftEye) this.leftEye.scale.set(0.76, 0.70, 0.78);
-      if (this.rightEye) this.rightEye.scale.set(0.76, 0.70, 0.78);
+      this.leftBrow.position.y = 0.214;
+      this.rightBrow.position.y = 0.214;
+      if (this.faceLips) this.faceLips.scale.set(0.96, 0.88, 0.94);
+      if (this.leftEye) this.leftEye.scale.set(0.74, 0.70, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.74, 0.70, 0.78);
     } else if (expr === "speaking") {
       // Keep warm welcoming expression without abruptly dropping eyebrows or shrinking lips
       this.leftBrow.rotation.z = -0.08;
       this.rightBrow.rotation.z = 0.08;
-      this.leftBrow.position.y = 0.178;
-      this.rightBrow.position.y = 0.178;
-      if (this.faceLips) this.faceLips.scale.set(0.96, 0.92, 0.95);
-      if (this.leftEye) this.leftEye.scale.set(0.76, 0.76, 0.78);
-      if (this.rightEye) this.rightEye.scale.set(0.76, 0.76, 0.78);
+      this.leftBrow.position.y = 0.208;
+      this.rightBrow.position.y = 0.208;
+      if (this.faceLips) this.faceLips.scale.set(0.92, 0.90, 0.94);
+      if (this.leftEye) this.leftEye.scale.set(0.74, 0.74, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.74, 0.74, 0.78);
     } else if (expr === "surprised") {
       this.leftBrow.rotation.z = 0.0;
       this.rightBrow.rotation.z = 0.0;
-      this.leftBrow.position.y = 0.195;
-      this.rightBrow.position.y = 0.195;
-      if (this.faceLips) this.faceLips.scale.set(0.86, 1.02, 0.95);
-      if (this.leftEye) this.leftEye.scale.set(0.82, 0.86, 0.78);
-      if (this.rightEye) this.rightEye.scale.set(0.82, 0.86, 0.78);
+      this.leftBrow.position.y = 0.224;
+      this.rightBrow.position.y = 0.224;
+      if (this.faceLips) this.faceLips.scale.set(0.84, 0.98, 0.94);
+      if (this.leftEye) this.leftEye.scale.set(0.79, 0.82, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.79, 0.82, 0.78);
     } else if (expr === "thinking") {
-      this.leftBrow.rotation.z = -0.18;
+      this.leftBrow.rotation.z = -0.16;
       this.rightBrow.rotation.z = 0.05;
-      this.leftBrow.position.y = 0.168;
-      this.rightBrow.position.y = 0.180;
-      if (this.faceLips) this.faceLips.scale.set(0.90, 0.88, 0.95);
-      if (this.leftEye) this.leftEye.scale.set(0.76, 0.76, 0.78);
-      if (this.rightEye) this.rightEye.scale.set(0.76, 0.76, 0.78);
+      this.leftBrow.position.y = 0.198;
+      this.rightBrow.position.y = 0.209;
+      if (this.faceLips) this.faceLips.scale.set(0.86, 0.86, 0.94);
+      if (this.leftEye) this.leftEye.scale.set(0.74, 0.74, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.74, 0.74, 0.78);
     } else {
       // Idle (clear, well-spaced facial baseline)
       this.leftBrow.rotation.z = -0.05;
       this.rightBrow.rotation.z = 0.05;
-      this.leftBrow.position.y = 0.175;
-      this.rightBrow.position.y = 0.175;
-      if (this.faceLips) this.faceLips.scale.set(0.92, 0.92, 0.95);
-      if (this.leftEye) this.leftEye.scale.set(0.76, 0.76, 0.78);
-      if (this.rightEye) this.rightEye.scale.set(0.76, 0.76, 0.78);
+      this.leftBrow.position.y = 0.205;
+      this.rightBrow.position.y = 0.205;
+      if (this.faceLips) this.faceLips.scale.set(0.88, 0.88, 0.94);
+      if (this.leftEye) this.leftEye.scale.set(0.74, 0.74, 0.78);
+      if (this.rightEye) this.rightEye.scale.set(0.74, 0.74, 0.78);
     }
   }
 
@@ -4943,8 +4937,8 @@ class Robot3D {
     const raf = typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame : (typeof window !== "undefined" && window.requestAnimationFrame ? window.requestAnimationFrame : ((cb) => setTimeout(cb, 16)));
     raf(() => this.animate());
 
-    // Clamp delta to prevent bone/animation jumps on startup WebGL compilation or tab switch
-    const delta = Math.min(this.clock.getDelta(), 0.05);
+    // Clamp delta tightly to 33ms max to prevent bone/animation jumps on startup or tab resume
+    const delta = Math.min(this.clock.getDelta(), 0.033);
     const time = this.clock.getElapsedTime();
 
     // 1. Camera Orbit & Zoom Update
@@ -5343,74 +5337,59 @@ class Robot3D {
 
       if (this.currentAction === "hello") {
         this.actionTimer += delta;
-        // Single Clean, Clear & Slow Humanoid Welcome (4.6s total — waves clearly ONCE and settles smoothly):
-        // Phase 1 (0.0s - 1.2s): Slow Hermite ease-in-out lift outside the body
-        // Phase 2 (1.2s - 3.4s): One clean, smooth enveloped side-to-side wave (no rapid repeating!)
-        // Phase 3 (3.4s - 4.6s): Slow Hermite descent back to idle posture
-        const tTotal = 4.6;
-        if (this.actionTimer < 1.2) {
-          // Phase 1: Slow silky arm lift
-          const p = Math.min(1.0, this.actionTimer / 1.2);
-          const ease = p * p * (3.0 - 2.0 * p);
-          targetRight.upper = {
-            x: 0.25 + (0.41 - 0.25) * ease,
-            y: -0.22 * ease,
-            z: 0.14 + (1.89 - 0.14) * ease
-          };
-          targetRight.fore = {
-            x: -1.05 + (-0.37 - -1.05) * ease,
-            y: 0.09 * ease,
-            z: 1.79 * ease
-          };
-          targetRight.hand = {
-            x: -0.25 + (0.15 - -0.25) * ease,
-            y: -0.40 + (-0.72 - -0.40) * ease,
-            z: -0.34 * ease
-          };
-          rightFingersTarget = -0.02 * ease + 0.18 * (1.0 - ease);
-          targetHead.z = 0.06 * ease;
-          targetHead.x = -0.03 * ease;
-        } else if (this.actionTimer < 3.4) {
-          // Phase 2: One clean, calm enveloped arc wave (2.2s smooth clear gesture)
-          const progress = (this.actionTimer - 1.2) / 2.2;
-          const envelope = Math.sin(progress * Math.PI);
-          const wave = Math.sin(progress * Math.PI * 2.0) * 0.26 * envelope;
-          targetRight.upper = { x: 0.41, y: -0.22, z: 1.89 };
-          targetRight.fore = { x: -0.37, y: 0.09, z: 1.79 + wave * 0.10 };
-          targetRight.hand = { x: 0.15, y: -0.72, z: -0.34 + wave };
-          rightFingersTarget = -0.02; // Open welcoming hand
-          targetHead.z = 0.06 + wave * 0.03;
-          targetHead.x = -0.03;
-        } else if (this.actionTimer < tTotal) {
-          // Phase 3: Slow Hermite descent back to resting idle stance
-          const p = Math.min(1.0, (this.actionTimer - 3.4) / 1.2);
-          const ease = p * p * (3.0 - 2.0 * p);
-          targetRight.upper = {
-            x: 0.41 + (0.25 - 0.41) * ease,
-            y: -0.22 + 0.22 * ease,
-            z: 1.89 + (0.14 - 1.89) * ease
-          };
-          targetRight.fore = {
-            x: -0.37 + (-1.05 - -0.37) * ease,
-            y: 0.09 - 0.09 * ease,
-            z: 1.79 * (1.0 - ease)
-          };
-          targetRight.hand = {
-            x: 0.15 + (-0.25 - 0.15) * ease,
-            y: -0.72 + (-0.40 - -0.72) * ease,
-            z: -0.34 * (1.0 - ease)
-          };
-          rightFingersTarget = -0.02 * (1.0 - ease) + 0.18 * ease;
-          targetHead.z = 0.06 * (1.0 - ease);
-          targetHead.x = -0.03 * (1.0 - ease);
-        } else {
+        // Single C2-Continuous Silky Humanoid Welcome (4.8s total, zero joint snaps or repeats):
+        // Quintic smootherstep (6u^5 - 15u^4 + 10u^3) ensures zero velocity & acceleration at start/end.
+        const smootherstep = (a, b, x) => {
+          const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+          return u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
+        };
+        const t = this.actionTimer;
+        const tTotal = 4.8;
+        const lift = smootherstep(0.0, 1.4, t) * (1.0 - smootherstep(3.4, tTotal, t));
+        const waveU = Math.max(0, Math.min(1, (t - 1.1) / 2.6));
+        const waveWin = Math.sin(waveU * Math.PI);
+        const wave = Math.sin(waveU * Math.PI * 2.0) * 0.24 * waveWin * waveWin;
+
+        targetRight.upper = {
+          x: 0.25 + (0.40 - 0.25) * lift,
+          y: -0.20 * lift,
+          z: 0.14 + (1.84 - 0.14) * lift
+        };
+        targetRight.fore = {
+          x: -1.05 + (-0.42 - -1.05) * lift,
+          y: 0.08 * lift,
+          z: 1.72 * lift + wave * 0.12
+        };
+        targetRight.hand = {
+          x: -0.25 + (0.14 - -0.25) * lift,
+          y: -0.40 + (-0.70 - -0.40) * lift,
+          z: -0.32 * lift + wave
+        };
+        rightFingersTarget = 0.18 * (1.0 - lift) + -0.02 * lift;
+
+        // Blend Left Arm smoothly by the exact same lift envelope (no abrupt t=0 or endAction snap!)
+        targetLeft.upper = {
+          x: 0.25 + breathe * (1.0 - lift) + (0.18 - 0.25) * lift,
+          y: 0.0,
+          z: -0.14 + (-0.18 - -0.14) * lift
+        };
+        targetLeft.fore = {
+          x: -1.05 + breathe * (1.0 - lift) + (-0.92 - -1.05) * lift,
+          y: -0.28 * lift,
+          z: 0.0
+        };
+        targetLeft.hand = {
+          x: -0.25 + (-0.16 - -0.25) * lift,
+          y: 0.40 + (-0.20 - 0.40) * lift,
+          z: 0.0
+        };
+
+        targetHead.z = baseHeadTarget.z * (1.0 - lift) + (0.055 * lift + wave * 0.025);
+        targetHead.x = baseHeadTarget.x * (1.0 - lift) + (-0.025 * lift);
+
+        if (t >= tTotal) {
           this.endAction();
         }
-
-        // Left arm relaxed supportive posture outside body
-        targetLeft.upper = { x: 0.15, y: 0.0, z: -0.16 };
-        targetLeft.fore = { x: -0.90, y: -0.35, z: 0.0 };
-        targetLeft.hand = { x: -0.15, y: -0.25, z: 0.0 };
       } else if (this.currentAction === "bye") {
         this.actionTimer += delta;
         // Distinct Farewell "Bye-Bye" Animation:
@@ -5755,8 +5734,8 @@ class Robot3D {
         targetHead.y = Math.cos(time * 2.2) * 0.06;
       }
 
-      // Smooth Kinematic Rotation Interpolation (Softer velocity during welcome greeting)
-      const lerpSpeed = this.currentAction === "hello" ? 6.0 : 12.0;
+      // Smooth Kinematic Rotation Interpolation (quintic smootherstep handles ease-in/ease-out cleanly)
+      const lerpSpeed = this.currentAction === "hello" ? 10.0 : 12.0;
       const alpha = Math.min(1.0, delta * lerpSpeed);
 
       const lerpBone = (bone, target) => {
