@@ -1550,18 +1550,26 @@ document.addEventListener("DOMContentLoaded", () => {
     return null;
   };
 
-  const WAKE_WORD_MATCH = /^(?:(?:hey|hi|hello|ok|okay)\s+)?(?:axiom|axion|a[\s-]?xiom|axon|exium|axom)\b[,:]?\s*/i;
-  const IS_STANDALONE_WAKE = /^(?:(?:hey|hi|hello|ok|okay)\s+)?(?:axiom|axion|a[\s-]?xiom|axon|exium|axom)[!?,.]*$/i;
+  const WAKE_WORD_MATCH = /(?:^|\b)(?:(?:hey|hi|hello|ok|okay|yo)\s+)?(?:axiom|axion|a[\s-]?xiom|axon|exium|axom|action|axis|axio|axiam|axe\s*him|axe\s*om)\b[,:]?\s*/i;
+  const IS_STANDALONE_WAKE = /^(?:(?:hey|hi|hello|ok|okay|yo)\s+)?(?:axiom|axion|a[\s-]?xiom|axon|exium|axom|action|axis|axio|axiam|axe\s*him|axe\s*om)[!?,.]*$/i;
 
-  const handleVoiceInput = (rawTranscript, isFromVoiceCmdMode = false) => {
+  let lastWakeWordTime = 0;
+  let lastExecutedCmdText = "";
+  let lastExecutedCmdTime = 0;
+
+  const handleVoiceInput = (rawTranscript, isFinal = false) => {
     if (!rawTranscript) return;
     const transcript = rawTranscript.trim();
+    const now = Date.now();
 
     // 1. Check if user called the Wake Word ("Hey Axiom")
-    const hasWakeWord = WAKE_WORD_MATCH.test(transcript);
     const isStandaloneWake = IS_STANDALONE_WAKE.test(transcript);
+    const hasWakeWord = WAKE_WORD_MATCH.test(transcript);
 
     if (isStandaloneWake) {
+      if (now - lastWakeWordTime < 2200) return true; // Debounce rapid interim duplicates
+      lastWakeWordTime = now;
+
       if (window.AudioEngine.playAxiomWakeChime) {
         window.AudioEngine.playAxiomWakeChime();
       } else if (window.AudioEngine.playVoiceCommandChime) {
@@ -1570,16 +1578,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (robot) {
         robot.setExpression("happy");
-        robot.doAction("hello");
+        robot.hello(null, { silent: true });
       }
 
-      showVoiceToast("✨ AXIOM AWAKE: Listening for your command or query...", "listening", 3500);
+      showVoiceToast("✨ AXIOM AWAKE: Listening carefully... Speak your question or command!", "listening", 4000);
 
       const greetings = [
-        "Yes, Abhijeeth! I am listening. How can I help you?",
-        "Greetings, Abhijeeth! Axiom online. What would you like to explore or command?",
-        "Axiom at your service, Abhijeeth! Ready for your question or action.",
-        "Online and ready, Abhijeeth! All systems operational."
+        "Yes, Abhijeeth! I am listening carefully.",
+        "Online and ready, Abhijeeth! What would you like to explore?",
+        "Axiom listening, Abhijeeth! Ready for your command."
       ];
       const greeting = greetings[Math.floor(Math.random() * greetings.length)];
 
@@ -1597,8 +1604,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 2. Strip wake word prefix if spoken as a compound phrase:
-    // e.g. "Hey Axiom, wear suit" -> "wear suit"
-    // e.g. "Hey Axiom, explain quantum physics" -> "explain quantum physics"
     let cleanPrompt = transcript;
     if (hasWakeWord) {
       cleanPrompt = transcript.replace(WAKE_WORD_MATCH, "").trim();
@@ -1612,6 +1617,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const cmd = matchAndExecuteVoiceCommand(cleanPrompt);
 
     if (cmd) {
+      // Prevent duplicate executions on interim recognition stream
+      if (cleanPrompt === lastExecutedCmdText && (now - lastExecutedCmdTime < 2500)) {
+        return true;
+      }
+      lastExecutedCmdText = cleanPrompt;
+      lastExecutedCmdTime = now;
+
       if (hasWakeWord && window.AudioEngine.playAxiomWakeChime) {
         window.AudioEngine.playAxiomWakeChime();
       } else if (window.AudioEngine.playVoiceCommandChime) {
@@ -1636,13 +1648,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Not a direct robot command: forward as conversational/academic inquiry
+    if (!isFinal && !hasWakeWord) {
+      return false;
+    }
+
+    if (cleanPrompt === lastExecutedCmdText && (now - lastExecutedCmdTime < 3000)) {
+      return true;
+    }
+    lastExecutedCmdText = cleanPrompt;
+    lastExecutedCmdTime = now;
+
     if (hasWakeWord && window.AudioEngine.playAxiomWakeChime) {
       window.AudioEngine.playAxiomWakeChime();
     }
     showVoiceToast(`🔍 Axiom Query: "${cleanPrompt}"`, "executing", 2500);
     chatInput.value = cleanPrompt;
     sendMessage();
-    return false;
+    return true;
   };
 
   // Voice Assistant Access & Two-Way Hands-Free Engine
@@ -1655,6 +1677,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const syncVoiceAssistantUI = (isActive) => {
     isVoiceCommandModeActive = isActive;
+    try {
+      localStorage.setItem("axiom_voice_cmd_active", isActive ? "true" : "false");
+    } catch (e) {}
+
     if (isActive) {
       if (voiceAssistantMasterBtn) {
         voiceAssistantMasterBtn.classList.add("active");
@@ -1662,17 +1688,20 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (voiceCmdBtn) {
         voiceCmdBtn.classList.add("listening");
-        voiceCmdBtn.innerHTML = "🔴 LISTENING...";
+        voiceCmdBtn.innerHTML = "🟢 LISTENING ('Hey Axiom')";
       }
       if (micBtn) {
         micBtn.classList.add("listening");
       }
-      document.querySelectorAll('.quick-chip[data-action="voice-toggle"]').forEach(c => c.classList.add("active"));
+      document.querySelectorAll('.quick-chip[data-action="voice-toggle"]').forEach(c => {
+        c.classList.add("active");
+        c.innerHTML = "🟢 Listening ('Hey Axiom')";
+      });
       if (voiceToggleBtn) {
         voiceToggleBtn.classList.add("active");
         voiceToggleBtn.textContent = "🗣️ VOICE: ON";
       }
-      showVoiceToast("🟢 Voice Assistant Online: Listening... Speak naturally!", "listening", 0);
+      showVoiceToast("🟢 Voice Assistant Online: Listening carefully for 'Hey Axiom' or commands!", "listening", 0);
     } else {
       if (voiceAssistantMasterBtn) {
         voiceAssistantMasterBtn.classList.remove("active");
@@ -1685,7 +1714,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (micBtn) {
         micBtn.classList.remove("listening");
       }
-      document.querySelectorAll('.quick-chip[data-action="voice-toggle"]').forEach(c => c.classList.remove("active"));
+      document.querySelectorAll('.quick-chip[data-action="voice-toggle"]').forEach(c => {
+        c.classList.remove("active");
+        c.innerHTML = "🎙️ Voice Command";
+      });
       if (voiceToast) voiceToast.classList.add("hidden");
     }
   };
@@ -2631,6 +2663,22 @@ Always double check starting assumptions, sign conventions, and ensure units are
 
     // Clean single trigger after 700ms stabilization
     setTimeout(executeSmoothWelcome, 700);
+  }
+
+  // Auto-listen initialization: If browser permission was already granted, begin listening carefully
+  if (navigator.permissions && navigator.permissions.query) {
+    try {
+      navigator.permissions.query({ name: "microphone" }).then((perm) => {
+        if (perm.state === "granted") {
+          setTimeout(() => activateVoiceAssistant(true), 900);
+        }
+        perm.onchange = () => {
+          if (perm.state === "granted") {
+            activateVoiceAssistant(true);
+          }
+        };
+      }).catch(() => {});
+    } catch (e) {}
   }
 
   // Trigger entrance welcome for Abhijeeth V S

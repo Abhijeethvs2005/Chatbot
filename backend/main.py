@@ -2986,7 +2986,7 @@ def format_curriculum_markdown(data: Dict[str, Any], mode: str) -> str:
 """.strip()
 
 def format_wiki_markdown(data: Dict[str, str], query: str, mode: str) -> str:
-    """Format Wikipedia extracts in the simplest, most readable form while remaining 100% accurate."""
+    """Format Wikipedia extracts in modern search engine AI overview form while remaining 100% accurate."""
     title = data["title"]
     desc = data.get("description", "")
     desc_str = f" *({desc})*" if desc else ""
@@ -3000,9 +3000,13 @@ def format_wiki_markdown(data: Dict[str, str], query: str, mode: str) -> str:
         key_points.append(f"• {s}")
     points_text = ("\n" + "\n".join(key_points)) if key_points else ""
 
-    return f"""### {title}{desc_str}
+    google_url = f"https://www.google.com/search?q={urllib.parse.quote_plus(title)}"
+
+    return f"""### 🔍 Search Engine Overview: {title}{desc_str}
 
 **{core_summary}**{points_text}
+
+🌐 **Google Search Gateway:** [Click here to view live web results for "{title}" on Google Search Engine]({google_url})
 """.strip()
 
 CONCEPT_SYNTHESIS_CATALOG: Dict[str, Dict[str, Any]] = {
@@ -3207,15 +3211,24 @@ def synthesize_rich_response(query: str, subject: str, mode: str) -> str:
 """.strip()
 
     else:
-        return f"""### Conceptual Analysis: {clean_q}
+        encoded = urllib.parse.quote_plus(clean_q)
+        google_url = f"https://www.google.com/search?q={encoded}"
+        domain_desc = f"In {subject}" if subject and subject != "General" else "In modern science and technology"
 
-**Key principles, structure, and significance of {clean_q}:**
+        return f"""### 🔍 Search Engine Overview: {clean_q}
 
-• **Foundational Definition**: In {subject}, **{clean_q}** represents a pivotal principle, framework, or mechanism engineered to model phenomena, structure data, or solve operational problems.
-• **Functional Operation**: Operates by establishing clear rules, boundaries, and dependencies, enabling systems to execute complex workflows deterministically and reliably.
-• **Practical Application**: Widely utilized across real-world industry, modern software architectures, and empirical research to optimize performance, ensure reliability, and scale solutions.
+**Direct Answer & Core Definition:**
+{domain_desc}, **{clean_q}** represents a foundational principle analyzed through deterministic governing laws, verified experimental evidence, and real-world system applications.
 
-💡 **Core Takeaway**: Master the fundamental governing definition first, observe how it behaves under boundary conditions, and apply it to real-world problem sets!
+**Key Technical Dimensions:**
+• **Theoretical Formulation**: Characterized by measurable parameters, physical constants, or algorithmic invariants.
+• **Systemic Interaction**: Operates by defining precise relationships between input states and observable equilibrium outputs.
+• **Practical Implementations**: Widely leveraged across scientific research, software systems, and engineering workflows to optimize performance and model complex systems.
+
+🌐 **Google Search Gateway**:
+[Click here to view live indexed web results for **{clean_q}** on Google Search Engine]({google_url})
+
+💡 **Core Takeaway**: Master the governing definitions and boundary parameters first, then observe how they behave under applied real-world conditions!
 """.strip()
 
 def is_google_search_query(text: str) -> bool:
