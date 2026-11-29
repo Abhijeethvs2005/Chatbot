@@ -14,9 +14,9 @@ class AudioEngine {
     this.waveformListener = null;
     this.danceBeatInterval = null;
 
-    // Soothing Female Voice Engine (Anti-Harsh Filtering, Calm Conversational Pace)
+    // Warm Male Assistant Voice Engine (Clear, Calm, Articulate Cadence)
     this.selectedVoice = null;
-    this.voicePitch = 1.0;
+    this.voicePitch = 0.94;
     this.voiceRate = 0.78; // Slower, calm, crystal-clear speaking cadence
     this.preferredVoiceName = "";
     this.pendingSpeakTimeout = null;
@@ -27,9 +27,9 @@ class AudioEngine {
       this.voiceEnabled = false;
       localStorage.setItem("axiom_voice_enabled", "false");
       localStorage.setItem("axiom_voice_cmd_active", "false");
-      this.voicePitch = parseFloat(localStorage.getItem("axiom_voice_pitch") || "1.0");
+      this.voicePitch = parseFloat(localStorage.getItem("axiom_voice_pitch_v2") || "0.94");
       this.voiceRate = Math.max(0.55, Math.min(1.15, parseFloat(localStorage.getItem("axiom_voice_rate_v2") || "0.78")));
-      this.preferredVoiceName = localStorage.getItem("axiom_voice_name") || "";
+      this.preferredVoiceName = localStorage.getItem("axiom_voice_name_v2") || "";
     }
 
     this.initVoices();
@@ -401,68 +401,87 @@ class AudioEngine {
 
   // --- Web Speech API (TTS & Speech-to-Text) ---
 
-  isMaleOrHarshVoice(voice) {
+  isHarshOrNoveltyVoice(voice) {
     if (!voice || !voice.name) return true;
     const name = voice.name.toLowerCase();
-    const badTokens = [
-      "male", "man", "boy", "guy", "david", "daniel", "alex", "fred", "albert",
-      "junior", "ralph", "eddy", "reed", "rocko", "rishi", "aman", "george",
-      "oliver", "james", "tom", "bruce", "zarvox", "trinoids", "whisper",
-      "bad news", "bahh", "bells", "boing", "bubbles", "cellos", "wobble",
-      "organ", "jester", "superstar", "grandpa", "mark", "paul", "ryan",
-      "steve", "charles", "richard", "arthur", "kurt", "boris", "deranged",
-      "hysterical"
+    const harshTokens = [
+      "zarvox", "trinoids", "whisper", "bad news", "bahh", "bells", "boing",
+      "bubbles", "cellos", "wobble", "organ", "jester", "superstar", "deranged",
+      "hysterical", "ralph", "albert", "junior", "eddy", "reed", "rocko",
+      "grandma", "grandpa", "shelley", "sandy", "flo", "kathy"
     ];
-    return badTokens.some((t) => name.includes(t));
+    return harshTokens.some((t) => name.includes(t));
   }
 
-  getAvailableFemaleVoices() {
+  isFemaleVoice(voice) {
+    if (!voice || !voice.name) return false;
+    const name = voice.name.toLowerCase();
+    const femaleTokens = [
+      "female", "woman", "girl", "samantha", "ava", "serena", "zoe", "karen",
+      "moira", "tessa", "allison", "kate", "jenny", "aria", "susan", "victoria",
+      "sara", "emma", "amy", "joanna", "salli", "kimberly", "fiona", "veena",
+      "lekha", "google us english"
+    ];
+    return femaleTokens.some((t) => name.includes(t));
+  }
+
+  getAvailableMaleVoices() {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
     const all = window.speechSynthesis.getVoices() || [];
+    const maleEn = all.filter((v) => {
+      const isEn = v.lang && v.lang.toLowerCase().startsWith("en");
+      return isEn && !this.isHarshOrNoveltyVoice(v) && !this.isFemaleVoice(v);
+    });
+    if (maleEn.length > 0) return maleEn;
     return all.filter((v) => {
       const isEn = v.lang && v.lang.toLowerCase().startsWith("en");
-      return isEn && !this.isMaleOrHarshVoice(v);
+      return isEn && !this.isHarshOrNoveltyVoice(v);
     });
   }
 
-  pickBestFemaleVoice(voices) {
+  getAvailableFemaleVoices() {
+    return this.getAvailableMaleVoices();
+  }
+
+  pickBestMaleVoice(voices) {
     if (!voices || voices.length === 0) return null;
 
-    // Respect saved preference if valid non-male voice
+    // Respect saved user male voice choice if available and not harsh/novelty
     if (this.preferredVoiceName) {
-      const saved = voices.find((v) => v.name === this.preferredVoiceName && !this.isMaleOrHarshVoice(v));
+      const saved = voices.find((v) => v.name === this.preferredVoiceName && !this.isHarshOrNoveltyVoice(v));
       if (saved) return saved;
     }
 
-    // Filter strictly against male and harsh novelty voices
     const enVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith("en"));
-    const nonMaleVoices = (enVoices.length > 0 ? enVoices : voices).filter((v) => !this.isMaleOrHarshVoice(v));
-    const pool = nonMaleVoices.length > 0 ? nonMaleVoices : voices;
+    const nonHarshEn = (enVoices.length > 0 ? enVoices : voices).filter((v) => !this.isHarshOrNoveltyVoice(v));
+    const malePool = nonHarshEn.filter((v) => !this.isFemaleVoice(v));
+    const pool = malePool.length > 0 ? malePool : (nonHarshEn.length > 0 ? nonHarshEn : voices);
 
-    // 1. Highest Priority: Studio-quality Enhanced / Premium / Natural neural female voices
-    const neuralFemaleNames = [
-      "ava", "samantha", "serena", "zoe", "karen", "moira",
-      "tessa", "allison", "kate", "jenny", "aria", "google",
-      "susan", "victoria"
+    const neuralMaleNames = [
+      "daniel", "alex", "aaron", "evan", "nathan", "arthur", "oliver", "rishi",
+      "google uk english male", "guy", "andrew", "ryan", "christopher", "eric",
+      "brian", "mark", "david", "james", "george", "tom", "thomas", "lee",
+      "malcolm", "fred"
     ];
 
-    for (const name of neuralFemaleNames) {
+    // 1. Highest Priority: Studio-quality Enhanced / Premium / Natural neural male voices
+    for (const name of neuralMaleNames) {
       const enhancedMatch = pool.find((v) => {
         const n = v.name.toLowerCase();
-        return n.includes(name) && (n.includes("enhanced") || n.includes("premium") || n.includes("natural") || n.includes("neural"));
+        return n.includes(name) && (n.includes("enhanced") || n.includes("premium") || n.includes("natural") || n.includes("neural") || n.includes("online"));
       });
       if (enhancedMatch) return enhancedMatch;
     }
 
-    // 2. High-clarity cloud/browser natural assistant voices
-    const cloudNatural = pool.find((v) => {
+    // 2. Cloud/Browser explicitly labeled Male neural voices
+    const cloudMale = pool.find((v) => {
       const n = v.name.toLowerCase();
-      return (n.includes("google us english") || n.includes("natural") || n.includes("neural")) && !this.isMaleOrHarshVoice(v);
+      return n.includes("male") && (n.includes("google") || n.includes("microsoft") || n.includes("natural") || n.includes("neural"));
     });
-    if (cloudNatural) return cloudNatural;
+    if (cloudMale) return cloudMale;
 
-    // 3. Clean full-bandwidth female voices (avoiding legacy "compact" if full voice exists)
-    for (const name of neuralFemaleNames) {
+    // 3. Full-bandwidth male voice (avoiding "compact" when full voice exists)
+    for (const name of neuralMaleNames) {
       const nonCompact = pool.find((v) => {
         const n = v.name.toLowerCase();
         return n.includes(name) && !n.includes("compact");
@@ -470,15 +489,15 @@ class AudioEngine {
       if (nonCompact) return nonCompact;
     }
 
-    // 4. Any top-tier female voice match
-    for (const name of neuralFemaleNames) {
+    // 4. Any top-tier male voice match
+    for (const name of neuralMaleNames) {
       const found = pool.find((v) => v.name.toLowerCase().includes(name));
       if (found) return found;
     }
 
-    // 5. Fall back to any voice that explicitly includes "female"
-    const femaleMatch = pool.find((v) => v.name.toLowerCase().includes("female"));
-    if (femaleMatch) return femaleMatch;
+    // 5. Any voice explicitly marked "male"
+    const maleLabelMatch = pool.find((v) => v.name.toLowerCase().includes("male"));
+    if (maleLabelMatch) return maleLabelMatch;
 
     return pool[0] || null;
   }
@@ -488,7 +507,7 @@ class AudioEngine {
     const updateVoice = () => {
       const voices = window.speechSynthesis.getVoices();
       if (voices && voices.length > 0) {
-        this.selectedVoice = this.pickBestFemaleVoice(voices);
+        this.selectedVoice = this.pickBestMaleVoice(voices);
       }
     };
     updateVoice();
@@ -500,20 +519,20 @@ class AudioEngine {
   setVoice(voiceName) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     const voices = window.speechSynthesis.getVoices();
-    const match = voices.find((v) => v.name === voiceName && !this.isMaleOrHarshVoice(v));
+    const match = voices.find((v) => v.name === voiceName && !this.isHarshOrNoveltyVoice(v));
     if (match) {
       this.selectedVoice = match;
       this.preferredVoiceName = match.name;
       if (typeof localStorage !== "undefined") {
-        localStorage.setItem("axiom_voice_name", match.name);
+        localStorage.setItem("axiom_voice_name_v2", match.name);
       }
     }
   }
 
   setPitch(pitch) {
-    this.voicePitch = Math.max(0.7, Math.min(1.3, parseFloat(pitch) || 1.0));
+    this.voicePitch = Math.max(0.7, Math.min(1.25, parseFloat(pitch) || 0.94));
     if (typeof localStorage !== "undefined") {
-      localStorage.setItem("axiom_voice_pitch", this.voicePitch.toString());
+      localStorage.setItem("axiom_voice_pitch_v2", this.voicePitch.toString());
     }
   }
 
@@ -617,12 +636,12 @@ class AudioEngine {
     const utterance = new SpeechSynthesisUtterance(cleanText);
     // Calm, relaxed conversational pace (default 0.78x) so every word is spoken slowly & clearly
     utterance.rate = this.voiceRate || 0.78;
-    utterance.pitch = this.voicePitch || 1.0;
+    utterance.pitch = this.voicePitch || 0.94;
     utterance.volume = 1.0;
 
     if (!this.selectedVoice) {
       const voices = window.speechSynthesis.getVoices();
-      this.selectedVoice = this.pickBestFemaleVoice(voices);
+      this.selectedVoice = this.pickBestMaleVoice(voices);
     }
 
     if (this.selectedVoice) {

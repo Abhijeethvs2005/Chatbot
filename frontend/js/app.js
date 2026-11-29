@@ -276,7 +276,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Voice Persona Settings (Feminine / Soothing Audio Model Controls)
+  // Voice Persona Settings (Male AI Assistant Audio Controls)
   const voiceModelSelect = document.getElementById("voice-model-select");
   const voicePitchSlider = document.getElementById("voice-pitch-slider");
   const voiceRateSlider = document.getElementById("voice-rate-slider");
@@ -286,15 +286,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function populateVoiceDropdown() {
     if (!voiceModelSelect || !window.AudioEngine) return;
-    const femaleVoices = window.AudioEngine.getAvailableFemaleVoices();
+    const maleVoices = window.AudioEngine.getAvailableMaleVoices
+      ? window.AudioEngine.getAvailableMaleVoices()
+      : window.AudioEngine.getAvailableFemaleVoices();
     voiceModelSelect.innerHTML = "";
     
     const autoOpt = document.createElement("option");
     autoOpt.value = "";
-    autoOpt.textContent = "Auto-Detect Best Soothing Voice (Default: Samantha / Calm Female)";
+    autoOpt.textContent = "Auto-Detect Best Male Voice (Default: Daniel / Alex / Natural Male)";
     voiceModelSelect.appendChild(autoOpt);
 
-    femaleVoices.forEach((v) => {
+    maleVoices.forEach((v) => {
       const opt = document.createElement("option");
       opt.value = v.name;
       opt.textContent = `${v.name} (${v.lang})`;
@@ -324,7 +326,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (voicePitchSlider) {
-    voicePitchSlider.value = window.AudioEngine ? window.AudioEngine.voicePitch : 1.0;
+    voicePitchSlider.value = window.AudioEngine ? window.AudioEngine.voicePitch : 0.94;
     if (pitchValLabel) pitchValLabel.textContent = `${voicePitchSlider.value}x`;
     voicePitchSlider.addEventListener("input", () => {
       if (pitchValLabel) pitchValLabel.textContent = `${voicePitchSlider.value}x`;
@@ -351,7 +353,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const wasVoiceEnabled = window.AudioEngine.voiceEnabled;
         window.AudioEngine.voiceEnabled = true;
         window.AudioEngine.speak(
-          "Hello! I am Axiom, your AI voice assistant. My voice is soft, smooth, and ready to assist you!",
+          "Hello. I am Axiom, your male AI study assistant. My voice is clear and ready to answer your questions.",
           () => { if (robot) robot.setExpression("speaking"); },
           () => {
             if (robot) robot.setExpression("idle");
@@ -892,20 +894,10 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
     appendMessage("user", thumbHtml, null, true);
 
-    // 2. Robot Reacts: Thinking Expression & Audio SFX
+    // 2. Robot Reacts Visually (Stay Quiet Until Answer Is Ready)
     if (robot) {
       robot.setExpression("thinking");
       if (robot.doAction) robot.doAction("think");
-    }
-    if (window.AudioEngine) {
-      if (window.AudioEngine.playChime) window.AudioEngine.playChime();
-      if (window.AudioEngine.speak) {
-        window.AudioEngine.speak("Scanning problem optical input. Computing step by step solution.", () => {
-          if (robot) robot.setExpression("speaking");
-        }, () => {
-          if (robot) robot.setExpression("thinking");
-        });
-      }
     }
     updateNeuralWaveform("active", "SOLVING SCANNED OPTICAL QUESTION...");
 
@@ -1169,14 +1161,8 @@ document.addEventListener("DOMContentLoaded", () => {
       window.AudioEngine.playClick();
       if (state.subject === "Communication Skills" && robot) {
         robot.doAction("hello", null, null, { silent: true });
-        if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
-          window.AudioEngine.speak("Communication skills module engaged. Ready to master active listening, public speaking, and interviews!");
-        }
       } else if (state.subject === "Vocabulary" && robot) {
         robot.doAction("hello", null, null, { silent: true });
-        if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
-          window.AudioEngine.speak("Welcome to the Vocabulary and Lexicon Explorer! What word would you like to define or explore?");
-        }
       } else if (robot) {
         robot.setExpression("happy");
         setTimeout(() => { if (robot) robot.setExpression("idle"); }, 800);
@@ -1225,13 +1211,6 @@ document.addEventListener("DOMContentLoaded", () => {
       voiceToggleBtn.textContent = enabled ? "🗣️ VOICE: ON" : "🗣️ VOICE: OFF";
       voiceToggleBtn.title = enabled ? "Robot Voice: ON" : "Robot Voice: OFF";
       window.AudioEngine.playClick();
-      if (enabled) {
-        window.AudioEngine.speak("Voice output enabled! Ask me anything.", () => {
-          if (robot) robot.setExpression("speaking");
-        }, () => {
-          if (robot) robot.setExpression("idle");
-        });
-      }
     });
   }
 
@@ -1366,7 +1345,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const isActive = toggleAIAgentMode(turnOn);
       return {
         label: "AI Agent Mode",
-        spoken: isActive ? "AI Agent active." : "AI Agent off.",
+        spoken: "",
         feedback: isActive ? "🤖 Autonomous AI Agent Mode: ON" : "🤖 Autonomous AI Agent Mode: OFF"
       };
     }
@@ -1378,20 +1357,23 @@ document.addEventListener("DOMContentLoaded", () => {
       window.open(googleUrl, "_blank", "noopener,noreferrer");
       return {
         label: "Google Search",
-        spoken: `Searching Google for ${query}.`,
+        spoken: "",
         feedback: `🔍 Google Search: "${query}"`
       };
     }
 
     if (/\b(?:speak|talk|say something|speak to me|talk to me|introduce yourself)\b/i.test(text)) {
-      const speechIntro = "Hello! I am Axiom, your AI companion.";
-      if (window.AudioEngine) {
-        window.AudioEngine.speak(speechIntro);
+      if (/\bintroduce yourself\b/i.test(text)) {
+        return {
+          label: "Axiom Identity",
+          spoken: "I am Axiom, your male 3D AI companion and study assistant created by Abhijeeth.",
+          feedback: "🤖 Identity: AXIOM-AI"
+        };
       }
       return {
-        label: "Robot Speech",
-        spoken: speechIntro,
-        feedback: "🗣️ Action: Robot Speaking"
+        label: "Robot Quiet Mode",
+        spoken: "",
+        feedback: "🤫 Quiet Mode: Ask any question to hear an answer"
       };
     }
 
@@ -1399,7 +1381,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.hifi();
       return {
         label: "High-Five",
-        spoken: "High five!",
+        spoken: "",
         feedback: "✋ Action: High-Five"
       };
     }
@@ -1426,7 +1408,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.hello(null, { silent: true });
       return {
         label: "Wave Hello",
-        spoken: "Hello Abhijeeth!",
+        spoken: "Hello Abhijeeth.",
         feedback: "👋 Action: Friendly Wave"
       };
     }
@@ -1435,7 +1417,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.bye(null, { silent: true });
       return {
         label: "Farewell Bye",
-        spoken: "Goodbye!",
+        spoken: "",
         feedback: "👋 Action: Farewell Wave"
       };
     }
@@ -1444,7 +1426,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.nod();
       return {
         label: "Nod Head",
-        spoken: "Affirmative!",
+        spoken: "",
         feedback: "✅ Action: Affirmative Nod"
       };
     }
@@ -1453,7 +1435,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.shakeHead();
       return {
         label: "Shake Head",
-        spoken: "Understood, negative.",
+        spoken: "",
         feedback: "❌ Action: Shake Head"
       };
     }
@@ -1462,7 +1444,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.celebrate();
       return {
         label: "Celebrate Victory",
-        spoken: "Outstanding victory! Goal achieved!",
+        spoken: "",
         feedback: "🎉 Action: Celebrate Victory"
       };
     }
@@ -1476,7 +1458,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return {
         label: "Inspect Legs",
-        spoken: "Inspecting articulated mechanical legs, kneecaps, and boots.",
+        spoken: "",
         feedback: "🦵 Camera: Legs & Boots View"
       };
     }
@@ -1488,7 +1470,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return {
         label: "Full Body View",
-        spoken: "Framing full athletic humanoid body and two legs.",
+        spoken: "",
         feedback: "🎥 Camera: Full Body Chassis"
       };
     }
@@ -1508,7 +1490,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return {
         label: "360 Orbit",
-        spoken: isOrbiting ? "Engaging 360-degree cinematic orbit." : "Stopping orbit rotation.",
+        spoken: "",
         feedback: isOrbiting ? "🔄 360° Orbit: ACTIVE" : "🔄 360° Orbit: STOPPED"
       };
     }
@@ -1516,36 +1498,36 @@ document.addEventListener("DOMContentLoaded", () => {
     // 5. EXPRESSIONS
     if (/\b(?:smile|be happy|look happy)\b/i.test(text)) {
       if (robot) robot.setExpression("happy");
-      return { label: "Happy Expression", spoken: "Warm charismatic smile activated.", feedback: "😊 Expression: Happy" };
+      return { label: "Happy Expression", spoken: "", feedback: "😊 Expression: Happy" };
     }
     if (/\b(?:think|ponder|contemplate)\b/i.test(text)) {
       if (robot) robot.setExpression("thinking");
-      return { label: "Thinking Expression", spoken: "Deep analytical thinking mode.", feedback: "🤔 Expression: Thinking" };
+      return { label: "Thinking Expression", spoken: "", feedback: "🤔 Expression: Thinking" };
     }
     if (/\b(?:surprise|look surprised|gasp)\b/i.test(text)) {
       if (robot) robot.setExpression("surprised");
-      return { label: "Surprised Expression", spoken: "Inquisitive surprised expression.", feedback: "😮 Expression: Surprised" };
+      return { label: "Surprised Expression", spoken: "", feedback: "😮 Expression: Surprised" };
     }
     if (/\b(?:neutral|calm|relax face|idle)\b/i.test(text)) {
       if (robot) robot.setExpression("idle");
-      return { label: "Neutral Expression", spoken: "Resting natural expression.", feedback: "😐 Expression: Neutral" };
+      return { label: "Neutral Expression", spoken: "", feedback: "😐 Expression: Neutral" };
     }
 
     // 6. THEMES & STAGE
     if (/\b(?:next theme|change theme|switch theme)\b/i.test(text)) {
       const btn = document.getElementById("frame-theme-btn");
       if (btn) btn.click();
-      return { label: "Next Theme", spoken: "Color theme switched.", feedback: "🎨 Theme: Cycled" };
+      return { label: "Next Theme", spoken: "", feedback: "🎨 Theme: Cycled" };
     }
 
     if (/\b(?:overdrive|turbo|supercharge)\b/i.test(text)) {
       if (robot) robot.triggerOverdrive(3500);
-      return { label: "Overdrive", spoken: "Overdrive mode supercharged!", feedback: "⚡ System: OVERDRIVE ACTIVATED" };
+      return { label: "Overdrive", spoken: "", feedback: "⚡ System: OVERDRIVE ACTIVATED" };
     }
 
     if (/\b(?:toggle stage|platform|holo)\b/i.test(text)) {
       if (robot) robot.toggleHoloStage();
-      return { label: "Toggle Platform", spoken: "Hologram stage toggled.", feedback: "🛸 Stage: Toggled" };
+      return { label: "Toggle Platform", spoken: "", feedback: "🛸 Stage: Toggled" };
     }
 
     // 7. AXIOM IDENTITY, VOICE SPEED & WAKE CALLS
@@ -1558,7 +1540,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (rateValLabel) rateValLabel.textContent = `${nextRate}x`;
       return {
         label: "Slower Voice Speed",
-        spoken: `Voice speed lowered to ${nextRate}x for clearer speech.`,
+        spoken: "",
         feedback: `🐢 Voice Speed: ${nextRate}x`
       };
     }
@@ -1572,7 +1554,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (rateValLabel) rateValLabel.textContent = `${nextRate}x`;
       return {
         label: "Faster Voice Speed",
-        spoken: `Voice speed adjusted to ${nextRate}x.`,
+        spoken: "",
         feedback: `⚡ Voice Speed: ${nextRate}x`
       };
     }
@@ -1584,7 +1566,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return {
         label: "Axiom Identity",
-        spoken: "I am Axiom, your voice-controlled 3D AI companion and study assistant created by Abhijeeth! Say Hey Axiom to command me anytime.",
+        spoken: "I am Axiom, your male 3D AI companion and study assistant created by Abhijeeth.",
         feedback: "🤖 Identity: AXIOM-AI"
       };
     }
@@ -1654,21 +1636,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       showVoiceToast("✨ AXIOM AWAKE: Listening carefully... Speak your question or command!", "listening", 4000);
 
-      const greetings = [
-        "Yes, Abhijeeth! I am listening carefully.",
-        "Online and ready, Abhijeeth! What would you like to explore?",
-        "Axiom listening, Abhijeeth! Ready for your command."
-      ];
-      const greeting = greetings[Math.floor(Math.random() * greetings.length)];
-
-      if (window.AudioEngine.voiceEnabled) {
-        rememberSpokenText(greeting);
-        window.AudioEngine.speak(greeting, () => {
-          if (robot) robot.setExpression("speaking");
-        }, () => {
-          if (robot) robot.setExpression("idle");
-        });
-      }
+      const greeting = "Listening quietly. Ask me any question whenever you are ready.";
 
       appendMessage("user", `🎙️ "${transcript}"`);
       appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">⚡ WAKE WORD: "HEY AXIOM" DETECTED</span><p>${greeting}</p></div>`);
@@ -2700,9 +2668,6 @@ Always double check starting assumptions, sign conventions, and ensure units are
     eduResourcesBtn.addEventListener("click", () => {
       resourcesModal.classList.add("open");
       window.AudioEngine.playClick();
-      if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
-        window.AudioEngine.speak("Opening Educational Resources Library! Select any topic cheat sheet to study.");
-      }
     });
   }
 

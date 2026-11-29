@@ -521,6 +521,68 @@ class Robot3D {
 
         this.texLips = new THREE.CanvasTexture(lipCanvas);
       }
+
+      // 6. ANISOTROPIC HUMAN HAIR FIBER & MICRO-BUMP TEXTURES (512 x 512)
+      const hairCanvas = document.createElement("canvas");
+      hairCanvas.width = 512;
+      hairCanvas.height = 512;
+      const hctx = hairCanvas.getContext ? hairCanvas.getContext("2d") : null;
+
+      const hairBumpCanvas = document.createElement("canvas");
+      hairBumpCanvas.width = 512;
+      hairBumpCanvas.height = 512;
+      const hbctx = hairBumpCanvas.getContext ? hairBumpCanvas.getContext("2d") : null;
+
+      if (hctx && hbctx) {
+        const rootGrad = hctx.createLinearGradient(0, 0, 0, 512);
+        rootGrad.addColorStop(0.0, "#0b0908");
+        rootGrad.addColorStop(0.35, "#191310");
+        rootGrad.addColorStop(0.75, "#251c16");
+        rootGrad.addColorStop(1.0, "#1d1511");
+        hctx.fillStyle = rootGrad;
+        hctx.fillRect(0, 0, 512, 512);
+
+        hbctx.fillStyle = "#767676";
+        hbctx.fillRect(0, 0, 512, 512);
+
+        const strandShades = ["#0c0908", "#18120f", "#2b2019", "#3d2d22", "#513c2c", "#140f0c"];
+        for (let i = 0; i < 1200; i++) {
+          const x = ((i * 197.3) % 512);
+          const waveAmp = 2.0 + (i % 5) * 0.9;
+          const phase = (i % 13) * 0.45;
+          hctx.beginPath();
+          hbctx.beginPath();
+          hctx.moveTo(x, 0);
+          hbctx.moveTo(x, 0);
+          for (let y = 32; y <= 512; y += 32) {
+            const dx = Math.sin(y * 0.025 + phase) * waveAmp;
+            hctx.lineTo(x + dx, y);
+            hbctx.lineTo(x + dx, y);
+          }
+          hctx.strokeStyle = strandShades[i % strandShades.length];
+          hctx.globalAlpha = 0.28 + (i % 4) * 0.14;
+          hctx.lineWidth = 0.8 + (i % 3) * 0.55;
+          hctx.stroke();
+
+          const bumpVal = 95 + (i % 9) * 16;
+          hbctx.strokeStyle = `rgb(${bumpVal},${bumpVal},${bumpVal})`;
+          hbctx.globalAlpha = 0.55;
+          hbctx.lineWidth = 0.9 + (i % 3) * 0.5;
+          hbctx.stroke();
+        }
+        hctx.globalAlpha = 1.0;
+        hbctx.globalAlpha = 1.0;
+
+        this.texHair = new THREE.CanvasTexture(hairCanvas);
+        this.texHair.wrapS = THREE.RepeatWrapping;
+        this.texHair.wrapT = THREE.ClampToEdgeWrapping;
+        this.texHair.repeat.set(2, 1);
+
+        this.texHairBump = new THREE.CanvasTexture(hairBumpCanvas);
+        this.texHairBump.wrapS = THREE.RepeatWrapping;
+        this.texHairBump.wrapT = THREE.ClampToEdgeWrapping;
+        this.texHairBump.repeat.set(2, 1);
+      }
     } catch (err) {
       console.warn("Procedural textures fallback:", err);
     }
@@ -656,29 +718,57 @@ class Robot3D {
       opacity: 0.0 // Ramped up dynamically when muscle level is high
     });
 
-    // --- REALISTIC HUMAN HAIR GROWTH & FOLLICULAR MATERIALS ---
-    this.matHair = new THREE.MeshStandardMaterial({
-      color: 0x1a1614, // Deep espresso brunette base root tone
-      roughness: 0.65,
-      metalness: 0.06
+    // --- REALISTIC HUMAN HAIR GROWTH & ANISOTROPIC CUTICLE MATERIALS ---
+    this.matHair = new THREE.MeshPhysicalMaterial({
+      color: 0x1d1613, // Deep natural espresso brunette base tone
+      map: this.texHair || null,
+      bumpMap: this.texHairBump || null,
+      bumpScale: 0.014,
+      roughness: 0.46,
+      metalness: 0.05,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.38,
+      emissive: 0x0c0806,
+      emissiveIntensity: 0.05
     });
 
-    this.matHairHighlight = new THREE.MeshStandardMaterial({
-      color: 0x2e241d, // Sun-kissed warm chestnut strand highlight
-      roughness: 0.56,
-      metalness: 0.08
+    this.matHairHighlight = new THREE.MeshPhysicalMaterial({
+      color: 0x35281f, // Warm sun-lit chestnut strand highlight
+      map: this.texHair || null,
+      bumpMap: this.texHairBump || null,
+      bumpScale: 0.016,
+      roughness: 0.38,
+      metalness: 0.07,
+      clearcoat: 0.30,
+      clearcoatRoughness: 0.32,
+      emissive: 0x120b07,
+      emissiveIntensity: 0.05
     });
 
-    this.matHairDeep = new THREE.MeshStandardMaterial({
-      color: 0x0e0c0a, // Deep root / under-layer follicular shadow
-      roughness: 0.78,
-      metalness: 0.04
+    this.matHairDeep = new THREE.MeshPhysicalMaterial({
+      color: 0x100d0b, // Deep root / under-layer follicular shadow
+      map: this.texHair || null,
+      bumpMap: this.texHairBump || null,
+      bumpScale: 0.011,
+      roughness: 0.58,
+      metalness: 0.03,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.45,
+      emissive: 0x070504,
+      emissiveIntensity: 0.04
     });
 
-    this.matHairFine = new THREE.MeshStandardMaterial({
-      color: 0x261f1a, // Fine hairline transition micro-strands
-      roughness: 0.62,
-      metalness: 0.05
+    this.matHairFine = new THREE.MeshPhysicalMaterial({
+      color: 0x29201a, // Fine feathered hairline transition micro-strands
+      map: this.texHair || null,
+      bumpMap: this.texHairBump || null,
+      bumpScale: 0.012,
+      roughness: 0.48,
+      metalness: 0.04,
+      clearcoat: 0.20,
+      clearcoatRoughness: 0.38,
+      emissive: 0x0b0806,
+      emissiveIntensity: 0.04
     });
 
     // Handsome Groomed Male Beard & Stubble Materials
@@ -1063,185 +1153,196 @@ class Robot3D {
     this.headGroup.add(chinCore);
 
     // ==========================================
-    // 4. NORMAL HUMAN HAIR GROWTH SYSTEM
+    // 4. REALISTIC SCULPTED HUMAN HAIR SYSTEM (Curved Tapered Ribbon Strands & Fiber Sheen)
     // ==========================================
     const hairRoot = new THREE.Group();
 
-    // 4a. Anatomical Cranial Scalp Base (Follicular Sub-layer)
-    // Conforms cleanly to vertex, parietal bones, and occipital contour
-    const hairCapGeo = new THREE.SphereGeometry(0.512, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.54);
+    const buildTaperedHairStrand = (ctrlPts, rRoot, rMid, rTip, widthScale = 1.68, tubularSegs = 14, radialSegs = 8) => {
+      const vecs = ctrlPts.map((pt) => new THREE.Vector3(pt[0], pt[1], pt[2]));
+      const curve = new THREE.CatmullRomCurve3(vecs);
+      const frames = curve.computeFrenetFrames(tubularSegs, false);
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= tubularSegs; i++) {
+        const t = i / tubularSegs;
+        const p = curve.getPointAt(t);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+
+        // Smooth organic taper: root -> lush mid-shaft -> fine tapered feather tip
+        let radius;
+        if (t < 0.45) {
+          const u = t / 0.45;
+          radius = rRoot + (rMid - rRoot) * (u * (2 - u));
+        } else {
+          const u = (t - 0.45) / 0.55;
+          radius = rMid + (rTip - rMid) * (u * u);
+        }
+
+        for (let j = 0; j <= radialSegs; j++) {
+          const theta = (j / radialSegs) * Math.PI * 2;
+          const cos = Math.cos(theta);
+          const sin = Math.sin(theta);
+
+          const rx = cos * radius * widthScale;
+          const ry = sin * radius * 0.72; // Flat ribbon profile overlaps cleanly like real locks
+
+          const vx = p.x + B.x * rx + N.x * ry;
+          const vy = p.y + B.y * rx + N.y * ry;
+          const vz = p.z + B.z * rx + N.z * ry;
+          positions.push(vx, vy, vz);
+          uvs.push(j / radialSegs, t);
+        }
+      }
+
+      const rowStride = radialSegs + 1;
+      for (let i = 0; i < tubularSegs; i++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = i * rowStride + j;
+          const b = (i + 1) * rowStride + j;
+          const c = (i + 1) * rowStride + (j + 1);
+          const d = i * rowStride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    // 4a. Anatomical Cranial Scalp Base (Follicular Sub-layer with Longitudinal Hair Grain)
+    const hairCapGeo = new THREE.SphereGeometry(0.514, 34, 26, 0, Math.PI * 2, 0, Math.PI * 0.55);
     hairCapGeo.scale(0.92, 1.05, 0.98);
     const hairCap = new THREE.Mesh(hairCapGeo, this.matHairDeep);
     hairCap.position.set(0, 0.055, -0.015);
     hairRoot.add(hairCap);
 
-    // 4b. Natural Hairline Boundary & Feathered Baby Hair Locks
-    // Real hairlines curve gently with a subtle central peak, temporal recession, and parietal points
-    const hairlinePoints = [
-      // Central Forehead Peak (Apex)
-      { x: 0.0, y: 0.385, z: 0.370, scale: [0.075, 0.024, 0.050], rotX: 0.28, rotZ: 0.0, mat: this.matHairHighlight },
-      // Left Frontal Arc
-      { x: -0.075, y: 0.380, z: 0.362, scale: [0.070, 0.022, 0.048], rotX: 0.26, rotZ: -0.12, mat: this.matHair },
-      { x: -0.145, y: 0.368, z: 0.342, scale: [0.065, 0.022, 0.045], rotX: 0.24, rotZ: -0.22, mat: this.matHairHighlight },
-      // Left Temporal Recession & Fronto-Temporal Angle
-      { x: -0.215, y: 0.345, z: 0.305, scale: [0.060, 0.025, 0.045], rotX: 0.20, rotZ: -0.35, mat: this.matHairFine },
-      { x: -0.275, y: 0.305, z: 0.245, scale: [0.055, 0.030, 0.045], rotX: 0.15, rotZ: -0.45, mat: this.matHairFine },
-      // Right Frontal Arc
-      { x: 0.075, y: 0.380, z: 0.362, scale: [0.070, 0.022, 0.048], rotX: 0.26, rotZ: 0.12, mat: this.matHair },
-      { x: 0.145, y: 0.368, z: 0.342, scale: [0.065, 0.022, 0.045], rotX: 0.24, rotZ: 0.22, mat: this.matHairHighlight },
-      // Right Temporal Recession & Fronto-Temporal Angle
-      { x: 0.215, y: 0.345, z: 0.305, scale: [0.060, 0.025, 0.045], rotX: 0.20, rotZ: 0.35, mat: this.matHairFine },
-      { x: 0.275, y: 0.305, z: 0.245, scale: [0.055, 0.030, 0.045], rotX: 0.15, rotZ: 0.45, mat: this.matHairFine }
+    // 4b. Feathered Organic Hairline Transition & Baby Hairs
+    const hairlineArcs = [
+      { pts: [[0.0, 0.42, 0.30], [0.005, 0.40, 0.35], [-0.01, 0.37, 0.382]], r: [0.022, 0.024, 0.006], mat: this.matHairHighlight },
+      { pts: [[-0.06, 0.42, 0.29], [-0.07, 0.395, 0.345], [-0.085, 0.362, 0.375]], r: [0.022, 0.024, 0.006], mat: this.matHair },
+      { pts: [[-0.125, 0.405, 0.27], [-0.14, 0.38, 0.325], [-0.155, 0.348, 0.355]], r: [0.020, 0.022, 0.006], mat: this.matHairHighlight },
+      { pts: [[-0.19, 0.38, 0.24], [-0.21, 0.355, 0.29], [-0.225, 0.32, 0.32]], r: [0.018, 0.020, 0.005], mat: this.matHairFine },
+      { pts: [[-0.25, 0.34, 0.19], [-0.27, 0.31, 0.235], [-0.285, 0.275, 0.265]], r: [0.016, 0.018, 0.005], mat: this.matHairFine },
+      { pts: [[0.06, 0.42, 0.29], [0.07, 0.395, 0.345], [0.085, 0.362, 0.375]], r: [0.022, 0.024, 0.006], mat: this.matHair },
+      { pts: [[0.125, 0.405, 0.27], [0.14, 0.38, 0.325], [0.155, 0.348, 0.355]], r: [0.020, 0.022, 0.006], mat: this.matHairHighlight },
+      { pts: [[0.19, 0.38, 0.24], [0.21, 0.355, 0.29], [0.225, 0.32, 0.32]], r: [0.018, 0.020, 0.005], mat: this.matHairFine },
+      { pts: [[0.25, 0.34, 0.19], [0.27, 0.31, 0.235], [0.285, 0.275, 0.265]], r: [0.016, 0.018, 0.005], mat: this.matHairFine }
     ];
-
-    hairlinePoints.forEach(p => {
-      const lock = new THREE.Mesh(new THREE.CylinderGeometry(p.scale[0] * 0.4, p.scale[0], p.scale[1], 10), p.mat);
-      lock.position.set(p.x, p.y, p.z);
-      lock.rotation.x = p.rotX;
-      lock.rotation.z = p.rotZ;
-      hairRoot.add(lock);
+    hairlineArcs.forEach((h) => {
+      const geo = buildTaperedHairStrand(h.pts, h.r[0], h.r[1], h.r[2], 1.75, 8, 7);
+      hairRoot.add(new THREE.Mesh(geo, h.mat));
     });
 
-    // 4c. Crown Whorl & Volumetric Top Hair Growth Strands
-    // Flowing from parietal crown vertex radiating forward and laterally
-    const topStrands = [
-      // Central & Crown Whorl Core
-      { x: 0.02, y: 0.525, z: -0.06, sx: 0.38, sy: 0.11, sz: 0.34, rotX: -0.04, rotY: 0.04, rotZ: 0.02, mat: this.matHair },
-      { x: -0.08, y: 0.520, z: -0.02, sx: 0.24, sy: 0.10, sz: 0.32, rotX: -0.03, rotY: -0.08, rotZ: -0.06, mat: this.matHairHighlight },
-      { x: 0.10, y: 0.518, z: -0.02, sx: 0.24, sy: 0.10, sz: 0.32, rotX: -0.03, rotY: 0.08, rotZ: 0.06, mat: this.matHairHighlight },
-      // Mid-Scalp Forward Flow Clumps
-      { x: -0.12, y: 0.510, z: 0.12, sx: 0.18, sy: 0.09, sz: 0.26, rotX: 0.08, rotY: -0.10, rotZ: -0.08, mat: this.matHair },
-      { x: 0.0, y: 0.515, z: 0.14, sx: 0.22, sy: 0.10, sz: 0.28, rotX: 0.10, rotY: 0.02, rotZ: 0.01, mat: this.matHairHighlight },
-      { x: 0.12, y: 0.510, z: 0.12, sx: 0.18, sy: 0.09, sz: 0.26, rotX: 0.08, rotY: 0.10, rotZ: 0.08, mat: this.matHair }
+    // 4c. Layered Crown Whorl & Flowing Organic Top Locks (Zero blocky BoxGeometry!)
+    const crownWhorlStrands = [
+      // Left-sweeping crown locks radiating naturally from part line
+      { pts: [[0.01, 0.50, -0.16], [-0.03, 0.57, -0.02], [-0.07, 0.56, 0.14], [-0.11, 0.49, 0.29]], r: [0.042, 0.056, 0.012], mat: this.matHair },
+      { pts: [[0.0, 0.49, -0.22], [-0.08, 0.55, -0.08], [-0.15, 0.52, 0.08], [-0.21, 0.44, 0.24]], r: [0.040, 0.052, 0.010], mat: this.matHairHighlight },
+      { pts: [[-0.02, 0.47, -0.26], [-0.14, 0.51, -0.12], [-0.24, 0.46, 0.04], [-0.30, 0.36, 0.19]], r: [0.036, 0.048, 0.009], mat: this.matHairDeep },
+      { pts: [[0.02, 0.51, -0.10], [-0.01, 0.58, 0.05], [-0.04, 0.55, 0.20], [-0.08, 0.46, 0.33]], r: [0.036, 0.050, 0.010], mat: this.matHairHighlight },
+      // Right-sweeping crown locks radiating naturally from part line
+      { pts: [[0.02, 0.50, -0.16], [0.06, 0.57, -0.02], [0.10, 0.55, 0.14], [0.14, 0.48, 0.29]], r: [0.042, 0.056, 0.012], mat: this.matHairHighlight },
+      { pts: [[0.02, 0.49, -0.22], [0.11, 0.55, -0.08], [0.18, 0.51, 0.08], [0.23, 0.43, 0.24]], r: [0.040, 0.052, 0.010], mat: this.matHair },
+      { pts: [[0.03, 0.47, -0.26], [0.16, 0.51, -0.12], [0.26, 0.45, 0.04], [0.31, 0.35, 0.19]], r: [0.036, 0.048, 0.009], mat: this.matHairDeep },
+      { pts: [[0.03, 0.51, -0.08], [0.04, 0.58, 0.06], [0.07, 0.54, 0.21], [0.10, 0.45, 0.33]], r: [0.036, 0.050, 0.010], mat: this.matHair },
+      // Lateral crown crest fullness strands (Left & Right)
+      { pts: [[-0.08, 0.48, -0.18], [-0.20, 0.50, -0.05], [-0.30, 0.42, 0.08], [-0.36, 0.29, 0.16]], r: [0.034, 0.044, 0.008], mat: this.matHair },
+      { pts: [[0.08, 0.48, -0.18], [0.20, 0.50, -0.05], [0.30, 0.42, 0.08], [0.36, 0.29, 0.16]], r: [0.034, 0.044, 0.008], mat: this.matHair },
+      // Rear crown-to-occiput transition flow
+      { pts: [[0.0, 0.49, -0.20], [0.0, 0.43, -0.34], [0.0, 0.28, -0.44], [0.0, 0.12, -0.46]], r: [0.046, 0.058, 0.014], mat: this.matHair },
+      { pts: [[-0.10, 0.46, -0.22], [-0.14, 0.39, -0.34], [-0.17, 0.24, -0.41], [-0.19, 0.09, -0.42]], r: [0.040, 0.050, 0.012], mat: this.matHairHighlight },
+      { pts: [[0.10, 0.46, -0.22], [0.14, 0.39, -0.34], [0.17, 0.24, -0.41], [0.19, 0.09, -0.42]], r: [0.040, 0.050, 0.012], mat: this.matHairHighlight }
     ];
-
-    topStrands.forEach(s => {
-      const lockGeo = new THREE.BoxGeometry(s.sx, s.sy, s.sz);
-      const lockMesh = new THREE.Mesh(lockGeo, s.mat);
-      lockMesh.position.set(s.x, s.y, s.z);
-      lockMesh.rotation.set(s.rotX, s.rotY, s.rotZ);
-      hairRoot.add(lockMesh);
+    crownWhorlStrands.forEach((s) => {
+      const sGeo = buildTaperedHairStrand(s.pts, s.r[0], s.r[1], s.r[2], 1.85, 14, 8);
+      hairRoot.add(new THREE.Mesh(sGeo, s.mat));
     });
 
-    // 4d. Medium-Long Front Curtain Locks & Fringe (Flowing past forehead down to cheekbones)
+    // 4d. Flowing Front Curtain Locks & Layered Fringe (Curved S-taper strands draping cleanly)
     const quiffGroup = new THREE.Group();
-    quiffGroup.position.set(0, 0.44, 0.20);
+    quiffGroup.position.set(0, 0.45, 0.18);
 
-    const mediumLongLocks = [
-      // Central Parted Left Curtain Lock (Flowing gracefully down across left forehead and cheek)
-      { x: -0.065, y: -0.04, z: 0.08, rTop: 0.026, rBot: 0.065, len: 0.38, rotX: 0.36, rotY: -0.16, rotZ: -0.22, mat: this.matHairHighlight },
-      { x: -0.145, y: -0.10, z: 0.05, rTop: 0.022, rBot: 0.058, len: 0.36, rotX: 0.30, rotY: -0.25, rotZ: -0.32, mat: this.matHair },
-      { x: -0.220, y: -0.16, z: 0.01, rTop: 0.018, rBot: 0.050, len: 0.34, rotX: 0.24, rotY: -0.32, rotZ: -0.38, mat: this.matHairDeep },
-
-      // Central Parted Right Curtain Lock (Flowing gracefully down across right forehead and cheek)
-      { x: 0.065, y: -0.04, z: 0.08, rTop: 0.026, rBot: 0.065, len: 0.38, rotX: 0.36, rotY: 0.16, rotZ: 0.22, mat: this.matHairHighlight },
-      { x: 0.145, y: -0.10, z: 0.05, rTop: 0.022, rBot: 0.058, len: 0.36, rotX: 0.30, rotY: 0.25, rotZ: 0.32, mat: this.matHair },
-      { x: 0.220, y: -0.16, z: 0.01, rTop: 0.018, rBot: 0.050, len: 0.34, rotX: 0.24, rotY: 0.32, rotZ: 0.38, mat: this.matHairDeep },
-
-      // Upper Volume Crest Strands
-      { x: -0.05, y: 0.08, z: 0.02, rTop: 0.024, rBot: 0.065, len: 0.30, rotX: 0.18, rotY: -0.08, rotZ: -0.08, mat: this.matHair },
-      { x: 0.05, y: 0.08, z: 0.02, rTop: 0.024, rBot: 0.065, len: 0.30, rotX: 0.18, rotY: 0.08, rotZ: 0.08, mat: this.matHairHighlight }
+    const curtainStrands = [
+      // Left parted layered curtain locks sweeping softly outward
+      { pts: [[-0.02, 0.08, 0.0], [-0.07, 0.04, 0.12], [-0.13, -0.07, 0.17], [-0.19, -0.21, 0.13]], r: [0.028, 0.038, 0.005], mat: this.matHairHighlight },
+      { pts: [[-0.05, 0.06, -0.01], [-0.13, 0.0, 0.10], [-0.21, -0.12, 0.13], [-0.27, -0.26, 0.06]], r: [0.026, 0.036, 0.005], mat: this.matHair },
+      { pts: [[-0.09, 0.04, -0.04], [-0.20, -0.04, 0.06], [-0.28, -0.16, 0.07], [-0.33, -0.29, -0.01]], r: [0.024, 0.032, 0.004], mat: this.matHairDeep },
+      { pts: [[-0.01, 0.10, 0.03], [-0.04, 0.06, 0.14], [-0.08, -0.02, 0.19], [-0.11, -0.12, 0.18]], r: [0.020, 0.028, 0.004], mat: this.matHairHighlight },
+      // Right parted layered curtain locks sweeping softly outward
+      { pts: [[0.02, 0.08, 0.0], [0.07, 0.04, 0.12], [0.13, -0.07, 0.17], [0.19, -0.21, 0.13]], r: [0.028, 0.038, 0.005], mat: this.matHairHighlight },
+      { pts: [[0.05, 0.06, -0.01], [0.13, 0.0, 0.10], [0.21, -0.12, 0.13], [0.27, -0.26, 0.06]], r: [0.026, 0.036, 0.005], mat: this.matHair },
+      { pts: [[0.09, 0.04, -0.04], [0.20, -0.04, 0.06], [0.28, -0.16, 0.07], [0.33, -0.29, -0.01]], r: [0.024, 0.032, 0.004], mat: this.matHairDeep },
+      { pts: [[0.01, 0.10, 0.03], [0.04, 0.06, 0.14], [0.08, -0.02, 0.19], [0.11, -0.12, 0.18]], r: [0.020, 0.028, 0.004], mat: this.matHairHighlight }
     ];
 
-    mediumLongLocks.forEach(q => {
-      const qGeo = new THREE.CylinderGeometry(q.rTop, q.rBot, q.len, 12);
-      const qMesh = new THREE.Mesh(qGeo, q.mat);
-      qMesh.position.set(q.x, q.y, q.z);
-      qMesh.rotation.set(q.rotX, q.rotY, q.rotZ);
-      quiffGroup.add(qMesh);
+    curtainStrands.forEach((c) => {
+      const qGeo = buildTaperedHairStrand(c.pts, c.r[0], c.r[1], c.r[2], 1.65, 14, 8);
+      quiffGroup.add(new THREE.Mesh(qGeo, c.mat));
     });
 
     this.hairQuiff = quiffGroup;
     hairRoot.add(quiffGroup);
 
-    // 4e. Medium-Long Cascading Side Locks (Left & Right Sides falling past ears to jawline & neck)
-    [-0.34, 0.34].forEach((tx) => {
-      const isLeft = tx < 0;
-      // Upper parietal ridge volume
-      const parietalLock = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.065, 0.095, 0.36, 14),
-        this.matHair
-      );
-      parietalLock.position.set(tx * 1.05, 0.22, 0.02);
-      parietalLock.rotation.z = isLeft ? 0.35 : -0.35;
-      parietalLock.rotation.y = isLeft ? 0.22 : -0.22;
-      hairRoot.add(parietalLock);
+    // 4e. Layered Sweeping Side & Ear-Arch Tendrils (Sculpted S-Curves)
+    [-1, 1].forEach((dir) => {
+      const sideStrands = [
+        // Upper parietal sweep over temple
+        { pts: [[dir * 0.24, 0.36, 0.04], [dir * 0.37, 0.26, 0.06], [dir * 0.42, 0.10, 0.05], [dir * 0.41, -0.12, 0.02]], r: [0.034, 0.044, 0.008], mat: this.matHair },
+        // Outer cascading temple lock past ear framing jaw
+        { pts: [[dir * 0.30, 0.29, 0.10], [dir * 0.41, 0.15, 0.09], [dir * 0.43, -0.04, 0.06], [dir * 0.39, -0.24, 0.04]], r: [0.030, 0.040, 0.006], mat: this.matHairHighlight },
+        // Behind-ear inner wave hugging mastoid contour
+        { pts: [[dir * 0.32, 0.24, -0.08], [dir * 0.40, 0.08, -0.10], [dir * 0.39, -0.10, -0.11], [dir * 0.34, -0.26, -0.09]], r: [0.032, 0.042, 0.008], mat: this.matHairDeep },
+        // Soft arch curving over upper helix of ear
+        { pts: [[dir * 0.38, 0.20, 0.08], [dir * 0.43, 0.23, 0.0], [dir * 0.42, 0.18, -0.10], [dir * 0.38, 0.05, -0.15]], r: [0.022, 0.028, 0.007], mat: this.matHair }
+      ];
+      sideStrands.forEach((s) => {
+        const geo = buildTaperedHairStrand(s.pts, s.r[0], s.r[1], s.r[2], 1.65, 14, 8);
+        hairRoot.add(new THREE.Mesh(geo, s.mat));
+      });
 
-      // Primary Medium-Long Side Cascade (Descends past ear and frames the jaw down to neck)
-      const sideCascadeGeo = new THREE.CylinderGeometry(0.055, 0.075, 0.44, 14);
-      const sideCascade = new THREE.Mesh(sideCascadeGeo, this.matHairHighlight);
-      sideCascade.position.set(isLeft ? -0.40 : 0.40, -0.06, 0.04);
-      sideCascade.rotation.z = isLeft ? 0.22 : -0.22;
-      sideCascade.rotation.x = 0.12;
-      hairRoot.add(sideCascade);
-
-      // Deep Inner Side Lock (Behind ear descending along lateral neck)
-      const retroEarGeo = new THREE.CylinderGeometry(0.050, 0.065, 0.42, 12);
-      const retroEarLock = new THREE.Mesh(retroEarGeo, this.matHairDeep);
-      retroEarLock.position.set(isLeft ? -0.38 : 0.38, -0.10, -0.08);
-      retroEarLock.rotation.z = isLeft ? 0.16 : -0.16;
-      retroEarLock.rotation.x = -0.12;
-      hairRoot.add(retroEarLock);
-
-      // Supra-auricular curved wave arching over the top of the ear
-      const earArchLockGeo = new THREE.TorusGeometry(0.14, 0.038, 10, 22, Math.PI * 0.70);
-      const earArchLock = new THREE.Mesh(earArchLockGeo, this.matHairDeep);
-      earArchLock.position.set(isLeft ? -0.39 : 0.39, 0.14, -0.02);
-      earArchLock.rotation.y = Math.PI / 2;
-      earArchLock.rotation.x = isLeft ? -0.22 : 0.22;
-      hairRoot.add(earArchLock);
+      // 4f. Tapered Organic Sideburns (No BoxGeometry)
+      const sideburnStrands = [
+        { pts: [[dir * 0.40, 0.12, 0.09], [dir * 0.415, -0.01, 0.09], [dir * 0.40, -0.14, 0.095], [dir * 0.36, -0.23, 0.11]], r: [0.020, 0.026, 0.004], mat: this.matHair },
+        { pts: [[dir * 0.39, 0.08, 0.11], [dir * 0.40, -0.03, 0.115], [dir * 0.38, -0.15, 0.12]], r: [0.014, 0.018, 0.003], mat: this.matHairFine }
+      ];
+      sideburnStrands.forEach((sb) => {
+        const sbGeo = buildTaperedHairStrand(sb.pts, sb.r[0], sb.r[1], sb.r[2], 1.5, 10, 7);
+        hairRoot.add(new THREE.Mesh(sbGeo, sb.mat));
+      });
     });
 
-    // 4f. Medium-Long Natural Sideburns & Jaw Framing Tendrils
-    [-0.41, 0.41].forEach((sx) => {
-      const isLeft = sx < 0;
-      const sideburnGroup = new THREE.Group();
-      sideburnGroup.position.set(sx, -0.02, 0.08);
-
-      // Upper lock
-      const sbUpper = new THREE.Mesh(
-        new THREE.BoxGeometry(0.036, 0.22, 0.08),
-        this.matHair
-      );
-      sideburnGroup.add(sbUpper);
-
-      // Lower flowing tip curling gently toward cheek
-      const sbLower = new THREE.Mesh(
-        new THREE.ConeGeometry(0.026, 0.18, 12),
-        this.matHairFine
-      );
-      sbLower.position.set(isLeft ? 0.005 : -0.005, -0.16, 0.01);
-      sbLower.rotation.x = Math.PI - 0.15;
-      sbLower.rotation.z = isLeft ? -0.15 : 0.15;
-      sideburnGroup.add(sbLower);
-
-      hairRoot.add(sideburnGroup);
-    });
-
-    // 4g. Medium-Long Occipital & Cascading Nape Locks (Flowing down back of neck toward shoulders)
+    // 4g. Natural Rounded Occipital Volume & Tiered S-Curved Nape Locks (Zero BoxGeometry bricks!)
     const occipitalBulge = new THREE.Mesh(
-      new THREE.SphereGeometry(0.26, 18, 18),
+      new THREE.SphereGeometry(0.28, 22, 20),
       this.matHairDeep
     );
-    occipitalBulge.scale.set(1.48, 1.15, 0.85);
-    occipitalBulge.position.set(0, 0.06, -0.36);
+    occipitalBulge.scale.set(1.42, 1.12, 0.84);
+    occipitalBulge.position.set(0, 0.08, -0.34);
     hairRoot.add(occipitalBulge);
 
-    // Cascading Tiered Nape Strands (Medium-long flowing hair reaching upper neck/shoulder base)
-    const mediumLongNapeLocks = [
-      { x: 0.0, y: -0.18, z: -0.36, w: 0.34, h: 0.32, d: 0.14, rotX: -0.22, rotZ: 0.0, mat: this.matHair },
-      { x: -0.15, y: -0.20, z: -0.32, w: 0.20, h: 0.30, d: 0.12, rotX: -0.18, rotZ: -0.18, mat: this.matHairHighlight },
-      { x: 0.15, y: -0.20, z: -0.32, w: 0.20, h: 0.30, d: 0.12, rotX: -0.18, rotZ: 0.18, mat: this.matHairHighlight },
-      { x: -0.08, y: -0.28, z: -0.34, w: 0.18, h: 0.24, d: 0.11, rotX: -0.26, rotZ: -0.08, mat: this.matHairDeep },
-      { x: 0.08, y: -0.28, z: -0.34, w: 0.18, h: 0.24, d: 0.11, rotX: -0.26, rotZ: 0.08, mat: this.matHairDeep }
+    const curvedNapeStrands = [
+      { pts: [[0.0, 0.16, -0.44], [0.0, 0.0, -0.45], [0.0, -0.18, -0.42], [0.0, -0.36, -0.36]], r: [0.048, 0.056, 0.010], mat: this.matHair },
+      { pts: [[-0.09, 0.14, -0.43], [-0.10, -0.02, -0.43], [-0.11, -0.20, -0.39], [-0.10, -0.37, -0.34]], r: [0.042, 0.048, 0.009], mat: this.matHairHighlight },
+      { pts: [[0.09, 0.14, -0.43], [0.10, -0.02, -0.43], [0.11, -0.20, -0.39], [0.10, -0.37, -0.34]], r: [0.042, 0.048, 0.009], mat: this.matHairHighlight },
+      { pts: [[-0.19, 0.12, -0.38], [-0.21, -0.04, -0.38], [-0.22, -0.21, -0.34], [-0.20, -0.36, -0.29]], r: [0.036, 0.044, 0.008], mat: this.matHair },
+      { pts: [[0.19, 0.12, -0.38], [0.21, -0.04, -0.38], [0.22, -0.21, -0.34], [0.20, -0.36, -0.29]], r: [0.036, 0.044, 0.008], mat: this.matHair },
+      { pts: [[-0.28, 0.10, -0.28], [-0.30, -0.05, -0.28], [-0.29, -0.20, -0.25], [-0.26, -0.33, -0.21]], r: [0.032, 0.038, 0.007], mat: this.matHairDeep },
+      { pts: [[0.28, 0.10, -0.28], [0.30, -0.05, -0.28], [0.29, -0.20, -0.25], [0.26, -0.33, -0.21]], r: [0.032, 0.038, 0.007], mat: this.matHairDeep },
+      { pts: [[-0.05, 0.04, -0.41], [-0.06, -0.14, -0.40], [-0.05, -0.32, -0.35], [-0.04, -0.43, -0.30]], r: [0.028, 0.034, 0.005], mat: this.matHairFine },
+      { pts: [[0.05, 0.04, -0.41], [0.06, -0.14, -0.40], [0.05, -0.32, -0.35], [0.04, -0.43, -0.30]], r: [0.028, 0.034, 0.005], mat: this.matHairFine }
     ];
 
-    mediumLongNapeLocks.forEach(n => {
-      const napeMesh = new THREE.Mesh(new THREE.BoxGeometry(n.w, n.h, n.d), n.mat);
-      napeMesh.position.set(n.x, n.y, n.z);
-      napeMesh.rotation.x = n.rotX;
-      if (n.rotZ) napeMesh.rotation.z = n.rotZ;
-      hairRoot.add(napeMesh);
+    curvedNapeStrands.forEach((n) => {
+      const napeGeo = buildTaperedHairStrand(n.pts, n.r[0], n.r[1], n.r[2], 1.72, 14, 8);
+      hairRoot.add(new THREE.Mesh(napeGeo, n.mat));
     });
 
     // 4h. Subtle Natural Masculine Jawline Shadow (Delicate 5 o'clock stubble shadow)
@@ -1260,43 +1361,40 @@ class Robot3D {
     this.hairGroup = hairRoot;
     this.headGroup.add(hairRoot);
 
-    // 4i. Fine Flyaway Micro-Hair Strands (Wispy individual hairs catching light)
-    const flyawayData = [
-      { x: 0.08, y: 0.56, z: 0.30, len: 0.14, rotX: 0.55, rotY: 0.10, rotZ: 0.08 },
-      { x: -0.06, y: 0.57, z: 0.32, len: 0.12, rotX: 0.50, rotY: -0.14, rotZ: -0.06 },
-      { x: 0.22, y: 0.52, z: 0.22, len: 0.11, rotX: 0.42, rotY: 0.22, rotZ: 0.14 },
-      { x: -0.22, y: 0.52, z: 0.22, len: 0.11, rotX: 0.42, rotY: -0.22, rotZ: -0.14 },
-      { x: 0.0, y: 0.59, z: 0.18, len: 0.10, rotX: 0.60, rotY: 0.0, rotZ: 0.0 },
-      { x: 0.14, y: 0.55, z: 0.26, len: 0.09, rotX: 0.48, rotY: 0.16, rotZ: 0.10 },
-      { x: -0.14, y: 0.55, z: 0.26, len: 0.09, rotX: 0.48, rotY: -0.16, rotZ: -0.10 },
-      { x: 0.30, y: 0.46, z: 0.14, len: 0.08, rotX: 0.35, rotY: 0.30, rotZ: 0.22 },
-      { x: -0.30, y: 0.46, z: 0.14, len: 0.08, rotX: 0.35, rotY: -0.30, rotZ: -0.22 },
+    // 4i. Fine Curved Flyaway Micro-Hair Filaments (Wispy individual hairs catching rim light)
+    const flyawayCurves = [
+      [[0.04, 0.56, 0.16], [0.08, 0.61, 0.23], [0.13, 0.58, 0.31]],
+      [[-0.03, 0.56, 0.18], [-0.08, 0.62, 0.25], [-0.14, 0.57, 0.32]],
+      [[0.15, 0.51, 0.10], [0.22, 0.56, 0.17], [0.28, 0.49, 0.23]],
+      [[-0.15, 0.51, 0.10], [-0.22, 0.56, 0.17], [-0.28, 0.49, 0.23]],
+      [[0.0, 0.57, 0.05], [0.01, 0.63, 0.12], [0.02, 0.60, 0.20]],
+      [[-0.28, 0.40, 0.08], [-0.36, 0.34, 0.13], [-0.41, 0.24, 0.16]],
+      [[0.28, 0.40, 0.08], [0.36, 0.34, 0.13], [0.41, 0.24, 0.16]]
     ];
-    flyawayData.forEach(f => {
-      const fw = new THREE.Mesh(new THREE.CylinderGeometry(0.001, 0.003, f.len, 5), this.matHairFlyaway);
-      fw.position.set(f.x, f.y, f.z);
-      fw.rotation.set(f.rotX, f.rotY, f.rotZ);
-      this.headGroup.add(fw);
+    flyawayCurves.forEach((pts) => {
+      const fwGeo = buildTaperedHairStrand(pts, 0.0025, 0.0020, 0.0008, 1.1, 8, 5);
+      this.headGroup.add(new THREE.Mesh(fwGeo, this.matHairFlyaway));
     });
 
-    // 4j. Natural Part Line (Central scalp separation groove)
-    const partLine = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.005, 0.28), this.matHairDeep);
-    partLine.position.set(0.02, 0.51, 0.08);
-    partLine.rotation.x = 0.05;
-    this.headGroup.add(partLine);
+    // 4j. Soft Natural Parting Groove (Curved tapered recess instead of a flat box)
+    const partGeo = buildTaperedHairStrand(
+      [[0.01, 0.52, -0.10], [0.02, 0.545, 0.06], [0.015, 0.49, 0.23]],
+      0.004, 0.006, 0.003, 1.2, 8, 6
+    );
+    this.headGroup.add(new THREE.Mesh(partGeo, this.matHairDeep));
 
-    // 4k. Additional Temple Volume Hair Clumps
-    [-0.33, 0.33].forEach(tx => {
-      const isLeft = tx < 0;
-      [0, 1, 2].forEach(i => {
-        const tClump = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.012 - i * 0.002, 0.020 - i * 0.003, 0.14 - i * 0.02, 8),
-          i === 1 ? this.matHairHighlight : this.matHair
+    // 4k. Fine Feathered Temple Wisps
+    [-1, 1].forEach((dir) => {
+      [0, 1].forEach((i) => {
+        const templeWispGeo = buildTaperedHairStrand(
+          [
+            [dir * 0.30, 0.24 - i * 0.06, 0.16],
+            [dir * 0.35, 0.16 - i * 0.07, 0.18 + i * 0.02],
+            [dir * 0.37, 0.07 - i * 0.07, 0.17 + i * 0.03]
+          ],
+          0.012, 0.014, 0.003, 1.5, 8, 6
         );
-        tClump.position.set(tx, 0.14 - i * 0.06, 0.18 + i * 0.04);
-        tClump.rotation.z = isLeft ? (0.55 + i * 0.08) : -(0.55 + i * 0.08);
-        tClump.rotation.y = isLeft ? 0.22 : -0.22;
-        this.headGroup.add(tClump);
+        this.headGroup.add(new THREE.Mesh(templeWispGeo, i === 1 ? this.matHairHighlight : this.matHairFine));
       });
     });
 
@@ -2393,6 +2491,13 @@ class Robot3D {
       oblique.position.set(ox, -0.095, 0.035);
       oblique.rotation.z = isLeft ? 0.16 : -0.16;
       this.torsoSkinGroup.add(oblique);
+
+      // Lateral Iliac Crest & Waist-Down Flank Sculpt (eliminates waist-to-hip side pinch/gap)
+      const iliacGeo = new THREE.SphereGeometry(0.092, 14, 14);
+      iliacGeo.scale(0.78, 1.42, 1.08);
+      const iliacFlank = new THREE.Mesh(iliacGeo, this.matSkin);
+      iliacFlank.position.set(isLeft ? -0.142 : 0.142, -0.195, 0.015);
+      this.torsoSkinGroup.add(iliacFlank);
     });
 
     // Athletic Inguinal Crease (V-Cut lines tapering down to groin)
@@ -2408,12 +2513,18 @@ class Robot3D {
     // ==========================================
     // 7. SLIM ANATOMICAL PELVIS & GLUTEAL CONTOURS
     // ==========================================
-    // Pelvic basin in matSkin
-    const pelvisGeo = new THREE.SphereGeometry(0.19, 18, 18);
-    pelvisGeo.scale(0.96, 0.68, 0.72);
+    // Pelvic basin in matSkin (generous lateral waist-down wrap)
+    const pelvisGeo = new THREE.SphereGeometry(0.20, 20, 20);
+    pelvisGeo.scale(1.02, 0.72, 0.72);
     const pelvis = new THREE.Mesh(pelvisGeo, this.matSkin);
-    pelvis.position.set(0, -0.22, 0.02);
+    pelvis.position.set(0, -0.225, 0.02);
     this.torsoSkinGroup.add(pelvis);
+
+    const skinWaistWrapGeo = new THREE.CylinderGeometry(0.184, 0.194, 0.19, 22);
+    skinWaistWrapGeo.scale(1.06, 1.0, 0.68);
+    const skinWaistWrap = new THREE.Mesh(skinWaistWrapGeo, this.matSkin);
+    skinWaistWrap.position.set(0, -0.225, 0.018);
+    this.torsoSkinGroup.add(skinWaistWrap);
 
     // Left and Right Gluteal Musculature at the back
     [-0.09, 0.09].forEach((gx) => {
@@ -2426,28 +2537,30 @@ class Robot3D {
 
     // Dual Pelvic Hip Ball Sockets interfacing with legs
     [-0.13, 0.13].forEach((px) => {
-      const hipSocket = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), this.matSkin);
-      hipSocket.position.set(px, -0.26, 0.02);
+      const hipSocket = new THREE.Mesh(new THREE.SphereGeometry(0.076, 16, 16), this.matSkin);
+      hipSocket.position.set(px, -0.265, 0.02);
       this.torsoSkinGroup.add(hipSocket);
     });
 
     // ==========================================
-    // 8. CONTINUOUS ANATOMICAL TRUNK CORE & HIP BRIDGE (NATURAL SKIN - ZERO BLACK TYPE)
+    // 8. CONTINUOUS ANATOMICAL TRUNK CORE & HIP BRIDGE
     // ==========================================
-    // Core trunk foundation in torsoGroup guarantees 100% gapless continuous body volume in natural skin
-    const trunkCore = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.44, 20), this.matSkin);
-    trunkCore.position.set(0, -0.08, 0.01);
+    // Core trunk foundation in torsoGroup guarantees gapless body volume
+    const trunkCore = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.17, 0.46, 20), this.matSkin);
+    trunkCore.position.set(0, -0.085, 0.01);
     this.torsoGroup.add(trunkCore);
 
     // Anatomical Pelvic Basin Saddle in natural skin (Continuous groin, seat & hip bridge)
-    const pelvicBridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.19), this.matSkin);
-    pelvicBridge.position.set(0, -0.22, 0.02);
+    const pelvicBridgeGeo = new THREE.CylinderGeometry(0.18, 0.185, 0.18, 20);
+    pelvicBridgeGeo.scale(1.04, 1.0, 0.64);
+    const pelvicBridge = new THREE.Mesh(pelvicBridgeGeo, this.matSkin);
+    pelvicBridge.position.set(0, -0.23, 0.02);
     this.torsoGroup.add(pelvicBridge);
 
     // Continuous Left & Right Hip Ball Collars in natural skin (Seamlessly interface torso directly into leg thighs)
     [-0.13, 0.13].forEach((hx) => {
-      const hipCollar = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 16), this.matSkin);
-      hipCollar.position.set(hx, -0.24, 0.02);
+      const hipCollar = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 16), this.matSkin);
+      hipCollar.position.set(hx, -0.26, 0.02);
       this.torsoGroup.add(hipCollar);
     });
 
@@ -2901,10 +3014,14 @@ class Robot3D {
     thighSkinGroup.name = "thighSkinGroup";
     thighGroup.add(thighSkinGroup);
 
-    // Femur core column in matSkin (height 0.50 centered at -0.23 bridges +0.02 hip to -0.48 knee seamlessly)
-    const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.50, 18), this.matSkin);
-    femur.position.set(0, -0.23, 0);
+    // Femur core column in matSkin (height 0.58 centered at -0.22 overlaps up into pelvis & past knee pivot -0.48)
+    const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.060, 0.58, 18), this.matSkin);
+    femur.position.set(0, -0.22, 0);
     thighSkinGroup.add(femur);
+
+    const thighHipCap = new THREE.Mesh(new THREE.SphereGeometry(0.076, 16, 16), this.matSkin);
+    thighHipCap.position.set(0, 0.01, 0);
+    thighSkinGroup.add(thighHipCap);
 
     // Rectus femoris
     const rectusGeo = new THREE.CylinderGeometry(0.038, 0.032, 0.42, 14);
@@ -2940,33 +3057,42 @@ class Robot3D {
     thighGroup.add(thighConduit);
     if (this.cyberElements) this.cyberElements.push(thighConduit);
 
-    // 3. KNEE JOINT ASSEMBLY (HUMAN PATELLA & CONDYLES — POSITIONED AT KNEE -0.48)
+    // 3. KNEE JOINT ASSEMBLY (MOUNTED ON kneeGroup SO BENDING NEVER CREATES A GAP)
     const kneeGroup = new THREE.Group();
     kneeGroup.position.set(0, -0.48, 0);
     thighGroup.add(kneeGroup);
 
-    // Knee Hinge Core properly placed AT -0.48 so thigh-to-calf bending has ZERO gap
-    const kneeHinge = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 16), this.matSkin);
-    kneeHinge.position.set(0, -0.48, 0);
-    thighSkinGroup.add(kneeHinge);
+    const kneeSkinGroup = new THREE.Group();
+    kneeSkinGroup.name = "kneeSkinGroup";
+    kneeGroup.add(kneeSkinGroup);
+
+    // Knee Hinge Capsule scaled along vertical axis so straight or 90°-bent knee stays completely sealed
+    const kneeHingeGeo = new THREE.SphereGeometry(0.064, 18, 18);
+    kneeHingeGeo.scale(1.02, 1.22, 1.08);
+    const kneeHinge = new THREE.Mesh(kneeHingeGeo, this.matSkin);
+    kneeSkinGroup.add(kneeHinge);
 
     // Sculpted Human Patella (Kneecap)
     const patellaGeo = new THREE.SphereGeometry(0.044, 14, 14);
     patellaGeo.scale(1.0, 1.15, 0.65);
     const patella = new THREE.Mesh(patellaGeo, this.matSkin);
-    patella.position.set(0, -0.48, 0.034);
-    thighSkinGroup.add(patella);
+    patella.position.set(0, 0.006, 0.036);
+    kneeSkinGroup.add(patella);
 
-    // Patellar Ligament
-    const patellarTendon = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.070, 0.012), this.matSkinShadow);
-    patellarTendon.position.set(0, -0.53, 0.036);
-    thighSkinGroup.add(patellarTendon);
+    // Patellar Ligament & Popliteal Back-Knee Cushion
+    const patellarTendon = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.068, 0.014), this.matSkinShadow);
+    patellarTendon.position.set(0, -0.042, 0.035);
+    kneeSkinGroup.add(patellarTendon);
+
+    const poplitealFossa = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 14), this.matSkin);
+    poplitealFossa.position.set(0, 0, -0.014);
+    kneeSkinGroup.add(poplitealFossa);
 
     // Medial & Lateral Femoral Condyles
-    [-0.040, 0.040].forEach((cx) => {
-      const condyle = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), this.matSkin);
-      condyle.position.set(cx, -0.48, 0.012);
-      thighSkinGroup.add(condyle);
+    [-0.042, 0.042].forEach((cx) => {
+      const condyle = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), this.matSkin);
+      condyle.position.set(cx, 0.006, 0.010);
+      kneeSkinGroup.add(condyle);
     });
 
     // 4. SHIN & CALF GROUP
@@ -2978,10 +3104,14 @@ class Robot3D {
     calfSkinGroup.name = "calfSkinGroup";
     calfGroup.add(calfSkinGroup);
 
-    // Structural Tibia core cylinder (height 0.52 centered at -0.25 bridges +0.01 knee to -0.51 ankle cleanly)
-    const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.044, 0.52, 18), this.matSkin);
-    tibia.position.set(0, -0.25, 0);
+    // Structural Tibia core cylinder (height 0.58 centered at -0.22 overlaps up into knee cap & down to ankle)
+    const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.046, 0.58, 18), this.matSkin);
+    tibia.position.set(0, -0.22, 0);
     calfSkinGroup.add(tibia);
+
+    const tibialPlateau = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 14), this.matSkin);
+    tibialPlateau.position.set(0, 0.01, 0);
+    calfSkinGroup.add(tibialPlateau);
 
     // Anterior Tibial Crest
     const shinRidge = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.36, 0.016), this.matSkin);
@@ -3086,6 +3216,7 @@ class Robot3D {
       group: legGroup,
       hipSkinGroup: hipSkinGroup,
       thighSkinGroup: thighSkinGroup,
+      kneeSkinGroup: kneeSkinGroup,
       calfSkinGroup: calfSkinGroup,
       footSkinGroup: footSkinGroup,
       thigh: thighGroup,
@@ -3176,16 +3307,16 @@ class Robot3D {
     suitTorso.add(suitTieClip);
 
     // --- LAYER 4: Disciplined Tailored Waistband & Polished Buckle (Seamless Trouser Match) ---
-    const suitBelt = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.042, 0.18), this.matTrousers);
+    const suitBelt = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.046, 0.21), this.matTrousers);
     suitBelt.position.set(0, -0.185, 0.025);
     suitTorso.add(suitBelt);
 
     const suitBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.044, 0.016), this.matBeltBuckle);
-    suitBuckle.position.set(0, -0.185, 0.120);
+    suitBuckle.position.set(0, -0.185, 0.132);
     suitTorso.add(suitBuckle);
 
     const suitBuckleFrame = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.005, 10, 20), this.matBeltBuckle);
-    suitBuckleFrame.position.set(0, -0.185, 0.123);
+    suitBuckleFrame.position.set(0, -0.185, 0.135);
     suitTorso.add(suitBuckleFrame);
 
     // --- LAYER 5: Bespoke Tailored Wool Blazer (Left & Right Front Panels + Back/Flanks) ---
@@ -3218,16 +3349,69 @@ class Robot3D {
     blazerClosure.position.set(0, -0.08, 0.120);
     suitTorso.add(blazerClosure);
 
-    // --- LAYER 5b: Tailored Wool Trouser Waistband & Pelvic Saddle (100% gapless continuous coverage under blazer) ---
-    const suitTrouserSeat = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, 0.20), this.matTrousers);
-    suitTrouserSeat.position.set(0, -0.22, 0.02);
-    suitTorso.add(suitTrouserSeat);
+    // --- LAYER 5b: Contoured Waist-Down Trouser Pelvic Wrap & Hip Cuffs (100% gapless side & crotch closure) ---
+    const attachPelvisWrap = (targetTorso, matPelvis, radiusScale = 1.0) => {
+      const wrapGeo = new THREE.CylinderGeometry(0.194 * radiusScale, 0.200 * radiusScale, 0.21, 24);
+      wrapGeo.scale(1.07, 1.0, 0.68);
+      const wrapMesh = new THREE.Mesh(wrapGeo, matPelvis);
+      wrapMesh.position.set(0, -0.225, 0.02);
+      targetTorso.add(wrapMesh);
 
-    [-0.13, 0.13].forEach((sx) => {
-      const hipCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.080, 0.14, 18), this.matTrousers);
-      hipCuff.position.set(sx, -0.23, 0.02);
-      suitTorso.add(hipCuff);
-    });
+      const coreSeat = new THREE.Mesh(new THREE.BoxGeometry(0.37 * radiusScale, 0.19, 0.21 * radiusScale), matPelvis);
+      coreSeat.position.set(0, -0.23, 0.02);
+      targetTorso.add(coreSeat);
+
+      [-0.13, 0.13].forEach((sx) => {
+        const hipCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.092 * radiusScale, 0.086 * radiusScale, 0.20, 20), matPelvis);
+        hipCuff.position.set(sx, -0.25, 0.02);
+        targetTorso.add(hipCuff);
+      });
+    };
+
+    const attachTrouserSegments = (outfitKey, legMat, creaseMat = null, radiusBoost = 0) => {
+      if (!this.leftLeg || !this.rightLeg) return;
+      [this.leftLeg, this.rightLeg].forEach((leg) => {
+        const hipBall = new THREE.Mesh(new THREE.SphereGeometry(0.084 + radiusBoost, 18, 18), legMat);
+        register(outfitKey, hipBall, leg.thigh);
+
+        const thighMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.081 + radiusBoost, 0.071 + radiusBoost, 0.57, 18),
+          legMat
+        );
+        thighMesh.position.set(0, -0.225, 0);
+        register(outfitKey, thighMesh, leg.thigh);
+
+        const kneeCapsuleGeo = new THREE.SphereGeometry(0.072 + radiusBoost, 18, 18);
+        kneeCapsuleGeo.scale(1.03, 1.26, 1.12);
+        const kneeCapsule = new THREE.Mesh(kneeCapsuleGeo, legMat);
+        register(outfitKey, kneeCapsule, leg.knee);
+
+        const kneeFrontCapGeo = new THREE.SphereGeometry(0.058 + radiusBoost, 14, 14);
+        kneeFrontCapGeo.scale(0.96, 1.15, 0.72);
+        const kneeFrontCap = new THREE.Mesh(kneeFrontCapGeo, legMat);
+        kneeFrontCap.position.set(0, 0.005, 0.022);
+        register(outfitKey, kneeFrontCap, leg.knee);
+
+        const calfMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.069 + radiusBoost, 0.056 + radiusBoost, 0.56, 18),
+          legMat
+        );
+        calfMesh.position.set(0, -0.225, 0);
+        register(outfitKey, calfMesh, leg.calf);
+
+        if (creaseMat) {
+          const creaseThigh = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.50, 0.012), creaseMat);
+          creaseThigh.position.set(0, -0.23, 0.074);
+          register(outfitKey, creaseThigh, leg.thigh);
+
+          const creaseCalf = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.48, 0.012), creaseMat);
+          creaseCalf.position.set(0, -0.24, 0.062);
+          register(outfitKey, creaseCalf, leg.calf);
+        }
+      });
+    };
+
+    attachPelvisWrap(suitTorso, this.matTrousers);
 
     // --- LAYER 6: Disciplined Peak Lapels (Mounted on Outer Jacket V-Edges) ---
     [-0.078, 0.078].forEach((lx) => {
@@ -3345,35 +3529,12 @@ class Robot3D {
       }
     });
 
-    // Disciplined Tailored Wool Trousers & Mirror-Polished Oxford Shoes (Gapless hip -> thigh -> knee -> calf -> shoe)
+    // Disciplined Tailored Wool Trousers & Mirror-Polished Oxford Shoes (Gapless waist -> hip -> thigh -> knee -> calf -> shoe)
+    attachTrouserSegments("suit", this.matTrousers, this.matTrouserCrease);
     if (this.leftLeg && this.rightLeg) {
       [-1, 1].forEach((dir) => {
         const isLeft = dir === -1;
         const leg = isLeft ? this.leftLeg : this.rightLeg;
-
-        // Tailored Wool Trouser Thigh (height 0.52 centered at -0.23 bridges pelvis to knee cleanly)
-        const suitTrouserThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matTrousers);
-        suitTrouserThigh.position.set(0, -0.23, 0);
-        register("suit", suitTrouserThigh, leg.thigh);
-
-        // Seamless Trouser Knee Bridge Cap (prevents any gap when bending knee)
-        const suitKneeBridge = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matTrousers);
-        register("suit", suitKneeBridge, leg.knee);
-
-        // Pressed Front Crease on Thigh
-        const suitCreaseThigh = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.48, 0.012), this.matTrouserCrease);
-        suitCreaseThigh.position.set(0, -0.23, 0.072);
-        register("suit", suitCreaseThigh, leg.thigh);
-
-        // Tailored Wool Trouser Calf (height 0.52 centered at -0.24 bridges knee to ankle cleanly)
-        const suitTrouserCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matTrousers);
-        suitTrouserCalf.position.set(0, -0.24, 0);
-        register("suit", suitTrouserCalf, leg.calf);
-
-        // Pressed Front Crease on Calf
-        const suitCreaseCalf = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.46, 0.012), this.matTrouserCrease);
-        suitCreaseCalf.position.set(0, -0.24, 0.060);
-        register("suit", suitCreaseCalf, leg.calf);
 
         // Hand-Burnished Mahogany Espresso Oxford Dress Shoe
         const suitShoeGroup = new THREE.Group();
@@ -3475,20 +3636,24 @@ class Robot3D {
     lineaAlbaGlow.position.set(0, -0.065, 0.112);
     cyberTorso.add(lineaAlbaGlow);
 
-    // Ergonomic Cybernetic Pelvis & Hip Joint Shields
-    const cyberBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.17, 0.050, 24), this.matJoint);
-    cyberBelt.position.set(0, -0.19, 0.02);
+    // Ergonomic Cybernetic Pelvis & Hip Joint Shields (Zero waist-down gap)
+    const cyberBeltGeo = new THREE.CylinderGeometry(0.195, 0.190, 0.065, 24);
+    cyberBeltGeo.scale(1.06, 1.0, 0.68);
+    const cyberBelt = new THREE.Mesh(cyberBeltGeo, this.matJoint);
+    cyberBelt.position.set(0, -0.185, 0.02);
     cyberTorso.add(cyberBelt);
+
+    attachPelvisWrap(cyberTorso, this.matChassis);
 
     [-0.15, 0.15].forEach((hx) => {
       const isLeft = hx < 0;
-      const hipCowl = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), this.matArmor);
-      hipCowl.scale.set(0.75, 1.25, 1.15);
-      hipCowl.position.set(hx, -0.22, 0.04);
+      const hipCowl = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 16), this.matArmor);
+      hipCowl.scale.set(0.85, 1.35, 1.20);
+      hipCowl.position.set(hx, -0.22, 0.035);
       cyberTorso.add(hipCowl);
 
       const hipGlow = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.09, 0.010), this.matAccent);
-      hipGlow.position.set(hx + (isLeft ? -0.015 : 0.015), -0.22, 0.065);
+      hipGlow.position.set(hx + (isLeft ? -0.015 : 0.015), -0.22, 0.068);
       cyberTorso.add(hipGlow);
     });
 
@@ -3546,16 +3711,20 @@ class Robot3D {
         const isLeft = dir === -1;
 
         // Aerodynamic Thigh Armor Shield with Full Hip-to-Knee Inner Core
+        const cyberHipBall = new THREE.Mesh(new THREE.SphereGeometry(0.082, 18, 18), this.matChassis);
+        register("cyber", cyberHipBall, leg.thigh);
+
         const thighGroup = new THREE.Group();
         thighGroup.position.set(0, -0.22, 0);
 
-        const thighCore = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.064, 0.52, 18), this.matChassis);
-        thighCore.position.set(0, -0.01, 0);
+        const thighCore = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.068, 0.56, 18), this.matChassis);
+        thighCore.position.set(0, -0.005, 0);
         thighGroup.add(thighCore);
 
-        const thighShieldGeo = new THREE.CylinderGeometry(0.088, 0.075, 0.38, 18);
+        const thighShieldGeo = new THREE.CylinderGeometry(0.090, 0.076, 0.44, 18);
         thighShieldGeo.scale(1.10, 1.0, 0.88);
         const thighShield = new THREE.Mesh(thighShieldGeo, this.matArmor);
+        thighShield.position.set(0, -0.01, 0);
         thighGroup.add(thighShield);
 
         const thighGlow = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.26, 0.014), this.matAccent);
@@ -3568,15 +3737,22 @@ class Robot3D {
 
         register("cyber", thighGroup, leg.thigh);
 
-        // Full-Seal Knee Joint Core + Titanium Shield
-        const kneeJointSeal = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 16), this.matChassis);
+        // Full-Seal Knee Joint Core + Rotary Drum + Titanium Shield
+        const kneeSealGeo = new THREE.SphereGeometry(0.072, 18, 18);
+        kneeSealGeo.scale(1.03, 1.24, 1.12);
+        const kneeJointSeal = new THREE.Mesh(kneeSealGeo, this.matChassis);
         register("cyber", kneeJointSeal, leg.knee);
 
-        const kneeGroup = new THREE.Group();
-        kneeGroup.position.set(0, 0.01, 0.035);
+        const kneeDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.136, 18), this.matJoint);
+        kneeDrum.rotation.z = Math.PI / 2;
+        kneeDrum.position.set(0, 0, -0.010);
+        register("cyber", kneeDrum, leg.knee);
 
-        const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.062, 18, 18), this.matChrome);
-        kneeCap.scale.set(1.0, 1.15, 1.25);
+        const kneeGroup = new THREE.Group();
+        kneeGroup.position.set(0, 0.006, 0.032);
+
+        const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.064, 18, 18), this.matChrome);
+        kneeCap.scale.set(1.02, 1.18, 1.25);
         kneeGroup.add(kneeCap);
 
         const kneeHalo1 = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.007, 12, 24), this.matAccent);
@@ -3591,15 +3767,16 @@ class Robot3D {
 
         // Sculpted Shin Greaves with Full Knee-to-Boot Inner Core
         const calfGroup = new THREE.Group();
-        calfGroup.position.set(0, -0.23, 0);
+        calfGroup.position.set(0, -0.225, 0);
 
-        const shinCore = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.52, 18), this.matChassis);
-        shinCore.position.set(0, -0.01, 0);
+        const shinCore = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.054, 0.56, 18), this.matChassis);
+        shinCore.position.set(0, 0, 0);
         calfGroup.add(shinCore);
 
-        const shinGreaveGeo = new THREE.CylinderGeometry(0.078, 0.066, 0.40, 18);
+        const shinGreaveGeo = new THREE.CylinderGeometry(0.078, 0.066, 0.44, 18);
         shinGreaveGeo.scale(1.12, 1.0, 0.85);
         const shinGuard = new THREE.Mesh(shinGreaveGeo, this.matArmor);
+        shinGuard.position.set(0, 0.02, 0);
         calfGroup.add(shinGuard);
 
         const shinGlow = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.26, 0.014), this.matAccent);
@@ -3725,15 +3902,7 @@ class Robot3D {
     });
 
     // Tailored Student Uniform Trouser Seat & Hip Saddle (Zero gaps between blazer and pants)
-    const studentTrouserSeat = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, 0.20), this.matSuitNavy);
-    studentTrouserSeat.position.set(0, -0.22, 0.02);
-    studentTorso.add(studentTrouserSeat);
-
-    [-0.13, 0.13].forEach((sx) => {
-      const hipCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.080, 0.14, 18), this.matSuitNavy);
-      hipCuff.position.set(sx, -0.23, 0.02);
-      studentTorso.add(hipCuff);
-    });
+    attachPelvisWrap(studentTorso, this.matSuitNavy);
 
     register("student", studentTorso, this.torsoGroup);
 
@@ -3769,26 +3938,8 @@ class Robot3D {
       register("student", sleeve, upperArm);
     });
 
+    attachTrouserSegments("student", this.matSuitNavy);
     if (this.leftLeg && this.rightLeg) {
-      const leftPantsThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matSuitNavy);
-      leftPantsThigh.position.set(0, -0.23, 0);
-      register("student", leftPantsThigh, this.leftLeg.thigh);
-
-      const rightPantsThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matSuitNavy);
-      rightPantsThigh.position.set(0, -0.23, 0);
-      register("student", rightPantsThigh, this.rightLeg.thigh);
-
-      register("student", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matSuitNavy), this.leftLeg.knee);
-      register("student", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matSuitNavy), this.rightLeg.knee);
-
-      const leftPantsCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matSuitNavy);
-      leftPantsCalf.position.set(0, -0.24, 0);
-      register("student", leftPantsCalf, this.leftLeg.calf);
-
-      const rightPantsCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matSuitNavy);
-      rightPantsCalf.position.set(0, -0.24, 0);
-      register("student", rightPantsCalf, this.rightLeg.calf);
-
       const leftDressShoe = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.056, 0.23), this.matChassis);
       leftDressShoe.position.set(0, 0, 0.02);
       register("student", leftDressShoe, this.leftLeg.foot);
@@ -3883,15 +4034,7 @@ class Robot3D {
     scientistTorso.add(chestPiece);
 
     // Tailored Scientist Slacks Seat & Hip Saddle (Zero gaps between lab coat and slacks)
-    const sciTrouserSeat = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, 0.20), this.matTrousers);
-    sciTrouserSeat.position.set(0, -0.22, 0.02);
-    scientistTorso.add(sciTrouserSeat);
-
-    [-0.13, 0.13].forEach((sx) => {
-      const hipCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.080, 0.14, 18), this.matTrousers);
-      hipCuff.position.set(sx, -0.23, 0.02);
-      scientistTorso.add(hipCuff);
-    });
+    attachPelvisWrap(scientistTorso, this.matSlateTrousers);
 
     register("scientist", scientistTorso, this.torsoGroup);
 
@@ -3919,26 +4062,8 @@ class Robot3D {
       register("scientist", sleeve, upperArm);
     });
 
+    attachTrouserSegments("scientist", this.matSlateTrousers);
     if (this.leftLeg && this.rightLeg) {
-      const leftSlacksThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matSlateTrousers);
-      leftSlacksThigh.position.set(0, -0.23, 0);
-      register("scientist", leftSlacksThigh, this.leftLeg.thigh);
-
-      const rightSlacksThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matSlateTrousers);
-      rightSlacksThigh.position.set(0, -0.23, 0);
-      register("scientist", rightSlacksThigh, this.rightLeg.thigh);
-
-      register("scientist", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matSlateTrousers), this.leftLeg.knee);
-      register("scientist", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matSlateTrousers), this.rightLeg.knee);
-
-      const leftSlacksCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matSlateTrousers);
-      leftSlacksCalf.position.set(0, -0.24, 0);
-      register("scientist", leftSlacksCalf, this.leftLeg.calf);
-
-      const rightSlacksCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matSlateTrousers);
-      rightSlacksCalf.position.set(0, -0.24, 0);
-      register("scientist", rightSlacksCalf, this.rightLeg.calf);
-
       const leftLabShoe = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.056, 0.23), this.matLabCoat);
       leftLabShoe.position.set(0, 0, 0.02);
       register("scientist", leftLabShoe, this.leftLeg.foot);
@@ -3981,15 +4106,7 @@ class Robot3D {
     });
 
     // Streetwear Tech Denim Jeans Seat & Hip Saddle (Zero gaps between hoodie and jeans)
-    const hoodieJeansSeat = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, 0.20), this.matJeans);
-    hoodieJeansSeat.position.set(0, -0.22, 0.02);
-    hoodieTorso.add(hoodieJeansSeat);
-
-    [-0.13, 0.13].forEach((sx) => {
-      const hipCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.080, 0.14, 18), this.matJeans);
-      hipCuff.position.set(sx, -0.23, 0.02);
-      hoodieTorso.add(hipCuff);
-    });
+    attachPelvisWrap(hoodieTorso, this.matJeans);
 
     register("hoodie", hoodieTorso, this.torsoGroup);
 
@@ -4001,26 +4118,8 @@ class Robot3D {
       register("hoodie", sleeve, upperArm);
     });
 
+    attachTrouserSegments("hoodie", this.matJeans);
     if (this.leftLeg && this.rightLeg) {
-      const leftDenimThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matJeans);
-      leftDenimThigh.position.set(0, -0.23, 0);
-      register("hoodie", leftDenimThigh, this.leftLeg.thigh);
-
-      const rightDenimThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matJeans);
-      rightDenimThigh.position.set(0, -0.23, 0);
-      register("hoodie", rightDenimThigh, this.rightLeg.thigh);
-
-      register("hoodie", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matJeans), this.leftLeg.knee);
-      register("hoodie", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matJeans), this.rightLeg.knee);
-
-      const leftDenimCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matJeans);
-      leftDenimCalf.position.set(0, -0.24, 0);
-      register("hoodie", leftDenimCalf, this.leftLeg.calf);
-
-      const rightDenimCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matJeans);
-      rightDenimCalf.position.set(0, -0.24, 0);
-      register("hoodie", rightDenimCalf, this.rightLeg.calf);
-
       [-1, 1].forEach((dir) => {
         const foot = (dir === -1) ? this.leftLeg.foot : this.rightLeg.foot;
         const sneaker = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.058, 0.24), this.matShirtWhite);
@@ -4097,15 +4196,7 @@ class Robot3D {
     });
 
     // Pressurized Cosmic EVA Space Suit Pelvic Girdle & Hip Conduits (Zero gaps)
-    const astroPelvisSeat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.22), this.matSpaceSuit);
-    astroPelvisSeat.position.set(0, -0.22, 0.02);
-    astroTorso.add(astroPelvisSeat);
-
-    [-0.13, 0.13].forEach((sx) => {
-      const hipCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.084, 0.15, 18), this.matSpaceSuit);
-      hipCuff.position.set(sx, -0.23, 0.02);
-      astroTorso.add(hipCuff);
-    });
+    attachPelvisWrap(astroTorso, this.matSpaceSuit, 1.04);
 
     register("astronaut", astroTorso, this.torsoGroup);
 
@@ -4133,26 +4224,8 @@ class Robot3D {
       register("astronaut", sleeve, upperArm);
     });
 
+    attachTrouserSegments("astronaut", this.matSpaceSuit, null, 0.003);
     if (this.leftLeg && this.rightLeg) {
-      const leftAstroThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.070, 0.52, 18), this.matSpaceSuit);
-      leftAstroThigh.position.set(0, -0.23, 0);
-      register("astronaut", leftAstroThigh, this.leftLeg.thigh);
-
-      const rightAstroThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.070, 0.52, 18), this.matSpaceSuit);
-      rightAstroThigh.position.set(0, -0.23, 0);
-      register("astronaut", rightAstroThigh, this.rightLeg.thigh);
-
-      register("astronaut", new THREE.Mesh(new THREE.SphereGeometry(0.070, 16, 16), this.matSpaceSuit), this.leftLeg.knee);
-      register("astronaut", new THREE.Mesh(new THREE.SphereGeometry(0.070, 16, 16), this.matSpaceSuit), this.rightLeg.knee);
-
-      const leftAstroCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 18), this.matSpaceSuit);
-      leftAstroCalf.position.set(0, -0.24, 0);
-      register("astronaut", leftAstroCalf, this.leftLeg.calf);
-
-      const rightAstroCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 18), this.matSpaceSuit);
-      rightAstroCalf.position.set(0, -0.24, 0);
-      register("astronaut", rightAstroCalf, this.rightLeg.calf);
-
       const leftMoonBoot = new THREE.Mesh(new THREE.BoxGeometry(0.120, 0.060, 0.24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25 }));
       leftMoonBoot.position.set(0, 0, 0.02);
       register("astronaut", leftMoonBoot, this.leftLeg.foot);
@@ -4208,6 +4281,7 @@ class Robot3D {
       if (!leg) return;
       if (leg.hipSkinGroup) leg.hipSkinGroup.visible = !isCovered;
       if (leg.thighSkinGroup) leg.thighSkinGroup.visible = !isCovered;
+      if (leg.kneeSkinGroup) leg.kneeSkinGroup.visible = !isCovered;
       if (leg.calfSkinGroup) leg.calfSkinGroup.visible = !isCovered;
       if (leg.footSkinGroup) leg.footSkinGroup.visible = !isCovered;
     });
@@ -4472,16 +4546,8 @@ class Robot3D {
 
       if (actionName === "hello") {
         this.setExpression("happy");
-        if (!isSilent && window.AudioEngine) {
-          window.AudioEngine.playRobotChirp();
-          window.AudioEngine.speak("Hello!");
-        }
       } else if (actionName === "bye") {
         this.setExpression("happy");
-        if (!isSilent && window.AudioEngine) {
-          window.AudioEngine.playRobotChirp();
-          window.AudioEngine.speak("Goodbye!");
-        }
       } else if (actionName === "hifi") {
         this.setExpression("happy");
         this.isHifiReady = true;
@@ -4714,7 +4780,6 @@ class Robot3D {
     if (window.AudioEngine) {
       if (window.AudioEngine.playClap) window.AudioEngine.playClap();
       else if (window.AudioEngine.playHydraulicClick) window.AudioEngine.playHydraulicClick();
-      window.AudioEngine.speak("Awesome high-five! Let's conquer our study goals!");
     }
     this.setExpression("happy");
   }
