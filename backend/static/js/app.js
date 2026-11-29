@@ -1736,8 +1736,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  async function activateVoiceAssistant(forceState = null) {
+  async function activateVoiceAssistant(forceState = null, options = {}) {
     const shouldActivate = (forceState !== null) ? forceState : !isVoiceCommandModeActive;
+    const isSilentStartup = Boolean(options && options.silentStartup);
 
     if (!shouldActivate) {
       // Deactivate Voice Assistant
@@ -1748,20 +1749,24 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 1. Explicitly request microphone access from browser
-    showVoiceToast("🎙️ Requesting microphone permission... Click 'Allow'", "listening", 0);
+    if (!isSilentStartup) {
+      showVoiceToast("🎙️ Requesting microphone permission... Click 'Allow'", "listening", 0);
+    }
     const permResult = await window.AudioEngine.requestMicrophonePermission();
 
     if (!permResult.ok) {
       syncVoiceAssistantUI(false);
-      showVoiceToast(`⚠️ Microphone access needed: ${permResult.error}`, "executing", 3500);
-      if (voiceModal) {
-        voiceModal.classList.add("active");
-        if (voicePermissionFeedback) {
-          voicePermissionFeedback.style.display = "block";
-          voicePermissionFeedback.style.background = "rgba(239, 68, 68, 0.15)";
-          voicePermissionFeedback.style.border = "1px solid #ef4444";
-          voicePermissionFeedback.style.color = "#fca5a5";
-          voicePermissionFeedback.innerHTML = `⚠️ <strong>Microphone Access Needed:</strong> ${permResult.error}<br>Please click <strong>"Allow"</strong> on your browser prompt, or click the 🔒 icon in the URL bar and allow Microphone.`;
+      if (!isSilentStartup) {
+        showVoiceToast(`⚠️ Microphone access needed: ${permResult.error}`, "executing", 3500);
+        if (voiceModal) {
+          voiceModal.classList.add("active");
+          if (voicePermissionFeedback) {
+            voicePermissionFeedback.style.display = "block";
+            voicePermissionFeedback.style.background = "rgba(239, 68, 68, 0.15)";
+            voicePermissionFeedback.style.border = "1px solid #ef4444";
+            voicePermissionFeedback.style.color = "#fca5a5";
+            voicePermissionFeedback.innerHTML = `⚠️ <strong>Microphone Access Needed:</strong> ${permResult.error}<br>Please click <strong>"Allow"</strong> on your browser prompt, or click the 🔒 icon in the URL bar and allow Microphone.`;
+          }
         }
       }
       return;
@@ -1772,11 +1777,11 @@ document.addEventListener("DOMContentLoaded", () => {
     window.AudioEngine.setVoiceEnabled(true);
     syncVoiceAssistantUI(true);
 
-    if (window.AudioEngine.playVoiceCommandChime) {
+    if (!isSilentStartup && window.AudioEngine.playVoiceCommandChime) {
       window.AudioEngine.playVoiceCommandChime();
     }
 
-    showVoiceToast("🟢 Microphone Allowed! Listening for 'Hey Axiom' or commands...", "listening", 3500);
+    showVoiceToast("🟢 Listening for 'Hey Axiom' or commands...", "listening", 3000);
 
     // 3. Start Speech Recognition Engine (Continuous Hands-Free)
     window.AudioEngine.startListening(
@@ -2771,14 +2776,14 @@ Always double check starting assumptions, sign conventions, and ensure units are
     if (hasTriggeredEntranceGreeting) return;
     hasTriggeredEntranceGreeting = true;
 
-    // 1. Visual HUD Welcome Toast with warm smile
-    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online • Smiling & Ready", "executing", 4000);
+    // 1. Visual HUD Welcome Toast
+    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online & Ready", "executing", 4000);
 
-    // 2. Smooth Single Welcome: Strikes a warm smile and waves gracefully without stuttering
+    // 2. Ultra-Smooth Single Entrance Welcome (waits for initial layout & WebGL frame stabilization)
     const executeSmoothWelcome = () => {
       if (robot) {
         if (typeof robot.smile === "function") {
-          robot.smile(4500);
+          robot.smile(4200);
         } else {
           robot.setExpression("happy");
         }
@@ -2795,28 +2800,28 @@ Always double check starting assumptions, sign conventions, and ensure units are
         }
         if (window.AudioEngine.voiceEnabled) {
           window.AudioEngine.speak(
-            "Hello Abhijeeth! Welcome! I am Axiom, your AI companion. Ready for your command!",
+            "Hello Abhijeeth, welcome!",
             () => { if (robot) robot.setExpression("speaking"); },
-            () => { if (robot) robot.smile(2000); }
+            () => { if (robot) robot.smile(1800); }
           );
         }
       }
     };
 
-    // Clean single trigger after 700ms stabilization
-    setTimeout(executeSmoothWelcome, 700);
+    // Wait 850ms for WebGL shaders & layout frames to settle before starting entrance wave
+    setTimeout(executeSmoothWelcome, 850);
   }
 
-  // Auto-listen initialization: If browser permission was already granted, begin listening carefully
+  // Auto-listen initialization: deferred cleanly to 4600ms so it never collides with entrance welcome
   if (navigator.permissions && navigator.permissions.query) {
     try {
       navigator.permissions.query({ name: "microphone" }).then((perm) => {
         if (perm.state === "granted") {
-          setTimeout(() => activateVoiceAssistant(true), 900);
+          setTimeout(() => activateVoiceAssistant(true, { silentStartup: true }), 4600);
         }
         perm.onchange = () => {
           if (perm.state === "granted") {
-            activateVoiceAssistant(true);
+            activateVoiceAssistant(true, { silentStartup: true });
           }
         };
       }).catch(() => {});
