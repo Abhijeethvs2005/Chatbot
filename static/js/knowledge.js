@@ -6,6 +6,190 @@
 
 const ACADEMIC_TOPICS = [
   {
+    id: "cs_languages_overview",
+    title: "Languages of Computer Science: Low-Level, Systems & High-Level",
+    subject: "Computer Science",
+    keywords: ["languages of computer science", "programming languages", "computer languages", "coding languages", "computer science languages"],
+    core: "Computer science languages bridge human logic and silicon hardware across levels of abstraction: Systems languages (C, C++, Rust, Go), Application/AI languages (Python, Java, JavaScript, TypeScript), and Declarative Web/Database languages (HTML, CSS, SQL).",
+    formulas: [
+      "\\text{Source Code} \\xrightarrow{\\text{Compiler / Interpreter}} \\text{Bytecode / AST} \\longrightarrow \\text{Machine Instructions (0s \\& 1s)}"
+    ],
+    steps: [
+      "1. **Systems Control (C, C++, Rust)**: Compile directly to native machine instructions with zero garbage-collection pauses for OS kernels, browsers, and 3D engines.",
+      "2. **Application & Cloud/AI (Python, Java, Go, TypeScript)**: Prioritize developer velocity, automatic memory management, and scalable microservices.",
+      "3. **Web & Data Query (HTML5, CSS3, JavaScript, SQL)**: Drive browser interfaces and declarative ACID database operations (`SELECT`, `JOIN`)."
+    ],
+    analogy: "Choosing a CS language is like selecting the right vehicle: C and Rust are Formula 1 race cars built for raw hardware control, Python is an all-terrain AI workshop, and SQL is a precision librarian.",
+    pitfalls: "Assuming one language fits all problems—always pick based on latency constraints, memory safety requirements, and ecosystem libraries.",
+    quiz: {
+      question: "Which trio of languages compiles directly to native machine code without garbage collection by default?",
+      options: ["C, C++, and Rust", "Python, JavaScript, and SQL", "HTML, CSS, and Java", "Python, Go, and C#"],
+      correct: 0,
+      explanation: "C, C++, and Rust compile natively with deterministic manual or borrow-checked memory management rather than runtime garbage collection."
+    }
+  },
+  {
+    id: "c_language",
+    title: "C Programming Language: Procedural Systems & Pointers",
+    subject: "Computer Science",
+    keywords: ["c language", "c programming", "pointers in c", "malloc", "printf"],
+    core: "Created by Dennis Ritchie in 1972, C is the foundational procedural systems programming language providing direct memory addressing via pointers, manual heap allocation (`malloc`/`free`), and ultra-fast compiled machine binaries.",
+    formulas: [
+      "\\text{int } x = 42; \\quad \\text{int* ptr} = \\&x; \\quad \\text{//*ptr accesses } 42"
+    ],
+    steps: [
+      "1. **Minimal Runtime**: Compiles directly to CPU instructions with no virtual machine or garbage collector.",
+      "2. **Pointers & Memory**: Manipulates memory addresses directly (`&` address-of, `*` dereference) to build OS kernels like Linux and embedded firmware.",
+      "3. **Manual Allocation**: Uses `malloc()` / `calloc()` and explicit `free()` for heap control."
+    ],
+    analogy: "C is the exposed steel chassis of computing—operating systems, Git, and even Python's CPython runtime are built on top of C.",
+    pitfalls: "Forgetting to call `free()` (memory leaks) or writing past array bounds (buffer overflow).",
+    quiz: {
+      question: "Which operator in C retrieves the memory address of a variable?",
+      options: ["& (Address-of operator)", "* (Multiplication/Dereference)", "->", "::"],
+      correct: 0,
+      explanation: "The unary `&` operator returns the memory address of a variable."
+    }
+  },
+  {
+    id: "cpp_language",
+    title: "C++ Programming Language: Systems Speed, OOP & STL",
+    subject: "Computer Science",
+    keywords: ["c++", "cpp", "c plus plus", "stl", "raii"],
+    core: "C++ combines low-level hardware performance with Object-Oriented Programming, generic templates, RAII resource safety, and the Standard Template Library (`std::vector`, `std::unordered_map`).",
+    formulas: [
+      "\\text{RAII: Resource Acquisition Is Initialization (Automatic cleanup on scope exit)}"
+    ],
+    steps: [
+      "1. **Zero-Cost Abstractions**: High-level classes and templates compile down to native assembly without runtime overhead.",
+      "2. **Standard Template Library (STL)**: Built-in containers (`vector`, `map`, `set`) and $O(n \\log n)$ sorting algorithms.",
+      "3. **Smart Pointers**: `std::unique_ptr` and `std::shared_ptr` prevent memory leaks automatically."
+    ],
+    analogy: "C++ is a supersonic jet with smart safety assists: you have direct access to hardware speed plus modern structured containers.",
+    pitfalls: "Using raw `new`/`delete` instead of modern RAII smart pointers like `std::unique_ptr`.",
+    quiz: {
+      question: "Which C++ feature automatically releases resources when an object goes out of scope?",
+      options: ["RAII (Resource Acquisition Is Initialization)", "Garbage Collection Thread", "Dynamic Eval", "Macro Expansion"],
+      correct: 0,
+      explanation: "RAII ties resource lifetime to object destructors, automatically freeing memory when leaving scope."
+    }
+  },
+  {
+    id: "java_language",
+    title: "Java Programming Language: JVM Bytecode & OOP",
+    subject: "Computer Science",
+    keywords: ["java", "java programming", "jvm", "bytecode", "spring boot"],
+    core: "Java is a strongly typed Object-Oriented language compiled to platform-independent `.class` bytecode executed on the Java Virtual Machine (JVM) with automatic garbage collection.",
+    formulas: [
+      "\\text{.java} \\xrightarrow{\\text{javac}} \\text{.class Bytecode} \\xrightarrow{\\text{JVM JIT}} \\text{Native Execution}"
+    ],
+    steps: [
+      "1. **Write Once, Run Anywhere**: Same compiled bytecode executes across Windows, macOS, Linux, and Android.",
+      "2. **JIT Optimization**: HotSpot JVM dynamically compiles frequently run methods to fast machine code.",
+      "3. **Enterprise Reliability**: Strong static types, interfaces, and garbage collection power large banking and backend APIs."
+    ],
+    analogy: "Java bytecode is a standardized shipping container that any port equipped with a JVM crane can unload identically.",
+    pitfalls: "Using `==` to compare Java String contents (which compares object references) instead of `.equals()`.",
+    quiz: {
+      question: "What executes compiled `.class` Java bytecode on different operating systems?",
+      options: ["JVM (Java Virtual Machine)", "GCC Linker", "Browser DOM", "SQL Optimizer"],
+      correct: 0,
+      explanation: "The JVM interprets and JIT-compiles `.class` bytecode into native instructions for the host OS."
+    }
+  },
+  {
+    id: "javascript_typescript",
+    title: "JavaScript & TypeScript: Asynchronous Event Loop & Web Runtime",
+    subject: "Computer Science",
+    keywords: ["javascript", "typescript", "node.js", "nodejs", "event loop", "async await"],
+    core: "JavaScript powers interactive web browsers and Node.js servers using a single-threaded non-blocking Event Loop (`Promises`, `async`/`await`). TypeScript adds compile-time static types on top of JavaScript.",
+    formulas: [
+      "\\text{Call Stack} \\to \\text{Microtasks (Promises)} \\to \\text{Event Loop Tick}"
+    ],
+    steps: [
+      "1. **Non-Blocking Event Loop**: Network and timer tasks run asynchronously without freezing UI animations.",
+      "2. **Full-Stack Reach**: Runs natively inside browsers (Three.js, React) and on servers (Node.js).",
+      "3. **TypeScript**: Catches type mismatches before runtime and compiles cleanly to standard JavaScript."
+    ],
+    analogy: "JavaScript's Event Loop is like a single chef starting an oven timer and prepping other dishes immediately instead of staring idle at the oven.",
+    pitfalls: "Using loose equality `==` (causing weird type coercion like `'5' == 5`) instead of strict `===`.",
+    quiz: {
+      question: "Which keyword pauses an async function until a Promise resolves without blocking the browser UI?",
+      options: ["await", "sleep", "halt", "block"],
+      correct: 0,
+      explanation: "`await` suspends only the current `async` coroutine while allowing the Event Loop to keep rendering smoothly."
+    }
+  },
+  {
+    id: "rust_language",
+    title: "Rust: Memory Safety Without Garbage Collection",
+    subject: "Computer Science",
+    keywords: ["rust", "rust programming", "borrow checker", "ownership in rust", "cargo"],
+    core: "Rust guarantees memory and concurrency safety at compile time without a garbage collector using strict Ownership, Borrowing, and Lifetime checks.",
+    formulas: [
+      "\\text{1 Owner per value} \\implies \\text{Either } N \\text{ readers (\&T) OR } 1 \\text{ writer (\&mut T)}"
+    ],
+    steps: [
+      "1. **Deterministic Drop**: Memory frees cleanly when its owner leaves scope—zero GC pauses.",
+      "2. **Borrow Checker**: Eliminates null pointer crashes, dangling references, and multi-threaded data races before compilation completes.",
+      "3. **Zero-Cost Performance**: Matches C/C++ speeds for kernels, WebAssembly, and high-throughput servers."
+    ],
+    analogy: "Rust's Borrow Checker enforces library rules: many people can read a book at once, OR one editor can edit it—never both simultaneously.",
+    pitfalls: "Trying to hold simultaneous mutable and immutable references to the same collection.",
+    quiz: {
+      question: "How does Rust prevent memory leaks and data races?",
+      options: ["Compile-time Ownership & Borrow Checker", "Background Mark-and-Sweep GC", "Runtime Interpreter Lock", "Manual free() calls"],
+      correct: 0,
+      explanation: "Rust enforces strict ownership and aliasing rules at compile time with zero runtime overhead."
+    }
+  },
+  {
+    id: "golang_language",
+    title: "Go (Golang): Cloud Concurrency & Goroutines",
+    subject: "Computer Science",
+    keywords: ["golang", "go programming", "go language", "goroutines", "channels in go"],
+    core: "Go is Google's compiled, statically typed language built for cloud infrastructure and backend microservices, featuring ~2 KB lightweight goroutines and CSP channels.",
+    formulas: [
+      "\\text{go worker(ch) // ~2 KB stack lightweight concurrent goroutine}"
+    ],
+    steps: [
+      "1. **Goroutines**: Thousands of concurrent tasks run efficiently across multi-core CPUs.",
+      "2. **Channels**: Safe typed message pipes coordinate concurrent goroutines cleanly.",
+      "3. **Simplicity & Fast Builds**: Powers Docker, Kubernetes, and modern cloud APIs."
+    ],
+    analogy: "OS threads are heavy cargo trucks; Go's goroutines are agile electric scooters navigating traffic effortlessly.",
+    pitfalls: "Spawning goroutines that block forever on unclosed or unread channels (goroutine leaks).",
+    quiz: {
+      question: "What lightweight concurrency primitive does Go use?",
+      options: ["Goroutines", "JVM Green Threads", "Global Interpreter Lock", "Forked Processes"],
+      correct: 0,
+      explanation: "Goroutines are tiny (~2 KB initial stack) functions scheduled by the Go runtime across OS threads."
+    }
+  },
+  {
+    id: "sql_language",
+    title: "SQL (Structured Query Language): Relational Databases",
+    subject: "Computer Science",
+    keywords: ["sql", "mysql", "postgresql", "select query", "sql join", "relational database"],
+    core: "SQL is the standard declarative language for querying and manipulating relational database tables (`SELECT`, `INSERT`, `UPDATE`, `JOIN`, `GROUP BY`) with strict ACID integrity.",
+    formulas: [
+      "\\text{SELECT * FROM Users INNER JOIN Orders ON Users.id = Orders.user\_id}"
+    ],
+    steps: [
+      "1. **Declarative Queries**: Describe the result set needed; the DB query planner picks optimal B-Tree indexes.",
+      "2. **Relational Joins**: Connect normalized tables via primary and foreign keys.",
+      "3. **ACID Transactions**: Guarantee Atomicity, Consistency, Isolation, and Durability."
+    ],
+    analogy: "SQL is handing a librarian an exact query slip instead of searching every shelf manually.",
+    pitfalls: "Running `DELETE` or `UPDATE` without a `WHERE` clause!",
+    quiz: {
+      question: "Which SQL clause filters rows BEFORE grouping/aggregation?",
+      options: ["WHERE", "HAVING", "ORDER BY", "LIMIT"],
+      correct: 0,
+      explanation: "`WHERE` filters individual rows before `GROUP BY`; `HAVING` filters grouped aggregates afterward."
+    }
+  },
+  {
     id: "basic_science",
     title: "Basic Science & The Scientific Method",
     subject: "Basic Science",
@@ -1918,6 +2102,24 @@ function lookupFactualKnowledge(query) {
         };
       }
     },
+    // 00B. STANDALONE AXIOM WAKE OR CALL ("Axiom", "Hey Axiom", "Axiom help")
+    {
+      pattern: /^(?:(?:hey|hi|hello|ok|okay|yo)\s+)?(?:axiom|axion|a[\s-]?xiom|axon)[!?,.\s]*$/i,
+      data: {
+        id: "axiom_direct_response",
+        title: "🤖 AXIOM Online & Ready",
+        subject: "AI Companion",
+        core: "Yes, **Abhijeeth**! I am **AXIOM**, online and operating at full accuracy. Ask me any question about **Computer Science Languages (C, C++, Python, Java, Rust, Go, JavaScript, SQL)**, **Basic Science**, **Mathematics**, or **Search Google**!",
+        formulas: [],
+        steps: [
+          "1. **Languages of Computer Science**: Ask me to explain **C**, **C++**, **Java**, **JavaScript**, **TypeScript**, **Python**, **Rust**, **Go**, or **SQL**.",
+          "2. **Search Engine Accuracy**: Ask any factual, scientific, or historical question for verified structured answers and Google Search links.",
+          "3. **Autonomous AI Agent**: Toggle the **`🤖 AI Agent`** chip to solve multi-step tasks, save notes, and launch quizzes."
+        ],
+        analogy: "Your dedicated high-speed scientific tutor, coding partner, and autonomous AI agent!",
+        pitfalls: "Try typing any specific question directly (e.g., `'Explain pointers in C'`, `'What is Rust borrow checker?'`, or `'Search Google for quantum computing'`)."
+      }
+    },
     // 0A. CASUAL GREETINGS & SALUTATIONS
     {
       pattern: /^(?:hello|hi|hey|greetings|good\s+morning|good\s+afternoon|good\s+evening|what'?s\s+up|yo|namaste)\b/i,
@@ -3450,38 +3652,50 @@ function findAcademicTopic(query) {
     if (q === topic.id || q === topic.title.toLowerCase()) return topic;
   }
 
-  // 4. Intent-based Conceptual Curriculum Match
-  // Exclude queries that are specific equations or calculation problems to prevent false positives
+  // 4. High-Precision Conceptual Curriculum Match (Word-boundary & Multi-token Scoring)
+  // Prevents false partial hits from hijacking factual queries meant for the backend Search Engine!
   const isEquationOrProblem = /[=0-9]/.test(q) && (/[+\-*/^]/.test(q) || /\b(solve|calculate|evaluate|derivative|integral|area|hypotenuse|speed|force|work|voltage|current)\b/i.test(q));
-  
+
   if (!isEquationOrProblem) {
-    const STOPWORDS = new Set(["what", "is", "the", "how", "why", "does", "can", "you", "tell", "about", "who", "was", "are", "and", "for", "with", "from", "that", "this", "system", "explain", "give", "me", "a", "an", "of", "in"]);
+    const STOPWORDS = new Set(["what", "is", "the", "how", "why", "does", "can", "you", "tell", "about", "who", "was", "are", "and", "for", "with", "from", "that", "this", "system", "explain", "give", "me", "a", "an", "of", "in", "learn", "some"]);
     let bestMatch = null;
     let highestScore = 0;
-    const words = q.split(/\s+/).filter(w => w.length >= 3 && !STOPWORDS.has(w));
+    const words = q.split(/\s+/).filter(w => w.length >= 2 && !STOPWORDS.has(w));
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     for (const topic of ACADEMIC_TOPICS) {
       let score = 0;
       const titleLower = topic.title.toLowerCase();
-      if (titleLower.includes(q)) score += 10;
+      if (q.length > 4 && titleLower === q) score += 20;
+
       for (const kw of topic.keywords) {
-        if (kw === q) score += 10;
-        else if (q.includes(kw) || kw.includes(q)) score += 6;
-      }
-      for (const word of words) {
-        if (titleLower.includes(word)) score += 4;
-        for (const kw of topic.keywords) {
-          if (kw === word) score += 4;
-          else if (kw.includes(word)) score += 2;
+        const kwL = kw.toLowerCase();
+        if (kwL === q) {
+          score += 20;
+        } else {
+          const rx = new RegExp(`(?:^|\\W)${esc(kwL)}(?:$|\\W)`, "i");
+          if (rx.test(q)) {
+            score += kwL.includes(" ") ? 12 : (kwL.length >= 3 ? 10 : 6);
+          }
         }
       }
+
+      for (const word of words) {
+        const wordRx = new RegExp(`(?:^|\\W)${esc(word)}(?:$|\\W)`, "i");
+        if (word.length >= 4 && wordRx.test(titleLower)) score += 3;
+        for (const kw of topic.keywords) {
+          if (kw.toLowerCase() === word) score += 5;
+        }
+      }
+
       if (score > highestScore) {
         highestScore = score;
         bestMatch = topic;
       }
     }
 
-    if (highestScore >= 6) return bestMatch;
+    // Require strong high-confidence score (>= 10) so backend Wikipedia & Search Engine handle general questions
+    if (highestScore >= 10) return bestMatch;
   }
 
   return null;

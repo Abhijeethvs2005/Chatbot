@@ -1026,64 +1026,41 @@ class Robot3D {
     });
 
     // ==========================================
-    // 2. SMOOTH, CLEAR-SKIN CHEEKS & SCULPTED MIDFACE (NO BOXY EDGES OR PATCHES)
+    // 2. SMOOTH, CLEAR-SKIN CHEEKS (CLEAN UPPER/MID CHEEKS — ZERO GROWTHS BELOW MOUTH)
     // ==========================================
-    [-0.215, 0.215].forEach((cx) => {
+    [-0.220, 0.220].forEach((cx) => {
       const isLeft = cx < 0;
 
-      // Smooth rounded cheekbone contour positioned on the lateral cheeks (keeps central face open)
-      const cheekGeo = new THREE.SphereGeometry(0.145, 24, 24);
-      cheekGeo.scale(0.88, 1.05, 0.85);
+      // Smooth rounded upper-cheekbone contour positioned laterally (never protruding below mouth)
+      const cheekGeo = new THREE.SphereGeometry(0.135, 24, 24);
+      cheekGeo.scale(0.85, 0.95, 0.78);
       const cheek = new THREE.Mesh(cheekGeo, this.matSkin);
-      cheek.position.set(cx, -0.025, 0.280);
-      cheek.rotation.y = isLeft ? 0.25 : -0.25;
+      cheek.position.set(cx, -0.015, 0.255);
+      cheek.rotation.y = isLeft ? 0.22 : -0.22;
       this.headGroup.add(cheek);
-
-      // Soft lower cheek taper sloping cleanly toward jaw without harsh shadow patches
-      const lowerCheekGeo = new THREE.SphereGeometry(0.125, 22, 22);
-      lowerCheekGeo.scale(0.85, 1.05, 0.90);
-      const lowerCheek = new THREE.Mesh(lowerCheekGeo, this.matSkin);
-      lowerCheek.position.set(cx * 0.88, -0.115, 0.265);
-      lowerCheek.rotation.y = isLeft ? 0.20 : -0.20;
-      this.headGroup.add(lowerCheek);
     });
 
     // ==========================================
-    // 3. SMOOTH CLEAN JAWLINE & WELL-SPACED HUMAN CHIN
+    // 3. CLEAN SMOOTH LOWER JAW & SINGLE CENTERED CHIN (ZERO EXTRA SKIN LUMPS)
     // ==========================================
-    [-0.185, 0.185].forEach((jx) => {
+    [-0.195, 0.195].forEach((jx) => {
       const isLeft = jx < 0;
 
-      // Smooth rounded gonial jaw corner blending cleanly into lower cheek
-      const jawCornerGeo = new THREE.SphereGeometry(0.105, 20, 20);
-      jawCornerGeo.scale(0.82, 1.10, 1.15);
+      // Subtle lateral jaw corner neatly tucked at side of face
+      const jawCornerGeo = new THREE.SphereGeometry(0.095, 20, 20);
+      jawCornerGeo.scale(0.75, 1.0, 1.05);
       const jawCorner = new THREE.Mesh(jawCornerGeo, this.matSkin);
-      jawCorner.position.set(jx * 1.02, -0.155, 0.165);
-      jawCorner.rotation.y = isLeft ? 0.28 : -0.28;
+      jawCorner.position.set(jx * 1.02, -0.150, 0.140);
+      jawCorner.rotation.y = isLeft ? 0.25 : -0.25;
       this.headGroup.add(jawCorner);
-
-      // Smooth continuous mandibular jawline sloping gently forward to the chin
-      const jawSweepGeo = new THREE.SphereGeometry(0.092, 20, 20);
-      jawSweepGeo.scale(0.82, 0.78, 1.55);
-      const jawSweep = new THREE.Mesh(jawSweepGeo, this.matSkin);
-      jawSweep.position.set(jx * 0.65, -0.205, 0.255);
-      jawSweep.rotation.y = isLeft ? 0.42 : -0.42;
-      jawSweep.rotation.x = 0.16;
-      this.headGroup.add(jawSweep);
     });
 
-    // Well-spaced, clean, rounded human chin (clearly separated below lower lip)
-    const chinCoreGeo = new THREE.SphereGeometry(0.095, 24, 24);
-    chinCoreGeo.scale(1.12, 0.76, 0.92);
+    // Single smooth, centered human chin cleanly tucked below lower lip
+    const chinCoreGeo = new THREE.SphereGeometry(0.088, 24, 24);
+    chinCoreGeo.scale(1.08, 0.72, 0.85);
     const chinCore = new THREE.Mesh(chinCoreGeo, this.matSkin);
-    chinCore.position.set(0, -0.242, 0.345);
+    chinCore.position.set(0, -0.242, 0.330);
     this.headGroup.add(chinCore);
-
-    const chinTipGeo = new THREE.SphereGeometry(0.068, 20, 20);
-    chinTipGeo.scale(1.15, 0.75, 0.85);
-    const chinTip = new THREE.Mesh(chinTipGeo, this.matSkin);
-    chinTip.position.set(0, -0.245, 0.372);
-    this.headGroup.add(chinTip);
 
     // ==========================================
     // 4. NORMAL HUMAN HAIR GROWTH SYSTEM
@@ -1445,27 +1422,11 @@ class Robot3D {
     });
 
     // ==========================================
-    // 6. MUSCULAR MALE NECK & ADAM'S APPLE
+    // 6. CLEAN HUMAN NECK (SMOOTH CYLINDER — NO BULGY FRONT GROWTHS)
     // ==========================================
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.24, 24), this.matSkin);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.205, 0.24, 24), this.matSkin);
     neck.position.set(0, -0.36, 0);
     this.headGroup.add(neck);
-
-    // Sternocleidomastoid muscle bands running obliquely down neck
-    [-0.10, 0.10].forEach((sx) => {
-      const isLeft = sx < 0;
-      const scm = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.22, 12), this.matSkin);
-      scm.position.set(sx, -0.36, 0.10);
-      scm.rotation.z = isLeft ? -0.18 : 0.18;
-      scm.rotation.x = -0.12;
-      this.headGroup.add(scm);
-    });
-
-    // Prominent Thyroid Cartilage (Adam's Apple)
-    const adamsApple = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.065, 16), this.matSkin);
-    adamsApple.rotation.x = Math.PI / 2;
-    adamsApple.position.set(0, -0.33, 0.185);
-    this.headGroup.add(adamsApple);
 
     const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.03, 16, 32), this.matChassis);
     collarRing.rotation.x = Math.PI / 2;
@@ -2914,7 +2875,8 @@ class Robot3D {
   createHumanoidLeg(hipX, side) {
     const isLeft = side === "left";
     const legGroup = new THREE.Group();
-    legGroup.position.set(hipX, -0.22, 0.02);
+    // Seated cleanly at y = -0.16 so hips & thighs lock directly into pelvic bridge with ZERO gap
+    legGroup.position.set(hipX, -0.16, 0.02);
 
     // Bare Hip Skin Group
     const hipSkinGroup = new THREE.Group();
@@ -2922,15 +2884,15 @@ class Robot3D {
     legGroup.add(hipSkinGroup);
 
     // 1. HIP JOINT ASSEMBLY & GREATER TROCHANTER
-    const hipSocket = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 16), this.matSkin);
+    const hipSocket = new THREE.Mesh(new THREE.SphereGeometry(0.076, 16, 16), this.matSkin);
     hipSkinGroup.add(hipSocket);
 
     // Greater trochanter lateral hip prominence
-    const trochanter = new THREE.Mesh(new THREE.SphereGeometry(0.050, 14, 14), this.matSkin);
-    trochanter.position.set(isLeft ? -0.052 : 0.052, 0.01, 0);
+    const trochanter = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 14), this.matSkin);
+    trochanter.position.set(isLeft ? -0.050 : 0.050, 0.01, 0);
     hipSkinGroup.add(trochanter);
 
-    // 2. THIGH GROUP (SLIM ATHLETIC QUADRICEPS & HAMSTRINGS)
+    // 2. THIGH GROUP (GAPLESS CONNECTION TO HIP & KNEE)
     const thighGroup = new THREE.Group();
     legGroup.add(thighGroup);
 
@@ -2939,37 +2901,37 @@ class Robot3D {
     thighSkinGroup.name = "thighSkinGroup";
     thighGroup.add(thighSkinGroup);
 
-    // Femur core column in matSkin
-    const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.054, 0.44, 18), this.matSkin);
-    femur.position.set(0, -0.24, 0);
+    // Femur core column in matSkin (height 0.50 centered at -0.23 bridges +0.02 hip to -0.48 knee seamlessly)
+    const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.50, 18), this.matSkin);
+    femur.position.set(0, -0.23, 0);
     thighSkinGroup.add(femur);
 
     // Rectus femoris
-    const rectusGeo = new THREE.CylinderGeometry(0.038, 0.032, 0.38, 14);
+    const rectusGeo = new THREE.CylinderGeometry(0.038, 0.032, 0.42, 14);
     rectusGeo.scale(1.10, 1.0, 0.70);
     const rectusFemoris = new THREE.Mesh(rectusGeo, this.matSkin);
-    rectusFemoris.position.set(0, -0.23, 0.036);
+    rectusFemoris.position.set(0, -0.22, 0.036);
     thighSkinGroup.add(rectusFemoris);
 
     // Vastus lateralis
-    const vastusLatGeo = new THREE.SphereGeometry(0.060, 14, 14);
-    vastusLatGeo.scale(0.80, 1.80, 0.82);
+    const vastusLatGeo = new THREE.SphereGeometry(0.062, 14, 14);
+    vastusLatGeo.scale(0.80, 1.85, 0.82);
     const vastusLateralis = new THREE.Mesh(vastusLatGeo, this.matSkin);
-    vastusLateralis.position.set(isLeft ? -0.034 : 0.034, -0.22, 0.012);
+    vastusLateralis.position.set(isLeft ? -0.034 : 0.034, -0.21, 0.012);
     thighSkinGroup.add(vastusLateralis);
 
     // Vastus medialis teardrop
-    const teardropGeo = new THREE.SphereGeometry(0.050, 14, 14);
-    teardropGeo.scale(0.85, 1.30, 0.90);
+    const teardropGeo = new THREE.SphereGeometry(0.052, 14, 14);
+    teardropGeo.scale(0.85, 1.35, 0.90);
     const vastusMedialis = new THREE.Mesh(teardropGeo, this.matSkin);
     vastusMedialis.position.set(isLeft ? 0.028 : -0.028, -0.34, 0.032);
     thighSkinGroup.add(vastusMedialis);
 
     // Hamstrings
-    const hamstringGeo = new THREE.SphereGeometry(0.058, 14, 14);
-    hamstringGeo.scale(0.85, 1.75, 0.90);
+    const hamstringGeo = new THREE.SphereGeometry(0.060, 14, 14);
+    hamstringGeo.scale(0.85, 1.80, 0.90);
     const hamstrings = new THREE.Mesh(hamstringGeo, this.matSkin);
-    hamstrings.position.set(0, -0.23, -0.034);
+    hamstrings.position.set(0, -0.22, -0.034);
     thighSkinGroup.add(hamstrings);
 
     // Cybernetic conduit strip
@@ -2978,13 +2940,14 @@ class Robot3D {
     thighGroup.add(thighConduit);
     if (this.cyberElements) this.cyberElements.push(thighConduit);
 
-    // 3. KNEE JOINT ASSEMBLY (HUMAN PATELLA & CONDYLES)
+    // 3. KNEE JOINT ASSEMBLY (HUMAN PATELLA & CONDYLES — POSITIONED AT KNEE -0.48)
     const kneeGroup = new THREE.Group();
     kneeGroup.position.set(0, -0.48, 0);
     thighGroup.add(kneeGroup);
 
-    // Knee Hinge Core
-    const kneeHinge = new THREE.Mesh(new THREE.SphereGeometry(0.054, 14, 14), this.matSkin);
+    // Knee Hinge Core properly placed AT -0.48 so thigh-to-calf bending has ZERO gap
+    const kneeHinge = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 16), this.matSkin);
+    kneeHinge.position.set(0, -0.48, 0);
     thighSkinGroup.add(kneeHinge);
 
     // Sculpted Human Patella (Kneecap)
@@ -3015,8 +2978,8 @@ class Robot3D {
     calfSkinGroup.name = "calfSkinGroup";
     calfGroup.add(calfSkinGroup);
 
-    // Structural Tibia core cylinder
-    const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.042, 0.45, 18), this.matSkin);
+    // Structural Tibia core cylinder (height 0.52 centered at -0.25 bridges +0.01 knee to -0.51 ankle cleanly)
+    const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.044, 0.52, 18), this.matSkin);
     tibia.position.set(0, -0.25, 0);
     calfSkinGroup.add(tibia);
 
@@ -3049,20 +3012,21 @@ class Robot3D {
     calfGroup.add(shinConduit);
     if (this.cyberElements) this.cyberElements.push(shinConduit);
 
-    // 5. ANKLE JOINT
+    // 5. ANKLE JOINT (POSITIONED AT -0.50 TO ELIMINATE ANKLE GAP)
     const ankleGroup = new THREE.Group();
     ankleGroup.position.set(0, -0.50, 0);
     calfGroup.add(ankleGroup);
 
-    const ankleJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 14), this.matSkin);
+    const ankleJoint = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 14), this.matSkin);
+    ankleJoint.position.set(0, -0.50, 0);
     calfSkinGroup.add(ankleJoint);
 
     const innerAnkle = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), this.matSkin);
-    innerAnkle.position.set(isLeft ? 0.034 : -0.034, 0.005, 0);
+    innerAnkle.position.set(isLeft ? 0.034 : -0.034, -0.495, 0);
     calfSkinGroup.add(innerAnkle);
 
     const outerAnkle = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 10), this.matSkin);
-    outerAnkle.position.set(isLeft ? -0.036 : 0.036, -0.010, 0);
+    outerAnkle.position.set(isLeft ? -0.036 : 0.036, -0.510, 0);
     calfSkinGroup.add(outerAnkle);
 
     // 6. SCULPTED HUMAN FOOT (ARCH, HEEL, BALL & 5 TOES)
@@ -3381,30 +3345,34 @@ class Robot3D {
       }
     });
 
-    // Disciplined Tailored Wool Trousers & Mirror-Polished Oxford Shoes
+    // Disciplined Tailored Wool Trousers & Mirror-Polished Oxford Shoes (Gapless hip -> thigh -> knee -> calf -> shoe)
     if (this.leftLeg && this.rightLeg) {
       [-1, 1].forEach((dir) => {
         const isLeft = dir === -1;
         const leg = isLeft ? this.leftLeg : this.rightLeg;
 
-        // Tailored Wool Trouser Thigh with Razor Crease (Slim tailored fit)
-        const suitTrouserThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.066, 0.44, 18), this.matTrousers);
-        suitTrouserThigh.position.set(0, -0.24, 0);
+        // Tailored Wool Trouser Thigh (height 0.52 centered at -0.23 bridges pelvis to knee cleanly)
+        const suitTrouserThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matTrousers);
+        suitTrouserThigh.position.set(0, -0.23, 0);
         register("suit", suitTrouserThigh, leg.thigh);
 
+        // Seamless Trouser Knee Bridge Cap (prevents any gap when bending knee)
+        const suitKneeBridge = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matTrousers);
+        register("suit", suitKneeBridge, leg.knee);
+
         // Pressed Front Crease on Thigh
-        const suitCreaseThigh = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.42, 0.012), this.matTrouserCrease);
-        suitCreaseThigh.position.set(0, -0.24, 0.072);
+        const suitCreaseThigh = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.48, 0.012), this.matTrouserCrease);
+        suitCreaseThigh.position.set(0, -0.23, 0.072);
         register("suit", suitCreaseThigh, leg.thigh);
 
-        // Tailored Wool Trouser Calf with Razor Crease
-        const suitTrouserCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.44, 18), this.matTrousers);
-        suitTrouserCalf.position.set(0, -0.25, 0);
+        // Tailored Wool Trouser Calf (height 0.52 centered at -0.24 bridges knee to ankle cleanly)
+        const suitTrouserCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matTrousers);
+        suitTrouserCalf.position.set(0, -0.24, 0);
         register("suit", suitTrouserCalf, leg.calf);
 
         // Pressed Front Crease on Calf
-        const suitCreaseCalf = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.42, 0.012), this.matTrouserCrease);
-        suitCreaseCalf.position.set(0, -0.25, 0.060);
+        const suitCreaseCalf = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.46, 0.012), this.matTrouserCrease);
+        suitCreaseCalf.position.set(0, -0.24, 0.060);
         register("suit", suitCreaseCalf, leg.calf);
 
         // Hand-Burnished Mahogany Espresso Oxford Dress Shoe
@@ -3571,17 +3539,21 @@ class Robot3D {
       register("cyber", wristHudDisplay, forearm);
     });
 
-    // 1e. Cybernetic Leg Exoskeleton & High-Tech Mag-Lev Combat Boots
+    // 1e. Cybernetic Leg Exoskeleton & High-Tech Mag-Lev Combat Boots (Gapless Armor & Under-frame)
     if (this.leftLeg && this.rightLeg) {
       [-1, 1].forEach((dir) => {
         const leg = (dir === -1) ? this.leftLeg : this.rightLeg;
         const isLeft = dir === -1;
 
-        // Aerodynamic Thigh Armor Shield with Hydraulic Struts
+        // Aerodynamic Thigh Armor Shield with Full Hip-to-Knee Inner Core
         const thighGroup = new THREE.Group();
         thighGroup.position.set(0, -0.22, 0);
 
-        const thighShieldGeo = new THREE.CylinderGeometry(0.088, 0.075, 0.34, 18);
+        const thighCore = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.064, 0.52, 18), this.matChassis);
+        thighCore.position.set(0, -0.01, 0);
+        thighGroup.add(thighCore);
+
+        const thighShieldGeo = new THREE.CylinderGeometry(0.088, 0.075, 0.38, 18);
         thighShieldGeo.scale(1.10, 1.0, 0.88);
         const thighShield = new THREE.Mesh(thighShieldGeo, this.matArmor);
         thighGroup.add(thighShield);
@@ -3596,7 +3568,10 @@ class Robot3D {
 
         register("cyber", thighGroup, leg.thigh);
 
-        // Polished Titanium Knee Shield & Dual Blue Halo Rings
+        // Full-Seal Knee Joint Core + Titanium Shield
+        const kneeJointSeal = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 16), this.matChassis);
+        register("cyber", kneeJointSeal, leg.knee);
+
         const kneeGroup = new THREE.Group();
         kneeGroup.position.set(0, 0.01, 0.035);
 
@@ -3614,11 +3589,15 @@ class Robot3D {
 
         register("cyber", kneeGroup, leg.knee);
 
-        // Sculpted Shin Greaves with Air-Induction Ducts
+        // Sculpted Shin Greaves with Full Knee-to-Boot Inner Core
         const calfGroup = new THREE.Group();
         calfGroup.position.set(0, -0.23, 0);
 
-        const shinGreaveGeo = new THREE.CylinderGeometry(0.078, 0.066, 0.36, 18);
+        const shinCore = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.52, 18), this.matChassis);
+        shinCore.position.set(0, -0.01, 0);
+        calfGroup.add(shinCore);
+
+        const shinGreaveGeo = new THREE.CylinderGeometry(0.078, 0.066, 0.40, 18);
         shinGreaveGeo.scale(1.12, 1.0, 0.85);
         const shinGuard = new THREE.Mesh(shinGreaveGeo, this.matArmor);
         calfGroup.add(shinGuard);
@@ -3791,20 +3770,23 @@ class Robot3D {
     });
 
     if (this.leftLeg && this.rightLeg) {
-      const leftPantsThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.066, 0.44, 18), this.matSuitNavy);
-      leftPantsThigh.position.set(0, -0.24, 0);
+      const leftPantsThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matSuitNavy);
+      leftPantsThigh.position.set(0, -0.23, 0);
       register("student", leftPantsThigh, this.leftLeg.thigh);
 
-      const rightPantsThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.066, 0.44, 18), this.matSuitNavy);
-      rightPantsThigh.position.set(0, -0.24, 0);
+      const rightPantsThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matSuitNavy);
+      rightPantsThigh.position.set(0, -0.23, 0);
       register("student", rightPantsThigh, this.rightLeg.thigh);
 
-      const leftPantsCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.44, 18), this.matSuitNavy);
-      leftPantsCalf.position.set(0, -0.25, 0);
+      register("student", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matSuitNavy), this.leftLeg.knee);
+      register("student", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matSuitNavy), this.rightLeg.knee);
+
+      const leftPantsCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matSuitNavy);
+      leftPantsCalf.position.set(0, -0.24, 0);
       register("student", leftPantsCalf, this.leftLeg.calf);
 
-      const rightPantsCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.44, 18), this.matSuitNavy);
-      rightPantsCalf.position.set(0, -0.25, 0);
+      const rightPantsCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matSuitNavy);
+      rightPantsCalf.position.set(0, -0.24, 0);
       register("student", rightPantsCalf, this.rightLeg.calf);
 
       const leftDressShoe = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.056, 0.23), this.matChassis);
@@ -3938,20 +3920,23 @@ class Robot3D {
     });
 
     if (this.leftLeg && this.rightLeg) {
-      const leftSlacksThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.066, 0.44, 18), this.matSlateTrousers);
-      leftSlacksThigh.position.set(0, -0.24, 0);
+      const leftSlacksThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matSlateTrousers);
+      leftSlacksThigh.position.set(0, -0.23, 0);
       register("scientist", leftSlacksThigh, this.leftLeg.thigh);
 
-      const rightSlacksThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.066, 0.44, 18), this.matSlateTrousers);
-      rightSlacksThigh.position.set(0, -0.24, 0);
+      const rightSlacksThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matSlateTrousers);
+      rightSlacksThigh.position.set(0, -0.23, 0);
       register("scientist", rightSlacksThigh, this.rightLeg.thigh);
 
-      const leftSlacksCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.44, 18), this.matSlateTrousers);
-      leftSlacksCalf.position.set(0, -0.25, 0);
+      register("scientist", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matSlateTrousers), this.leftLeg.knee);
+      register("scientist", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matSlateTrousers), this.rightLeg.knee);
+
+      const leftSlacksCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matSlateTrousers);
+      leftSlacksCalf.position.set(0, -0.24, 0);
       register("scientist", leftSlacksCalf, this.leftLeg.calf);
 
-      const rightSlacksCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.44, 18), this.matSlateTrousers);
-      rightSlacksCalf.position.set(0, -0.25, 0);
+      const rightSlacksCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matSlateTrousers);
+      rightSlacksCalf.position.set(0, -0.24, 0);
       register("scientist", rightSlacksCalf, this.rightLeg.calf);
 
       const leftLabShoe = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.056, 0.23), this.matLabCoat);
@@ -4017,20 +4002,23 @@ class Robot3D {
     });
 
     if (this.leftLeg && this.rightLeg) {
-      const leftDenimThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.066, 0.44, 18), this.matJeans);
-      leftDenimThigh.position.set(0, -0.24, 0);
+      const leftDenimThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matJeans);
+      leftDenimThigh.position.set(0, -0.23, 0);
       register("hoodie", leftDenimThigh, this.leftLeg.thigh);
 
-      const rightDenimThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.066, 0.44, 18), this.matJeans);
-      rightDenimThigh.position.set(0, -0.24, 0);
+      const rightDenimThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.52, 18), this.matJeans);
+      rightDenimThigh.position.set(0, -0.23, 0);
       register("hoodie", rightDenimThigh, this.rightLeg.thigh);
 
-      const leftDenimCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.44, 18), this.matJeans);
-      leftDenimCalf.position.set(0, -0.25, 0);
+      register("hoodie", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matJeans), this.leftLeg.knee);
+      register("hoodie", new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), this.matJeans), this.rightLeg.knee);
+
+      const leftDenimCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matJeans);
+      leftDenimCalf.position.set(0, -0.24, 0);
       register("hoodie", leftDenimCalf, this.leftLeg.calf);
 
-      const rightDenimCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.44, 18), this.matJeans);
-      rightDenimCalf.position.set(0, -0.25, 0);
+      const rightDenimCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.52, 18), this.matJeans);
+      rightDenimCalf.position.set(0, -0.24, 0);
       register("hoodie", rightDenimCalf, this.rightLeg.calf);
 
       [-1, 1].forEach((dir) => {
@@ -4146,20 +4134,23 @@ class Robot3D {
     });
 
     if (this.leftLeg && this.rightLeg) {
-      const leftAstroThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.44, 18), this.matSpaceSuit);
-      leftAstroThigh.position.set(0, -0.24, 0);
+      const leftAstroThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.070, 0.52, 18), this.matSpaceSuit);
+      leftAstroThigh.position.set(0, -0.23, 0);
       register("astronaut", leftAstroThigh, this.leftLeg.thigh);
 
-      const rightAstroThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.44, 18), this.matSpaceSuit);
-      rightAstroThigh.position.set(0, -0.24, 0);
+      const rightAstroThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.070, 0.52, 18), this.matSpaceSuit);
+      rightAstroThigh.position.set(0, -0.23, 0);
       register("astronaut", rightAstroThigh, this.rightLeg.thigh);
 
-      const leftAstroCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.44, 18), this.matSpaceSuit);
-      leftAstroCalf.position.set(0, -0.25, 0);
+      register("astronaut", new THREE.Mesh(new THREE.SphereGeometry(0.070, 16, 16), this.matSpaceSuit), this.leftLeg.knee);
+      register("astronaut", new THREE.Mesh(new THREE.SphereGeometry(0.070, 16, 16), this.matSpaceSuit), this.rightLeg.knee);
+
+      const leftAstroCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 18), this.matSpaceSuit);
+      leftAstroCalf.position.set(0, -0.24, 0);
       register("astronaut", leftAstroCalf, this.leftLeg.calf);
 
-      const rightAstroCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.44, 18), this.matSpaceSuit);
-      rightAstroCalf.position.set(0, -0.25, 0);
+      const rightAstroCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 18), this.matSpaceSuit);
+      rightAstroCalf.position.set(0, -0.24, 0);
       register("astronaut", rightAstroCalf, this.rightLeg.calf);
 
       const leftMoonBoot = new THREE.Mesh(new THREE.BoxGeometry(0.120, 0.060, 0.24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25 }));
@@ -4572,7 +4563,7 @@ class Robot3D {
     return this.doAction("dance", onComplete, 12.0, { silent: true });
   }
   hello(onComplete, options = {}) {
-    return this.doAction("hello", onComplete, 3.2, options);
+    return this.doAction("hello", onComplete, 5.4, options);
   }
 
   bye(onComplete) {
@@ -5279,14 +5270,14 @@ class Robot3D {
 
       if (this.currentAction === "hello") {
         this.actionTimer += delta;
-        // Step-by-Step Smooth Humanoid Welcome (OUTSIDE the body):
-        // Phase 1 (0.0s - 0.7s): Right hand raises gracefully up outside the body with smooth ease-in-out
-        // Phase 2 (0.7s - 2.5s): Raised hand waves naturally side-to-side outside the body
-        // Phase 3 (2.5s - 3.2s): Smooth ease-out descent back to idle posture
-        const tTotal = 3.2;
-        if (this.actionTimer < 0.7) {
-          // Phase 1: Smooth Hermite ease-in-out arm elevation outside the body
-          const p = Math.min(1.0, this.actionTimer / 0.7);
+        // Slow, Gentle, Glitch-Free Humanoid Welcome (5.4s total cadence):
+        // Phase 1 (0.0s - 1.3s): Slow, calm ease-in-out arm elevation outside the body
+        // Phase 2 (1.3s - 4.1s): Soft, natural unhurried wave side-to-side (1.5 gentle cycles)
+        // Phase 3 (4.1s - 5.4s): Slow ease-out descent back to idle posture
+        const tTotal = 5.4;
+        if (this.actionTimer < 1.3) {
+          // Phase 1: Slow, silky Hermite ease-in-out arm lift
+          const p = Math.min(1.0, this.actionTimer / 1.3);
           const ease = p * p * (3.0 - 2.0 * p);
           targetRight.upper = {
             x: 0.25 + (0.41 - 0.25) * ease,
@@ -5304,22 +5295,22 @@ class Robot3D {
             z: -0.34 * ease
           };
           rightFingersTarget = -0.02 * ease + 0.18 * (1.0 - ease);
-          targetHead.z = 0.08 * ease;
-          targetHead.x = -0.04 * ease;
-        } else if (this.actionTimer < 2.5) {
-          // Phase 2: Smoothly enveloped 2-cycle wave (zero discontinuity at start or end)
-          const progress = (this.actionTimer - 0.7) / 1.8;
+          targetHead.z = 0.06 * ease;
+          targetHead.x = -0.03 * ease;
+        } else if (this.actionTimer < 4.1) {
+          // Phase 2: Slow, calm enveloped wave (2.8s duration, gentle 3*PI swing)
+          const progress = (this.actionTimer - 1.3) / 2.8;
           const envelope = Math.sin(progress * Math.PI);
-          const wave = Math.sin(progress * Math.PI * 4.0) * 0.35 * envelope;
+          const wave = Math.sin(progress * Math.PI * 3.0) * 0.28 * envelope;
           targetRight.upper = { x: 0.41, y: -0.22, z: 1.89 };
-          targetRight.fore = { x: -0.37, y: 0.09, z: 1.79 + wave * 0.12 };
+          targetRight.fore = { x: -0.37, y: 0.09, z: 1.79 + wave * 0.10 };
           targetRight.hand = { x: 0.15, y: -0.72, z: -0.34 + wave };
           rightFingersTarget = -0.02; // Open welcoming hand
-          targetHead.z = 0.08 + wave * 0.04;
-          targetHead.x = -0.04;
+          targetHead.z = 0.06 + wave * 0.03;
+          targetHead.x = -0.03;
         } else if (this.actionTimer < tTotal) {
-          // Phase 3: Smooth Hermite descent back to resting idle stance
-          const p = Math.min(1.0, (this.actionTimer - 2.5) / 0.7);
+          // Phase 3: Slow Hermite descent back to resting idle stance
+          const p = Math.min(1.0, (this.actionTimer - 4.1) / 1.3);
           const ease = p * p * (3.0 - 2.0 * p);
           targetRight.upper = {
             x: 0.41 + (0.25 - 0.41) * ease,
@@ -5337,8 +5328,8 @@ class Robot3D {
             z: -0.34 * (1.0 - ease)
           };
           rightFingersTarget = -0.02 * (1.0 - ease) + 0.18 * ease;
-          targetHead.z = 0.08 * (1.0 - ease);
-          targetHead.x = -0.04 * (1.0 - ease);
+          targetHead.z = 0.06 * (1.0 - ease);
+          targetHead.x = -0.03 * (1.0 - ease);
         } else {
           this.endAction();
         }
@@ -5691,8 +5682,8 @@ class Robot3D {
         targetHead.y = Math.cos(time * 2.2) * 0.06;
       }
 
-      // Smooth Kinematic Rotation Interpolation (Lerp)
-      const lerpSpeed = 12.0;
+      // Smooth Kinematic Rotation Interpolation (Softer velocity during welcome greeting)
+      const lerpSpeed = this.currentAction === "hello" ? 6.0 : 12.0;
       const alpha = Math.min(1.0, delta * lerpSpeed);
 
       const lerpBone = (bone, target) => {

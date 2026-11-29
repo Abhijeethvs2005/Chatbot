@@ -985,6 +985,25 @@ def check_safety_and_self_identity(query: str) -> Optional[Dict[str, Any]]:
     """Enforce strict safety guardrails against inappropriate queries and provide deep self-identity knowledge."""
     q = query.lower().strip()
 
+    # 0. Standalone AXIOM wake/call ("axiom", "hey axiom", "hi axiom", "ok axiom")
+    if re.match(r'^(?:(?:hey|hi|hello|ok|okay|yo)\s+)?(?:axiom|axion|a[\s-]?xiom|axon)[!?,.\s]*$', q, re.IGNORECASE):
+        return {
+            "title": "🤖 AXIOM AI Companion: Online & Ready",
+            "core": (
+                "Yes, **Abhijeeth**! I am **AXIOM**, online and operating at search-engine precision. "
+                "Ask me anything about **Computer Science Languages (C, C++, Java, JavaScript, TypeScript, Python, Rust, Go, SQL)**, "
+                "**Basic Science**, **Mathematics**, or ask me to **Search Google**!"
+            ),
+            "formulas": [],
+            "steps": [
+                "1. **Computer Science Languages**: Try asking `'Explain C++ pointers'`, `'What is Rust?'`, `'Explain SQL joins'`, or `'What are the languages of computer science?'`.",
+                "2. **Search Engine Accuracy**: Ask any factual, scientific, or historical question for instant structured synthesis and live Google Search links.",
+                "3. **Autonomous AI Agent**: Click **`🤖 AI Agent`** for multi-step research, automatic study notes, and quizzes."
+            ],
+            "analogy": "Always standing by as your personal AI engineer, tutor, and search-engine intelligence!",
+            "confidence": "100% AXIOM Direct Call Response"
+        }
+
     # 1. Self-understanding & identity queries ("understand yourself", "who are you", etc.)
     self_patterns = [
         r'\b(?:who\s+are\s+you|what\s+are\s+you|understand\s+yourself|learn\s+(?:about\s+)?yourself|tell\s+me\s+about\s+yourself|your\s+identity|who\s+created\s+you|who\s+is\s+your\s+creator|who\s+made\s+you|what\s+are\s+your\s+(?:limits|boundaries|rules|restrictions|ethics)|explain\s+yourself)\b'
@@ -2022,6 +2041,142 @@ def lookup_factual_knowledge(query: str) -> Optional[Dict[str, Any]]:
 
 # Comprehensive Multi-Domain Academic Curriculum Repository
 ACADEMIC_REPOSITORY = {
+    # COMPUTER SCIENCE PROGRAMMING LANGUAGES
+    "cs_languages_overview": {
+        "title": "Languages of Computer Science: Low-Level, Systems & High-Level Paradigms",
+        "keywords": ["languages of computer science", "programming languages", "computer languages", "coding languages", "computer science languages", "learn languages"],
+        "core": "Computer science languages bridge human logic and silicon hardware across levels of abstraction: Low-level assembly/machine code, Systems languages (C, C++, Rust, Go), Managed enterprise/web languages (Java, C#, JavaScript, TypeScript, Python), and Declarative domain languages (SQL, HTML/CSS).",
+        "formulas": [
+            r"\text{Source Code} \xrightarrow{\text{Compiler / Interpreter}} \text{Bytecode / AST} \longrightarrow \text{Machine Instructions (0s \& 1s)}"
+        ],
+        "steps": [
+            "1. **Systems & Hardware Control (C, C++, Rust)**: Compile directly to native CPU machine code with deterministic memory control for operating systems, embedded firmware, browsers, and 3D engines.",
+            "2. **Application & AI/Backend (Python, Java, Go, TypeScript)**: Balance high developer velocity, garbage collection or strong concurrency, and massive ecosystems for AI, cloud servers, and Android/web apps.",
+            "3. **Web & Data Query Languages (HTML/CSS, JavaScript, SQL)**: Power browser interfaces and declarative relational database transactions (`SELECT`, `JOIN`, `ACID`)."
+        ],
+        "analogy": "Choosing a programming language is like selecting the right vehicle: C/Rust are Formula 1 cars tuned for raw speed and manual control, Python is a versatile Swiss-Army SUV for AI & automation, and SQL is a precision librarian fetching exact database records.",
+        "pitfalls": "Thinking there is one 'best' language for everything—great computer scientists match the language's memory model, type system, and runtime to the problem domain."
+    },
+    "c_language": {
+        "title": "C Programming Language: Procedural Foundations & Pointers",
+        "keywords": ["c language", "c programming", "c syntax", "pointers in c", "malloc", "printf", "struct in c"],
+        "core": "Created by Dennis Ritchie at Bell Labs in 1972, C is the foundational procedural systems programming language. It provides low-level direct memory access via pointers, deterministic stack/heap management (`malloc`/`free`), and compiles directly to tiny, ultra-fast native machine code.",
+        "formulas": [
+            r"\text{int } x = 42; \quad \text{int* ptr} = \&x; \quad \text{//*ptr dereferences value } 42"
+        ],
+        "steps": [
+            "1. **Minimal Runtime & Portability**: C compiles straight to hardware machine instructions without a virtual machine or garbage collector.",
+            "2. **Direct Pointer Arithmetic**: Variables store raw memory addresses (`&x`, `*p`), enabling high-speed array traversal, OS kernels (Linux/Windows/macOS), and hardware drivers.",
+            "3. **Manual Heap Control**: Developers allocate heap blocks via `malloc()` and explicitly release them with `free()` to prevent memory leaks."
+        ],
+        "analogy": "C is the bedrock steel frame of modern computing: Python's CPython runtime, Linux, Git, and embedded microcontrollers are all written in C.",
+        "pitfalls": "Dangling pointers, buffer overflows, and forgetting `free()` on heap memory—C trusts the programmer completely without runtime bounds checks."
+    },
+    "cpp_language": {
+        "title": "C++ Programming Language: Systems Speed, OOP & STL",
+        "keywords": ["c++", "cpp", "c plus plus", "stl", "raii", "std::vector", "object oriented c++"],
+        "core": "C++ (created by Bjarne Stroustrup) extends C with classes, templates, operator overloading, and the Standard Template Library (STL), delivering zero-overhead abstraction for game engines, 3D graphics, compilers, browsers, and high-frequency trading.",
+        "formulas": [
+            r"\text{RAII: Resource Acquisition Is Initialization (Destructor } \sim\text{T() frees automatically)}"
+        ],
+        "steps": [
+            "1. **Zero-Cost Abstractions**: High-level OOP classes and generic `template<typename T>` compile down to assembly just as fast as hand-tuned C.",
+            "2. **STL Containers & Algorithms**: Built-in `std::vector`, `std::unordered_map`, and `std::sort` ($O(n \\log n)$) provide production-grade data structures.",
+            "3. **RAII & Smart Pointers**: `std::unique_ptr` and `std::shared_ptr` tie memory lifetime cleanly to scope to eliminate manual leaks."
+        ],
+        "analogy": "C++ is like a supersonic fighter jet with an autopilot: you still have full manual control over every bolt and fuel valve when you want raw speed, plus smart safety systems when you need structure.",
+        "pitfalls": "Using raw `new`/`delete` instead of modern C++ smart pointers (`std::unique_ptr`), or dangling references into reallocated `std::vector` elements."
+    },
+    "java_language": {
+        "title": "Java Programming Language: JVM Architecture & Enterprise OOP",
+        "keywords": ["java", "java programming", "jvm", "bytecode", "spring boot", "object oriented java"],
+        "core": "Java is a strictly typed, class-based Object-Oriented language compiled into platform-independent bytecode that runs on the Java Virtual Machine (JVM), achieving 'Write Once, Run Anywhere' portability with automatic garbage collection.",
+        "formulas": [
+            r"\text{.java Source} \xrightarrow{\text{javac}} \text{.class Bytecode} \xrightarrow{\text{JVM JIT}} \text{Native CPU Execution}"
+        ],
+        "steps": [
+            "1. **JVM Bytecode & JIT Compilation**: The JVM's Just-In-Time (JIT) compiler optimizes hot execution loops into native machine code at runtime.",
+            "2. **Pure Object-Oriented Structure**: Enforces encapsulation, inheritance, polymorphism, and interfaces across large team codebases.",
+            "3. **Automatic Memory Management**: Generational garbage collectors automatically reclaim unreachable heap objects."
+        ],
+        "analogy": "Java bytecode is like standardized shipping containers: pack your code once, and any port (Windows, macOS, Linux, Android) with a JVM crane can unload and run it identically.",
+        "pitfalls": "Causing `NullPointerException` by dereferencing uninitialized object references, or comparing String values with `==` instead of `.equals()`."
+    },
+    "javascript_typescript": {
+        "title": "JavaScript & TypeScript: Web Runtime, Event Loop & Static Types",
+        "keywords": ["javascript", "typescript", "js", "node.js", "nodejs", "event loop", "async await", "ecmascript"],
+        "core": "JavaScript (ECMAScript) is the ubiquitous asynchronous, event-driven language of the web browser and Node.js servers. TypeScript adds compile-time static typing on top of JavaScript so large applications catch bugs before running.",
+        "formulas": [
+            r"\text{Call Stack} \longrightarrow \text{Web APIs} \longrightarrow \text{Microtask Queue (Promises)} \longrightarrow \text{Event Loop}"
+        ],
+        "steps": [
+            "1. **Single-Threaded Event Loop**: Non-blocking I/O (`fetch`, `async`/`await`, Promises) keeps UI frames smooth at 60 FPS without freezing the browser.",
+            "2. **DOM & Full-Stack Runtime**: Directly powers interactive 3D/2D browser UIs (Three.js, React) and backend APIs (Node.js, Deno).",
+            "3. **TypeScript Safety**: Adds interfaces, union types, and generics compiled cleanly down to standard JavaScript."
+        ],
+        "analogy": "The JavaScript Event Loop is like an ultra-efficient single chef taking orders, putting soup on the stove (async), and serving finished salads immediately instead of staring motionless at the boiling pot.",
+        "pitfalls": "Forgetting `await` on an async Promise (receiving `[object Promise]` instead of data) or confusing `==` (type-coercing) with strict `===` equality."
+    },
+    "rust_language": {
+        "title": "Rust Programming Language: Memory Safety Without Garbage Collection",
+        "keywords": ["rust", "rust programming", "borrow checker", "ownership in rust", "cargo"],
+        "core": "Rust is a modern systems programming language guaranteeing compile-time memory safety and thread safety without a garbage collector through its strict Ownership, Borrowing, and Lifetimes rules.",
+        "formulas": [
+            r"\text{Ownership Rule: Each value has 1 owner; either } N \text{ immutable (\&T) OR } 1 \text{ mutable (\&mut T) reference}"
+        ],
+        "steps": [
+            "1. **Ownership & Deterministic Drop**: When a variable leaves scope, Rust automatically frees its memory at compile time with zero GC pauses.",
+            "2. **The Borrow Checker**: Prevents data races, use-after-free, and null pointer crashes at compile time before code can ever ship.",
+            "3. **Systems & WebAssembly Power**: Widely adopted inside Linux kernel modules, Firefox/Cloudflare infrastructure, and ultra-fast CLI tools."
+        ],
+        "analogy": "Rust's Borrow Checker is like an airtight tool-crib manager: many workers can read the blueprint simultaneously, OR one worker can edit it—never both at the same time—eliminating race-condition accidents completely.",
+        "pitfalls": "Fighting the borrow checker initially by cloning unnecessarily instead of structuring clear data ownership."
+    },
+    "golang_language": {
+        "title": "Go (Golang): Cloud Concurrency & Goroutines",
+        "keywords": ["golang", "go programming", "go language", "goroutines", "channels in go"],
+        "core": "Developed at Google, Go (Golang) is a statically typed, garbage-collected compiled language designed for massive cloud scalability, rapid compile speeds, and lightweight concurrency via goroutines and channels.",
+        "formulas": [
+            r"\text{go func() \{ ch <- result \}() \quad // Lightweight ~2 KB Goroutine + CSP Channel}"
+        ],
+        "steps": [
+            "1. **Goroutines (~2 KB Stack)**: A single server can effortlessly spawn hundreds of thousands of concurrent goroutines multiplexed onto OS threads.",
+            "2. **Channels (CSP Model)**: 'Do not communicate by sharing memory; share memory by communicating' prevents race conditions.",
+            "3. **Cloud Native Standard**: Powers Docker, Kubernetes, Terraform, and high-throughput backend microservices."
+        ],
+        "analogy": "Traditional OS threads are heavy freight trucks; Go's goroutines are nimble electric scooters zipping smoothly across city lanes.",
+        "pitfalls": "Ignoring the returned `error` value (`_`) or leaking goroutines that block forever waiting on unclosed channels."
+    },
+    "sql_language": {
+        "title": "SQL (Structured Query Language): Relational Databases & Joins",
+        "keywords": ["sql", "database", "mysql", "postgresql", "select query", "sql join", "relational database"],
+        "core": "SQL is the standard declarative language for managing and querying relational databases organized into tables of rows and typed columns, guaranteeing ACID transaction reliability.",
+        "formulas": [
+            r"\text{SELECT cols FROM } T_1 \text{ INNER JOIN } T_2 \text{ ON } T_1.\text{id} = T_2.\text{ref\_id WHERE cond}"
+        ],
+        "steps": [
+            "1. **Declarative Intent**: You specify WHAT data you need (`SELECT`, `FROM`, `WHERE`, `GROUP BY`), and the query optimizer decides the fastest index execution plan.",
+            "2. **Relational Joins**: Combine normalized tables cleanly via primary/foreign keys (`INNER JOIN`, `LEFT JOIN`).",
+            "3. **ACID Guarantees**: Atomicity, Consistency, Isolation, and Durability protect financial and mission-critical records."
+        ],
+        "analogy": "SQL is like handing a smart librarian a structured request card ('give me the top 5 physics students sorted by score') rather than walking down every aisle manually.",
+        "pitfalls": "Running `UPDATE` or `DELETE` without a `WHERE` clause, or querying large unindexed columns causing slow $O(N)$ full-table scans."
+    },
+    "html_css": {
+        "title": "HTML5 & CSS3: Web Document Structure & Layout Styling",
+        "keywords": ["html", "css", "html5", "css3", "flexbox", "css grid", "web development", "dom"],
+        "core": "HTML5 defines the semantic tree structure (DOM) of web documents (`<header>`, `<main>`, `<button>`), while CSS3 controls visual styling, responsive layouts (Flexbox and CSS Grid), glassmorphism, and smooth GPU animations.",
+        "formulas": [
+            r"\text{Box Model Total Width} = \text{content} + 2\cdot\text{padding} + 2\cdot\text{border} + 2\cdot\text{margin}"
+        ],
+        "steps": [
+            "1. **Semantic HTML5**: Gives screen readers, search engines, and scripts clear structural meaning.",
+            "2. **Flexbox & CSS Grid**: Flexbox excels at 1D row/column alignment (`justify-content`, `align-items`), while Grid creates responsive 2D matrix layouts.",
+            "3. **Box Model & Specificity**: Understanding `box-sizing: border-box` and selector specificity prevents overlapping layout bugs."
+        ],
+        "analogy": "If a website is a modern building, HTML is the architectural steel skeleton and rooms, CSS is the interior paint, lighting, and layout, and JavaScript is the electricity and smart elevators.",
+        "pitfalls": "Using absolute positioning everywhere instead of Flexbox/Grid, causing UI elements to overlap on different screen sizes."
+    },
     # BASIC SCIENCE CORE
     "basic_science": {
         "title": "Basic Science & The Scientific Method",
@@ -2947,18 +3102,37 @@ async def fetch_wikipedia_knowledge(query: str) -> Optional[Dict[str, str]]:
         return None
 
 def match_curriculum(query: str) -> Optional[Dict[str, Any]]:
-    """Match query against verified curriculum repository using ranked specific keyword scoring."""
-    q = query.lower()
+    """Match query against verified curriculum repository using word-boundary and specificity scoring."""
+    q = query.lower().strip()
     best_match = None
-    longest_kw = 0
+    best_score = 0
+
     for key, data in ACADEMIC_REPOSITORY.items():
-        if key in q and len(key) > longest_kw:
-            longest_kw = len(key)
-            best_match = data
+        score = 0
+        title_lower = data.get("title", "").lower()
+        clean_key = key.replace("_", " ")
+
+        # Exact phrase / full key check
+        if clean_key == q:
+            return data
+        if re.search(r'(?<!\w)' + re.escape(clean_key) + r'(?!\w)', q):
+            score += len(clean_key) * 2 + 10
+
         for kw in data["keywords"]:
-            if kw in q and len(kw) > longest_kw:
-                longest_kw = len(kw)
-                best_match = data
+            kw_l = kw.lower()
+            if kw_l == q:
+                return data
+            # Strict word-boundary check prevents 'ai' hitting 'brain' or 'c' hitting 'science'
+            if re.search(r'(?<!\w)' + re.escape(kw_l) + r'(?!\w)', q):
+                # Multi-word keyword matches weigh significantly higher than short words
+                kw_score = len(kw_l) * 2 + (8 if " " in kw_l else 2)
+                if kw_score > score:
+                    score = kw_score
+
+        if score > best_score and score >= 8:
+            best_score = score
+            best_match = data
+
     return best_match
 
 def format_curriculum_markdown(data: Dict[str, Any], mode: str) -> str:
@@ -3250,7 +3424,12 @@ def extract_search_terms(text: str) -> str:
         return "basic science"
     return clean
 
-def generate_google_search_response(query: str, mode: str = "standard") -> str:
+def strip_axiom_wake_prefix(text: str) -> str:
+    """Strip leading 'Hey Axiom' or 'Axiom,' call prefixes so downstream engines get clean query intent."""
+    cleaned = re.sub(r'^(?:(?:hey|hi|hello|ok|okay|yo)\s+)?(?:axiom|axion|a[\s-]?xiom|axon)[,:\s]+', '', text.strip(), flags=re.IGNORECASE).strip()
+    return cleaned if cleaned else text.strip()
+
+async def generate_google_search_response(query: str, mode: str = "standard") -> str:
     encoded = urllib.parse.quote_plus(query)
     google_url = f"https://www.google.com/search?q={encoded}"
     
@@ -3267,10 +3446,10 @@ def generate_google_search_response(query: str, mode: str = "standard") -> str:
     ]
     
     if academic_match:
-        lines.append(f"**Verified Science & Conceptual Synthesis:**\n")
-        lines.append(f"• **{academic_match['title']}**: {academic_match['core']}")
+        lines.append(f"**Verified Synthesis ({academic_match['title']}):**\n")
+        lines.append(f"{academic_match['core']}\n")
         if academic_match.get("formulas"):
-            lines.append(f"\n$$ {academic_match['formulas'][0]} $$\n")
+            lines.append(f"$$ {academic_match['formulas'][0]} $$\n")
         if academic_match.get("steps"):
             for s in academic_match["steps"][:3]:
                 clean_s = re.sub(r'^\d+\.\s*', '', s).strip()
@@ -3279,35 +3458,49 @@ def generate_google_search_response(query: str, mode: str = "standard") -> str:
     elif direct_facts:
         lines.append(f"**Key Verified Summary:**\n{direct_facts['core']}\n")
     else:
-        lines.append(f"**Live Search Gateway:**\nQuery submitted to Google Search Engine. Click below to view real-time global indexed sources, scientific journals, and web answers for **{query}**.\n")
+        # Query live encyclopedic summary to ground the Google search answer accurately
+        wiki_data = await fetch_wikipedia_knowledge(query)
+        if wiki_data:
+            lines.append(f"**Verified Knowledge Summary ({wiki_data['title']}):**\n")
+            extract = wiki_data.get("extract", "")
+            sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', extract) if len(s.strip()) > 10]
+            if sentences:
+                lines.append(f"**{sentences[0]}**\n")
+                for s in sentences[1:4]:
+                    lines.append(f"• {s}")
+                lines.append("")
+        else:
+            lines.append(f"**Live Search Gateway:**\nQuery submitted to Google Search Engine. Click below to view real-time global indexed sources, scientific journals, and web answers for **{query}**.\n")
         
     lines.append(f"🔗 **Google Direct Link:** [{google_url}]({google_url})")
-    lines.append(f"\n💡 *Tip: Ask me to 'Google [topic]' or search any science concept anytime!*")
+    lines.append(f"\n💡 *Tip: Ask me to 'Google [topic]' or ask about any CS language or basic science concept anytime!*")
     return "\n".join(lines)
 
 @app.post("/api/chat")
 async def chat_endpoint(payload: ChatRequest):
     global OPENAI_KEY_EXHAUSTED
     start_time = time.time()
-    user_msg = payload.message.strip()
+    raw_user_msg = payload.message.strip()
     mode = payload.mode or "standard"
     subject = payload.subject or "General"
     
-    if not user_msg:
+    if not raw_user_msg:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
 
     response_text = None
     source = ""
 
-    # 0. Safety Guardrail & Self-Identity Architecture (Deterministic <0.1ms)
-    safety_match = check_safety_and_self_identity(user_msg)
+    # 0. Safety Guardrail, Direct Call ("Axiom") & Self-Identity Architecture (Deterministic <0.1ms)
+    safety_match = check_safety_and_self_identity(raw_user_msg)
+    user_msg = strip_axiom_wake_prefix(raw_user_msg)
+
     if safety_match:
         response_text = format_curriculum_markdown(safety_match, mode)
-        source = "AXIOM Ethical & Safety Guardrail Engine"
+        source = "AXIOM Ethical & Self-Identity Core"
     elif is_google_search_query(user_msg):
-        # Explicit Google Search request
+        # Explicit Google Search request enriched with curriculum & live Wikipedia grounding
         search_terms = extract_search_terms(user_msg)
-        response_text = generate_google_search_response(search_terms, mode)
+        response_text = await generate_google_search_response(search_terms, mode)
         source = "AXIOM Google Search Engine Gateway"
     else:
         # 1. Math, Physics & Word Problem Analytical Solver (Deterministic 100% - Sub-millisecond)
@@ -3684,6 +3877,7 @@ async def ai_agent_endpoint(payload: AgentRequest):
             "latency_ms": round((time.time() - start_time) * 1000, 1)
         }
 
+    goal = strip_axiom_wake_prefix(goal)
     goal_lower = goal.lower()
     tool_traces.append({
         "step": 1,
