@@ -4445,13 +4445,21 @@ class Robot3D {
    * @returns {Promise<void>}
    */
   doAction(actionName, onComplete, duration = null, options = {}) {
-    // If this action is already actively and smoothly executing, do not stutter or re-trigger
-    if (this.currentAction === actionName && this.actionTimer < 1.2) {
+    // Prevent re-triggering or repeating the same gesture (especially "hello") mid-action or on rapid double calls
+    const nowMs = Date.now();
+    if (actionName === "hello" && (this.currentAction === "hello" || (this._lastHelloTrigger && nowMs - this._lastHelloTrigger < 1200))) {
       return Promise.resolve();
     }
+    if (this.currentAction === actionName && this.actionTimer < 1.8) {
+      return Promise.resolve();
+    }
+    if (actionName === "hello") {
+      this._lastHelloTrigger = nowMs;
+    }
+
     this.currentAction = actionName;
     this.actionTimer = 0;
-    this.actionDuration = duration || (actionName === "dance" ? 12.0 : null);
+    this.actionDuration = duration || (actionName === "dance" ? 12.0 : (actionName === "hello" ? 4.6 : null));
     const isSilent = Boolean(options && options.silent);
 
     return new Promise((resolve) => {
@@ -4466,7 +4474,7 @@ class Robot3D {
         this.setExpression("happy");
         if (!isSilent && window.AudioEngine) {
           window.AudioEngine.playRobotChirp();
-          window.AudioEngine.speak("Hello there!");
+          window.AudioEngine.speak("Hello!");
         }
       } else if (actionName === "bye") {
         this.setExpression("happy");
@@ -4563,11 +4571,11 @@ class Robot3D {
     return this.doAction("dance", onComplete, 12.0, { silent: true });
   }
   hello(onComplete, options = {}) {
-    return this.doAction("hello", onComplete, 5.4, options);
+    return this.doAction("hello", onComplete, 4.6, options);
   }
 
-  bye(onComplete) {
-    return this.doAction("bye", onComplete);
+  bye(onComplete, options = {}) {
+    return this.doAction("bye", onComplete, null, options);
   }
 
   hifi(onComplete) {
@@ -4890,14 +4898,14 @@ class Robot3D {
       if (this.expression === "thinking") {
         baseHeadTarget = { x: -0.15 + Math.sin(time * 3.0) * 0.03, y: this.mouse.x * 0.25 + 0.16, z: 0.14 };
       } else if (this.expression === "speaking") {
-        baseHeadTarget = { x: -this.mouse.y * 0.28 + Math.sin(time * 5.0) * 0.025, y: this.mouse.x * 0.40, z: Math.sin(time * 2.5) * 0.015 };
+        baseHeadTarget = { x: -this.mouse.y * 0.28 + Math.sin(time * 2.8) * 0.022, y: this.mouse.x * 0.40, z: Math.sin(time * 1.6) * 0.012 };
       } else if (this.expression === "happy") {
         baseHeadTarget = { x: -this.mouse.y * 0.22 + Math.sin(time * 3.2) * 0.02, y: this.mouse.x * 0.38, z: 0.03 };
       }
 
       // Natural human hair micro-dynamics
       if (this.hairQuiff) {
-        const hairSway = Math.sin(time * 3.2) * 0.008 + (this.expression === "speaking" ? Math.sin(time * 5.5) * 0.012 : 0);
+        const hairSway = Math.sin(time * 3.2) * 0.008 + (this.expression === "speaking" ? Math.sin(time * 3.0) * 0.010 : 0);
         this.hairQuiff.rotation.x = hairSway;
         this.hairQuiff.rotation.z = Math.cos(time * 2.8) * 0.005;
       }
@@ -5156,9 +5164,9 @@ class Robot3D {
       let targetTongueRotX = 0;
 
       if (this.expression === "speaking") {
-        // 5a. Active Speech Articulation & Viseme Modulation:
-        // Fluid conversational phoneme sequences (open vowels, labials, dentals, lingual consonants)
-        const speechFreq = 13.5;
+        // 5a. Calm, Deliberate Speech Articulation Synced to Slower Voice Speed:
+        const vRate = (window.AudioEngine && window.AudioEngine.voiceRate) ? window.AudioEngine.voiceRate : 0.78;
+        const speechFreq = 7.8 * Math.max(0.60, Math.min(1.15, vRate));
         const viseme1 = Math.sin(time * speechFreq);
         const viseme2 = Math.cos(time * (speechFreq * 0.72));
         const viseme3 = Math.sin(time * (speechFreq * 0.48));
@@ -5260,24 +5268,24 @@ class Robot3D {
         targetLeft.hand = { x: -0.10, y: 0.38, z: 0.14 };
         leftFingersTarget = 0.32; // gently curled fingers near chin
       } else if (this.expression === "speaking" && !this.currentAction) {
-        // Conversational Explaining Gesture during Speech Streaming (gesturing outward from body)
-        const talkWave = Math.sin(time * 5.0) * 0.14;
-        targetRight.upper = { x: 0.32 + talkWave * 0.4, y: -0.12, z: 0.28 };
-        targetRight.fore = { x: -1.45 + talkWave, y: 0.15, z: -0.10 };
-        targetRight.hand = { x: 0.12, y: -0.20 + talkWave * 0.8, z: 0.0 };
-        rightFingersTarget = 0.08 + Math.abs(talkWave) * 0.25;
+        // Calm, unhurried conversational Explaining Gesture synced to slower talking speed
+        const talkWave = Math.sin(time * 2.6) * 0.10;
+        targetRight.upper = { x: 0.30 + talkWave * 0.35, y: -0.10, z: 0.25 };
+        targetRight.fore = { x: -1.42 + talkWave, y: 0.14, z: -0.08 };
+        targetRight.hand = { x: 0.10, y: -0.20 + talkWave * 0.6, z: 0.0 };
+        rightFingersTarget = 0.08 + Math.abs(talkWave) * 0.20;
       }
 
       if (this.currentAction === "hello") {
         this.actionTimer += delta;
-        // Slow, Gentle, Glitch-Free Humanoid Welcome (5.4s total cadence):
-        // Phase 1 (0.0s - 1.3s): Slow, calm ease-in-out arm elevation outside the body
-        // Phase 2 (1.3s - 4.1s): Soft, natural unhurried wave side-to-side (1.5 gentle cycles)
-        // Phase 3 (4.1s - 5.4s): Slow ease-out descent back to idle posture
-        const tTotal = 5.4;
-        if (this.actionTimer < 1.3) {
-          // Phase 1: Slow, silky Hermite ease-in-out arm lift
-          const p = Math.min(1.0, this.actionTimer / 1.3);
+        // Single Clean, Clear & Slow Humanoid Welcome (4.6s total — waves clearly ONCE and settles smoothly):
+        // Phase 1 (0.0s - 1.2s): Slow Hermite ease-in-out lift outside the body
+        // Phase 2 (1.2s - 3.4s): One clean, smooth enveloped side-to-side wave (no rapid repeating!)
+        // Phase 3 (3.4s - 4.6s): Slow Hermite descent back to idle posture
+        const tTotal = 4.6;
+        if (this.actionTimer < 1.2) {
+          // Phase 1: Slow silky arm lift
+          const p = Math.min(1.0, this.actionTimer / 1.2);
           const ease = p * p * (3.0 - 2.0 * p);
           targetRight.upper = {
             x: 0.25 + (0.41 - 0.25) * ease,
@@ -5297,11 +5305,11 @@ class Robot3D {
           rightFingersTarget = -0.02 * ease + 0.18 * (1.0 - ease);
           targetHead.z = 0.06 * ease;
           targetHead.x = -0.03 * ease;
-        } else if (this.actionTimer < 4.1) {
-          // Phase 2: Slow, calm enveloped wave (2.8s duration, gentle 3*PI swing)
-          const progress = (this.actionTimer - 1.3) / 2.8;
+        } else if (this.actionTimer < 3.4) {
+          // Phase 2: One clean, calm enveloped arc wave (2.2s smooth clear gesture)
+          const progress = (this.actionTimer - 1.2) / 2.2;
           const envelope = Math.sin(progress * Math.PI);
-          const wave = Math.sin(progress * Math.PI * 3.0) * 0.28 * envelope;
+          const wave = Math.sin(progress * Math.PI * 2.0) * 0.26 * envelope;
           targetRight.upper = { x: 0.41, y: -0.22, z: 1.89 };
           targetRight.fore = { x: -0.37, y: 0.09, z: 1.79 + wave * 0.10 };
           targetRight.hand = { x: 0.15, y: -0.72, z: -0.34 + wave };
@@ -5310,7 +5318,7 @@ class Robot3D {
           targetHead.x = -0.03;
         } else if (this.actionTimer < tTotal) {
           // Phase 3: Slow Hermite descent back to resting idle stance
-          const p = Math.min(1.0, (this.actionTimer - 4.1) / 1.3);
+          const p = Math.min(1.0, (this.actionTimer - 3.4) / 1.2);
           const ease = p * p * (3.0 - 2.0 * p);
           targetRight.upper = {
             x: 0.41 + (0.25 - 0.41) * ease,

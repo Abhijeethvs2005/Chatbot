@@ -14,18 +14,21 @@ class AudioEngine {
     this.waveformListener = null;
     this.danceBeatInterval = null;
 
-    // Soothing Female Voice Engine (Anti-Harsh Filtering)
+    // Soothing Female Voice Engine (Anti-Harsh Filtering, Calm Conversational Pace)
     this.selectedVoice = null;
     this.voicePitch = 1.0;
-    this.voiceRate = 0.98;
+    this.voiceRate = 0.78; // Slower, calm, crystal-clear speaking cadence
     this.preferredVoiceName = "";
+    this.pendingSpeakTimeout = null;
+    this._lastSpokenText = "";
+    this._lastSpokenTime = 0;
     if (typeof localStorage !== "undefined") {
       // Keep Voice Assistant OFF at startup unless user toggles it on explicitly
       this.voiceEnabled = false;
       localStorage.setItem("axiom_voice_enabled", "false");
       localStorage.setItem("axiom_voice_cmd_active", "false");
       this.voicePitch = parseFloat(localStorage.getItem("axiom_voice_pitch") || "1.0");
-      this.voiceRate = parseFloat(localStorage.getItem("axiom_voice_rate") || "0.98");
+      this.voiceRate = Math.max(0.55, Math.min(1.15, parseFloat(localStorage.getItem("axiom_voice_rate_v2") || "0.78")));
       this.preferredVoiceName = localStorage.getItem("axiom_voice_name") || "";
     }
 
@@ -515,10 +518,11 @@ class AudioEngine {
   }
 
   setRate(rate) {
-    this.voiceRate = Math.max(0.7, Math.min(1.3, parseFloat(rate) || 0.95));
+    this.voiceRate = Math.max(0.55, Math.min(1.15, parseFloat(rate) || 0.78));
     if (typeof localStorage !== "undefined") {
-      localStorage.setItem("axiom_voice_rate", this.voiceRate.toString());
+      localStorage.setItem("axiom_voice_rate_v2", this.voiceRate.toString());
     }
+    return this.voiceRate;
   }
 
   formatSpeechForHumanCadence(text) {
@@ -587,6 +591,22 @@ class AudioEngine {
       return;
     }
 
+    const cleanText = this.formatSpeechForHumanCadence(text);
+    if (!cleanText) return;
+
+    // Prevent rapid duplicate speech triggers from repeating or colliding (e.g. "Hello" firing twice)
+    const nowMs = Date.now();
+    if (cleanText.toLowerCase() === this._lastSpokenText.toLowerCase() && (nowMs - this._lastSpokenTime < 1200)) {
+      return;
+    }
+    this._lastSpokenText = cleanText;
+    this._lastSpokenTime = nowMs;
+
+    if (this.pendingSpeakTimeout) {
+      clearTimeout(this.pendingSpeakTimeout);
+      this.pendingSpeakTimeout = null;
+    }
+
     try {
       window.speechSynthesis.cancel();
       if (window.speechSynthesis.paused) {
@@ -594,12 +614,9 @@ class AudioEngine {
       }
     } catch (e) {}
 
-    const cleanText = this.formatSpeechForHumanCadence(text);
-    if (!cleanText) return;
-
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    // Conversational human cadence & warm pitch (0.95 pacing gives natural breath and relaxed crystal-clear diction)
-    utterance.rate = this.voiceRate || 0.95;
+    // Calm, relaxed conversational pace (default 0.78x) so every word is spoken slowly & clearly
+    utterance.rate = this.voiceRate || 0.78;
     utterance.pitch = this.voicePitch || 1.0;
     utterance.volume = 1.0;
 
@@ -661,8 +678,9 @@ class AudioEngine {
 
     this.currentUtterance = utterance;
 
-    // 40ms timeout prevents WebKit/Chromium race condition with previous cancel()
-    setTimeout(() => {
+    // Cancel any queued timer and speak once after WebKit/Chromium cancel settles
+    this.pendingSpeakTimeout = setTimeout(() => {
+      this.pendingSpeakTimeout = null;
       try {
         window.speechSynthesis.speak(utterance);
         this.notifyWaveform("speaking", `NEURAL AUDIO: SPEAKING (${voiceDisplayName})...`);
@@ -670,10 +688,14 @@ class AudioEngine {
         console.warn("SpeechSynthesis error:", err);
         onSpeechComplete();
       }
-    }, 40);
+    }, 55);
   }
 
   stopSpeaking() {
+    if (this.pendingSpeakTimeout) {
+      clearTimeout(this.pendingSpeakTimeout);
+      this.pendingSpeakTimeout = null;
+    }
     if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }

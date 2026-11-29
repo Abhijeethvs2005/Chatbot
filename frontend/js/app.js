@@ -335,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (voiceRateSlider) {
-    voiceRateSlider.value = window.AudioEngine ? window.AudioEngine.voiceRate : 0.98;
+    voiceRateSlider.value = window.AudioEngine ? window.AudioEngine.voiceRate : 0.78;
     if (rateValLabel) rateValLabel.textContent = `${voiceRateSlider.value}x`;
     voiceRateSlider.addEventListener("input", () => {
       if (rateValLabel) rateValLabel.textContent = `${voiceRateSlider.value}x`;
@@ -1168,12 +1168,12 @@ document.addEventListener("DOMContentLoaded", () => {
       state.subject = pill.dataset.subject || "General";
       window.AudioEngine.playClick();
       if (state.subject === "Communication Skills" && robot) {
-        robot.doAction("hello");
+        robot.doAction("hello", null, null, { silent: true });
         if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
           window.AudioEngine.speak("Communication skills module engaged. Ready to master active listening, public speaking, and interviews!");
         }
       } else if (state.subject === "Vocabulary" && robot) {
-        robot.doAction("hello");
+        robot.doAction("hello", null, null, { silent: true });
         if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
           window.AudioEngine.speak("Welcome to the Vocabulary and Lexicon Explorer! What word would you like to define or explore?");
         }
@@ -1423,7 +1423,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (/\b(?:say\s+)?(?:hello|wave|hi|hey|greet|greeting)\b/i.test(text)) {
-      if (robot) robot.hello();
+      if (robot) robot.hello(null, { silent: true });
       return {
         label: "Wave Hello",
         spoken: "Hello Abhijeeth!",
@@ -1432,7 +1432,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (/\b(?:say\s+)?(?:bye|goodbye|farewell|see you)\b/i.test(text)) {
-      if (robot) robot.bye();
+      if (robot) robot.bye(null, { silent: true });
       return {
         label: "Farewell Bye",
         spoken: "Goodbye!",
@@ -1548,11 +1548,39 @@ document.addEventListener("DOMContentLoaded", () => {
       return { label: "Toggle Platform", spoken: "Hologram stage toggled.", feedback: "🛸 Stage: Toggled" };
     }
 
-    // 7. AXIOM IDENTITY & WAKE CALLS
+    // 7. AXIOM IDENTITY, VOICE SPEED & WAKE CALLS
+    if (/\b(?:speak|talk|voice)\s*(?:slower|slow|down|calm|clearer)\b/i.test(text) ||
+        /\b(?:slow down|decrease\s*(?:the\s*)?(?:voice|talking|speech)?\s*speed)\b/i.test(text)) {
+      const currentRate = window.AudioEngine ? window.AudioEngine.voiceRate : 0.78;
+      const nextRate = Number(Math.max(0.55, currentRate - 0.1).toFixed(2));
+      if (window.AudioEngine && window.AudioEngine.setRate) window.AudioEngine.setRate(nextRate);
+      if (voiceRateSlider) voiceRateSlider.value = nextRate;
+      if (rateValLabel) rateValLabel.textContent = `${nextRate}x`;
+      return {
+        label: "Slower Voice Speed",
+        spoken: `Voice speed lowered to ${nextRate}x for clearer speech.`,
+        feedback: `🐢 Voice Speed: ${nextRate}x`
+      };
+    }
+
+    if (/\b(?:speak|talk|voice)\s*(?:faster|fast|quicker)\b/i.test(text) ||
+        /\b(?:speed up|increase\s*(?:the\s*)?(?:voice|talking|speech)?\s*speed)\b/i.test(text)) {
+      const currentRate = window.AudioEngine ? window.AudioEngine.voiceRate : 0.78;
+      const nextRate = Number(Math.min(1.15, currentRate + 0.1).toFixed(2));
+      if (window.AudioEngine && window.AudioEngine.setRate) window.AudioEngine.setRate(nextRate);
+      if (voiceRateSlider) voiceRateSlider.value = nextRate;
+      if (rateValLabel) rateValLabel.textContent = `${nextRate}x`;
+      return {
+        label: "Faster Voice Speed",
+        spoken: `Voice speed adjusted to ${nextRate}x.`,
+        feedback: `⚡ Voice Speed: ${nextRate}x`
+      };
+    }
+
     if (/\b(?:who are you|what is your name|tell me about yourself|who created you|who made you)\b/i.test(text)) {
       if (robot) {
         robot.setExpression("happy");
-        robot.doAction("hello");
+        robot.doAction("hello", null, null, { silent: true });
       }
       return {
         label: "Axiom Identity",
@@ -1570,18 +1598,47 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastWakeWordTime = 0;
   let lastExecutedCmdText = "";
   let lastExecutedCmdTime = 0;
+  let lastBotSpokenText = "";
+  let lastBotSpokenTime = 0;
+
+  const normalizeVoiceText = (str) =>
+    String(str || "").toLowerCase().replace(/[!?.,'":;]+/g, "").replace(/\s+/g, " ").trim();
+
+  const rememberSpokenText = (spokenStr) => {
+    lastBotSpokenText = normalizeVoiceText(spokenStr);
+    lastBotSpokenTime = Date.now();
+  };
 
   const handleVoiceInput = (rawTranscript, isFinal = false) => {
     if (!rawTranscript) return;
     const transcript = rawTranscript.trim();
     const now = Date.now();
 
+    // Show live interim speech caption without executing premature/duplicate actions
+    if (!isFinal) {
+      showVoiceToast(`🎙️ Hearing: "${transcript}"...`, "listening", 1400);
+      return false;
+    }
+
+    const normalizedWhole = normalizeVoiceText(transcript);
+    if (!normalizedWhole) return false;
+
+    // Ignore acoustic speaker echo of what Axiom just spoke
+    if (
+      lastBotSpokenText &&
+      normalizedWhole.length >= 4 &&
+      (now - lastBotSpokenTime < 3500) &&
+      lastBotSpokenText.includes(normalizedWhole)
+    ) {
+      return false;
+    }
+
     // 1. Check if user called the Wake Word ("Hey Axiom")
     const isStandaloneWake = IS_STANDALONE_WAKE.test(transcript);
     const hasWakeWord = WAKE_WORD_MATCH.test(transcript);
 
     if (isStandaloneWake) {
-      if (now - lastWakeWordTime < 2200) return true; // Debounce rapid interim duplicates
+      if (now - lastWakeWordTime < 2500) return true; // Debounce rapid duplicates
       lastWakeWordTime = now;
 
       if (window.AudioEngine.playAxiomWakeChime) {
@@ -1605,6 +1662,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const greeting = greetings[Math.floor(Math.random() * greetings.length)];
 
       if (window.AudioEngine.voiceEnabled) {
+        rememberSpokenText(greeting);
         window.AudioEngine.speak(greeting, () => {
           if (robot) robot.setExpression("speaking");
         }, () => {
@@ -1627,15 +1685,17 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     }
 
+    const normalizedPrompt = normalizeVoiceText(cleanPrompt);
+    // Prevent duplicate command/query executions BEFORE invoking robot actions or TTS
+    if (normalizedPrompt && normalizedPrompt === lastExecutedCmdText && (now - lastExecutedCmdTime < 3000)) {
+      return true;
+    }
+
     // Check if the prompt is a direct robot command
     const cmd = matchAndExecuteVoiceCommand(cleanPrompt);
 
     if (cmd) {
-      // Prevent duplicate executions on interim recognition stream
-      if (cleanPrompt === lastExecutedCmdText && (now - lastExecutedCmdTime < 2500)) {
-        return true;
-      }
-      lastExecutedCmdText = cleanPrompt;
+      lastExecutedCmdText = normalizedPrompt;
       lastExecutedCmdTime = now;
 
       if (hasWakeWord && window.AudioEngine.playAxiomWakeChime) {
@@ -1646,9 +1706,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       showVoiceToast(`✨ ${cmd.feedback}`, "executing", 3200);
 
-      const spokenResponse = cmd.spoken ? (hasWakeWord ? `Axiom: ${cmd.spoken}` : cmd.spoken) : "";
+      const spokenResponse = cmd.spoken || "";
 
       if (spokenResponse && window.AudioEngine.voiceEnabled) {
+        rememberSpokenText(spokenResponse);
         window.AudioEngine.speak(spokenResponse, () => {
           if (robot) robot.setExpression("speaking");
         }, () => {
@@ -1661,15 +1722,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     }
 
-    // Not a direct robot command: forward as conversational/academic inquiry
-    if (!isFinal && !hasWakeWord) {
-      return false;
-    }
-
-    if (cleanPrompt === lastExecutedCmdText && (now - lastExecutedCmdTime < 3000)) {
-      return true;
-    }
-    lastExecutedCmdText = cleanPrompt;
+    lastExecutedCmdText = normalizedPrompt;
     lastExecutedCmdTime = now;
 
     if (hasWakeWord && window.AudioEngine.playAxiomWakeChime) {
@@ -1785,8 +1838,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 3. Start Speech Recognition Engine (Continuous Hands-Free)
     window.AudioEngine.startListening(
-      (transcript) => {
-        handleVoiceInput(transcript, true);
+      (transcript, isFinal) => {
+        handleVoiceInput(transcript, isFinal);
       },
       () => {
         if (!isVoiceCommandModeActive) {
@@ -2008,6 +2061,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       showVoiceToast(`✨ ${directCmd.feedback}`, "executing", 3200);
       if (directCmd.spoken && window.AudioEngine.voiceEnabled) {
+        rememberSpokenText(directCmd.spoken);
         window.AudioEngine.speak(directCmd.spoken, () => {
           if (robot) robot.setExpression("speaking");
         }, () => {
