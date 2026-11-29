@@ -599,6 +599,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.classList.add("active");
 
         if (cfg.action === "dance") {
+          if (window.AudioEngine && window.AudioEngine.stopSpeaking) window.AudioEngine.stopSpeaking();
           btn.innerHTML = "🕺🏻 DANCING...";
           document.querySelectorAll('.quick-chip[data-action="gesture-dance"]').forEach(c => c.innerHTML = "🕺🏻 Dancing...");
         }
@@ -642,9 +643,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (hifiBtn) hifiBtn.click();
         else if (robot) robot.doAction("hifi");
       } else if (action === "gesture-dance") {
+        if (window.AudioEngine && window.AudioEngine.stopSpeaking) window.AudioEngine.stopSpeaking();
         const danceBtn = document.getElementById("act-dance-btn");
         if (danceBtn) danceBtn.click();
-        else if (robot) robot.doAction("dance");
+        else if (robot) robot.dance();
       } else if (action === "gesture-salute") {
         const saluteBtn = document.getElementById("act-salute-btn");
         if (saluteBtn) saluteBtn.click();
@@ -661,6 +663,17 @@ document.addEventListener("DOMContentLoaded", () => {
         openScannerModal();
       } else if (action === "voice-toggle") {
         if (voiceCmdBtn) voiceCmdBtn.click();
+      } else if (action === "google-search") {
+        const query = chatInput.value.trim() || prompt("Enter search query for Google Search Engine:", "basic science concepts") || "";
+        if (query.trim()) {
+          const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(query.trim())}`;
+          window.open(googleUrl, "_blank", "noopener,noreferrer");
+          chatInput.value = `search in google for ${query.trim()}`;
+          sendMessage();
+        }
+      } else if (action === "basic-science") {
+        chatInput.value = "Explain basic science and the scientific method";
+        sendMessage();
       } else if (action === "camera-orbit") {
         if (camOrbitBtn) camOrbitBtn.click();
         else if (robot) robot.toggleOrbit();
@@ -1249,14 +1262,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!rawText || typeof rawText !== "string") return null;
     const text = rawText.trim().toLowerCase();
 
-    // 1. WARDROBE / DRESSES COMMANDS
+    // 1. WARDROBE / DRESSES COMMANDS (Perform action visually with audio effects, concise speech)
     if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:disciplined\s*)?(?:bespoke\s*)?(?:tailored\s*)?suit\b/i.test(text) ||
         /\b(?:formal|executive|officer)\s*(?:suit|dress)\b/i.test(text)) {
       if (robot) robot.setOutfit("suit");
       syncOutfitUI("suit");
       return {
         label: "Disciplined Suit",
-        spoken: "Wearing disciplined bespoke tailored suit, shoulder epaulettes, and gold cufflinks.",
+        spoken: "",
         feedback: "👔 Equipped: Disciplined Bespoke Suit"
       };
     }
@@ -1266,7 +1279,7 @@ document.addEventListener("DOMContentLoaded", () => {
       syncOutfitUI("cyber");
       return {
         label: "Cyber Mecha",
-        spoken: "Equipping titanium cyber exoskeleton armor and glowing neon conduits.",
+        spoken: "",
         feedback: "⚡ Equipped: Cyber Mecha Exoskeleton"
       };
     }
@@ -1276,7 +1289,7 @@ document.addEventListener("DOMContentLoaded", () => {
       syncOutfitUI("student");
       return {
         label: "Student Uniform",
-        spoken: "Wearing student academic uniform blazer and crest.",
+        spoken: "",
         feedback: "🎓 Equipped: Student Uniform"
       };
     }
@@ -1286,7 +1299,7 @@ document.addEventListener("DOMContentLoaded", () => {
       syncOutfitUI("scientist");
       return {
         label: "Scientist Lab Coat",
-        spoken: "Donning research scientist lab coat and smart spectacles.",
+        spoken: "",
         feedback: "🥼 Equipped: Scientist Lab Coat"
       };
     }
@@ -1296,7 +1309,7 @@ document.addEventListener("DOMContentLoaded", () => {
       syncOutfitUI("hoodie");
       return {
         label: "Streetwear Hoodie",
-        spoken: "Wearing urban streetwear hoodie and denim.",
+        spoken: "",
         feedback: "🧥 Equipped: Streetwear Hoodie"
       };
     }
@@ -1306,7 +1319,7 @@ document.addEventListener("DOMContentLoaded", () => {
       syncOutfitUI("astronaut");
       return {
         label: "Astronaut Suit",
-        spoken: "Pressurizing cosmic lunar extravehicular space suit.",
+        spoken: "",
         feedback: "🚀 Equipped: Pressurized Astronaut Suit"
       };
     }
@@ -1318,7 +1331,7 @@ document.addEventListener("DOMContentLoaded", () => {
       syncOutfitUI("physique");
       return {
         label: "Muscular Physique",
-        spoken: "Displaying pure muscular physique and sculpted anatomy.",
+        spoken: "",
         feedback: "💪 Equipped: Pure Muscular Physique"
       };
     }
@@ -1328,22 +1341,36 @@ document.addEventListener("DOMContentLoaded", () => {
       activateVoiceAssistant(true);
       return {
         label: "Allow Microphone",
-        spoken: "Microphone access enabled and listening! Speak your question or robot command.",
+        spoken: "",
         feedback: "🎙️ Microphone Allowed & Voice Commands Active"
       };
     }
 
+    // DANCE: Pure music and steps, no speech narration
     if (/\b(?:dance|dance steps?|start dancing|do a dance|groove|breakdance|disco|dance moves?|show dance|show me some dance steps|robot dance|michael jackson|moonwalk)\b/i.test(text)) {
+      if (window.AudioEngine && window.AudioEngine.stopSpeaking) window.AudioEngine.stopSpeaking();
       if (robot) robot.dance();
       return {
         label: "Michael Jackson Dance",
-        spoken: "Shamone! Michael Jackson signature dance groove! Moonwalk, fedora tilt, and Billie Jean toe stand engaged!",
-        feedback: "🕺🏻 Action: Michael Jackson Signature Dance Moves"
+        spoken: "",
+        feedback: "🕺🏻 Action: Michael Jackson Dance Steps & Groove"
+      };
+    }
+
+    // GOOGLE SEARCH ENGINE COMMAND
+    if (/\b(?:search\s+(?:in\s+|on\s+)?(?:the\s+)?google(?:\s+search(?:\s+engine)?)?|google\s+search(?:\s+engine)?|google)\b/i.test(text)) {
+      const query = text.replace(/^(?:search\s+(?:in\s+|on\s+)?(?:the\s+)?google(?:\s+search(?:\s+engine)?)?|google\s+search(?:\s+engine)?|google)\s*(?:for|about|on)?\s*/i, "").trim() || "basic science";
+      const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+      window.open(googleUrl, "_blank", "noopener,noreferrer");
+      return {
+        label: "Google Search",
+        spoken: `Searching Google for ${query}.`,
+        feedback: `🔍 Google Search: "${query}"`
       };
     }
 
     if (/\b(?:speak|talk|say something|speak to me|talk to me|introduce yourself)\b/i.test(text)) {
-      const speechIntro = "Hello! I am Axiom, your AI companion. My speech engine and 3D facial articulation are fully active!";
+      const speechIntro = "Hello! I am Axiom, your AI companion.";
       if (window.AudioEngine) {
         window.AudioEngine.speak(speechIntro);
       }
@@ -1358,7 +1385,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.hifi();
       return {
         label: "High-Five",
-        spoken: "High five ready! Tap my hand or screen!",
+        spoken: "High five!",
         feedback: "✋ Action: High-Five"
       };
     }
@@ -1367,7 +1394,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.salute();
       return {
         label: "Military Salute",
-        spoken: "Standing at attention! System fully operational!",
+        spoken: "",
         feedback: "🫡 Action: Military Salute"
       };
     }
@@ -1376,7 +1403,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.kiss();
       return {
         label: "Flying Kiss",
-        spoken: "Sending you love and positive energy!",
+        spoken: "",
         feedback: "💋 Action: Flying Kiss & Hearts"
       };
     }
@@ -1385,7 +1412,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.hello();
       return {
         label: "Wave Hello",
-        spoken: "Hello there! Wonderful to see you!",
+        spoken: "Hello Abhijeeth!",
         feedback: "👋 Action: Friendly Wave"
       };
     }
@@ -1394,7 +1421,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.bye();
       return {
         label: "Farewell Bye",
-        spoken: "Goodbye! Have an extraordinary session!",
+        spoken: "Goodbye!",
         feedback: "👋 Action: Farewell Wave"
       };
     }
@@ -1593,9 +1620,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       showVoiceToast(`✨ ${cmd.feedback}`, "executing", 3200);
 
-      const spokenResponse = hasWakeWord ? `Axiom executing: ${cmd.spoken}` : cmd.spoken;
+      const spokenResponse = cmd.spoken ? (hasWakeWord ? `Axiom: ${cmd.spoken}` : cmd.spoken) : "";
 
-      if (window.AudioEngine.voiceEnabled) {
+      if (spokenResponse && window.AudioEngine.voiceEnabled) {
         window.AudioEngine.speak(spokenResponse, () => {
           if (robot) robot.setExpression("speaking");
         }, () => {
@@ -1604,7 +1631,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       appendMessage("user", `🎙️ "${transcript}"`);
-      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${cmd.feedback}</span><p>${spokenResponse}</p></div>`);
+      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${cmd.feedback}</span>${spokenResponse ? `<p>${spokenResponse}</p>` : ''}</div>`);
       return true;
     }
 
@@ -1703,14 +1730,7 @@ document.addEventListener("DOMContentLoaded", () => {
       window.AudioEngine.playVoiceCommandChime();
     }
 
-    showVoiceToast("🟢 Microphone Allowed! Listening for 'Hey Axiom' or commands...", "listening", 4000);
-
-    // Speak welcome confirmation
-    window.AudioEngine.speak(
-      "Microphone allowed, Abhijeeth! I can hear you clearly. Ask me any question or tell me what to do!",
-      () => { if (robot) robot.setExpression("speaking"); },
-      () => { if (robot) robot.setExpression("idle"); }
-    );
+    showVoiceToast("🟢 Microphone Allowed! Listening for 'Hey Axiom' or commands...", "listening", 3500);
 
     // 3. Start Speech Recognition Engine (Continuous Hands-Free)
     window.AudioEngine.startListening(
@@ -1815,14 +1835,14 @@ document.addEventListener("DOMContentLoaded", () => {
         window.AudioEngine.playVoiceCommandChime();
       }
       showVoiceToast(`✨ ${directCmd.feedback}`, "executing", 3200);
-      if (window.AudioEngine.voiceEnabled) {
+      if (directCmd.spoken && window.AudioEngine.voiceEnabled) {
         window.AudioEngine.speak(directCmd.spoken, () => {
           if (robot) robot.setExpression("speaking");
         }, () => {
           if (robot) robot.setExpression("idle");
         });
       }
-      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${directCmd.feedback}</span><p>${directCmd.spoken}</p></div>`);
+      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">${directCmd.feedback}</span>${directCmd.spoken ? `<p>${directCmd.spoken}</p>` : ''}</div>`);
       return;
     }
 
@@ -2570,71 +2590,47 @@ Always double check starting assumptions, sign conventions, and ensure units are
     return html;
   }
 
-  // 19. Creator & Owner Entrance Welcome (Abhijeeth V S)
-  function welcomeOwnerOnEnter() {
-    // 1. Visual HUD Welcome Toast with warm smile
-    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online • Smiling & Ready • Say 'Hey Axiom'", "executing", 5000);
+  // 19. Creator & Owner Entrance Welcome (Abhijeeth V S) - Smooth Single Welcome
+  let hasTriggeredEntranceGreeting = false;
 
-    // 2. 3D Robot Welcoming Greeting: Strikes a warm smile and waves hello
-    const triggerRobotWelcome = () => {
+  function welcomeOwnerOnEnter() {
+    if (hasTriggeredEntranceGreeting) return;
+    hasTriggeredEntranceGreeting = true;
+
+    // 1. Visual HUD Welcome Toast with warm smile
+    showVoiceToast("😊 Welcome, Abhijeeth! Axiom 3D Robot Online • Smiling & Ready", "executing", 4000);
+
+    // 2. Smooth Single Welcome: Strikes a warm smile and waves gracefully without stuttering
+    const executeSmoothWelcome = () => {
       if (robot) {
         if (typeof robot.smile === "function") {
-          robot.smile(6500);
+          robot.smile(4500);
         } else {
           robot.setExpression("happy");
         }
-        robot.doAction("hello");
+        if (typeof robot.hello === "function") {
+          robot.hello(null, { silent: true });
+        } else if (typeof robot.doAction === "function") {
+          robot.doAction("hello", null, 3.2, { silent: true });
+        }
       }
-    };
-    setTimeout(triggerRobotWelcome, 400);
-    setTimeout(triggerRobotWelcome, 1400);
-
-    // 3. Audio & Voice Welcome Sequence
-    let welcomedAudio = false;
-    const playWelcomeAudio = () => {
-      if (welcomedAudio) return;
-      welcomedAudio = true;
 
       if (window.AudioEngine) {
-        // Futuristic Axiom chord chime
         if (window.AudioEngine.playAxiomWakeChime) {
           window.AudioEngine.playAxiomWakeChime();
-        } else if (window.AudioEngine.playVoiceCommandChime) {
-          window.AudioEngine.playVoiceCommandChime();
         }
-
-        // Warm, crystal-clear welcoming voice greeting
         if (window.AudioEngine.voiceEnabled) {
           window.AudioEngine.speak(
-            "Hello Abhijeeth! Welcome! I am Axiom, smiling and delighted to see you. My 3D humanoid systems and academic engines are fully online and ready for your command!",
+            "Hello Abhijeeth! Welcome! I am Axiom, your AI companion. Ready for your command!",
             () => { if (robot) robot.setExpression("speaking"); },
-            () => {
-              if (robot) {
-                if (typeof robot.smile === "function") {
-                  robot.smile(3000);
-                } else {
-                  robot.setExpression("happy");
-                  setTimeout(() => { if (robot) robot.setExpression("idle"); }, 1500);
-                }
-              }
-            }
+            () => { if (robot) robot.smile(2000); }
           );
         }
       }
     };
 
-    // Attempt direct audio welcome (works if browser permits autoplay)
-    setTimeout(playWelcomeAudio, 1000);
-
-    // If browser suspended audio context awaiting user gesture, trigger on first interaction
-    const onFirstUserAction = () => {
-      playWelcomeAudio();
-      triggerRobotWelcome();
-      window.removeEventListener("pointerdown", onFirstUserAction);
-      window.removeEventListener("keydown", onFirstUserAction);
-    };
-    window.addEventListener("pointerdown", onFirstUserAction, { once: true });
-    window.addEventListener("keydown", onFirstUserAction, { once: true });
+    // Clean single trigger after 700ms stabilization
+    setTimeout(executeSmoothWelcome, 700);
   }
 
   // Trigger entrance welcome for Abhijeeth V S

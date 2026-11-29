@@ -564,13 +564,21 @@ class AudioEngine {
       .replace(/\s+/g, " ")
       .trim();
 
-    // If text is excessively long (over 85 words), summarize the top thoughts naturally
-    // so the voice sounds like an engaging conversational human partner rather than a monotonous drone
-    const words = s.split(" ");
-    if (words.length > 85) {
-      const sentences = s.match(/[^.!?]+[.!?]+/g);
-      if (sentences && sentences.length >= 2) {
-        s = sentences.slice(0, 3).join(" ") + " I have displayed the complete detailed explanation on your screen.";
+    // Keep voice concise and punchy: speak at most the primary 1-2 core sentences (max ~32 words)
+    // Avoid reading out formulas, code blocks, or full lists so the robot never drones on
+    const sentences = s.match(/[^.!?]+[.!?]+/g);
+    if (sentences && sentences.length > 0) {
+      const shortSummary = sentences.slice(0, 2).join(" ");
+      const words = shortSummary.split(/\s+/);
+      if (words.length > 32) {
+        s = words.slice(0, 30).join(" ") + ".";
+      } else {
+        s = shortSummary;
+      }
+    } else {
+      const words = s.split(/\s+/);
+      if (words.length > 32) {
+        s = words.slice(0, 30).join(" ") + ".";
       }
     }
     return s;
@@ -679,6 +687,8 @@ class AudioEngine {
   }
 
   playDanceBeat(durationSec = 12.0) {
+    // Silence any speech immediately — dance is pure music and steps
+    this.stopSpeaking();
     if (!this.soundEnabled) return;
     this.ensureContext();
     if (!this.audioCtx) return;
