@@ -345,16 +345,15 @@ class Robot3D {
     if (typeof document === "undefined" || !document.createElement) return;
 
     try {
-      // 1. SEAMLESS UNIFORM HUMAN DERMAL TEXTURE (1024 x 1024)
-      // Generates an isotropic, seamless subcutaneous stroma pattern.
-      // Every separate mesh on the face and body shares the identical radiant skin tone with zero visible seams!
+      // 1. CLEAR, RADIANT, UNIFORM HUMAN DERMAL TEXTURE (1024 x 1024)
+      // Generates an isotropic, silky smooth subcutaneous dermal pattern with zero grainy noise.
       const skinCanvas = document.createElement("canvas");
       skinCanvas.width = 1024;
       skinCanvas.height = 1024;
       const sctx = skinCanvas.getContext ? skinCanvas.getContext("2d") : null;
       if (sctx) {
-        // Base tone: Healthy, glowing, radiant human complexion
-        sctx.fillStyle = "#f5d0b8";
+        // Base tone: Clear, luminous, healthy human skin complexion
+        sctx.fillStyle = "#f8d9c6";
         sctx.fillRect(0, 0, 1024, 1024);
 
         if (sctx.getImageData && sctx.putImageData) {
@@ -364,13 +363,11 @@ class Robot3D {
             for (let y = 0; y < 1024; y++) {
               for (let x = 0; x < 1024; x++) {
                 const i = (y * 1024 + x) * 4;
-                // High frequency micro-pore grain
-                const grain = (Math.random() - 0.5) * 8;
-                // Subcutaneous cellular capillary wave (simulates microscopic subsurface scattering)
-                const subCap = Math.sin(x * 0.06) * Math.cos(y * 0.06) * 3.5;
-                data[i] = Math.max(0, Math.min(255, data[i] + grain + subCap));
-                data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + grain * 0.85 + subCap * 0.7));
-                data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + grain * 0.65 + subCap * 0.4));
+                // Soft, silky micro-translucency (warm dermal glow, zero grainy noise)
+                const subCap = (Math.sin(x * 0.03) * Math.cos(y * 0.03)) * 1.5;
+                data[i] = Math.max(0, Math.min(255, data[i] + subCap));
+                data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + subCap * 0.6));
+                data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + subCap * 0.3));
               }
             }
             sctx.putImageData(imgData, 0, 0);
@@ -382,29 +379,14 @@ class Robot3D {
         this.texSkin.wrapT = THREE.RepeatWrapping;
       }
 
-      // 2. EPIDERMAL PORE BUMP MAP (1024 x 1024)
+      // 2. ULTRA-SMOOTH CLEAR DERMAL TEXTURE (Zero gritty noise)
       const bumpCanvas = document.createElement("canvas");
-      bumpCanvas.width = 1024;
-      bumpCanvas.height = 1024;
+      bumpCanvas.width = 512;
+      bumpCanvas.height = 512;
       const bctx = bumpCanvas.getContext ? bumpCanvas.getContext("2d") : null;
       if (bctx) {
         bctx.fillStyle = "#808080";
-        bctx.fillRect(0, 0, 1024, 1024);
-
-        if (bctx.getImageData && bctx.putImageData) {
-          try {
-            const bImgData = bctx.getImageData(0, 0, 1024, 1024);
-            const bData = bImgData.data;
-            for (let i = 0; i < bData.length; i += 4) {
-              const poreNoise = (Math.random() - 0.5) * 22;
-              const val = Math.max(0, Math.min(255, 128 + poreNoise));
-              bData[i] = val;
-              bData[i + 1] = val;
-              bData[i + 2] = val;
-            }
-            bctx.putImageData(bImgData, 0, 0);
-          } catch (e) { }
-        }
+        bctx.fillRect(0, 0, 512, 512);
 
         this.texSkinBump = new THREE.CanvasTexture(bumpCanvas);
         this.texSkinBump.wrapS = THREE.RepeatWrapping;
@@ -635,36 +617,36 @@ class Robot3D {
     });
 
     // --- REALISTIC HUMAN DERMAL & MUSCLE SHADING ---
-    // Primary human skin: Clear, radiant, glowing healthy human complexion with procedural pore & cellular texture
+    // Primary human skin: Clear, smooth, radiant healthy human complexion with soft satin dermal sheen
     this.matSkin = new THREE.MeshStandardMaterial({
-      color: 0xf5d0b7,
+      color: 0xf8d9c6,
       map: this.texSkin || null,
       bumpMap: this.texSkinBump || null,
-      bumpScale: 0.0018,
-      roughness: 0.42,
-      metalness: 0.02,
+      bumpScale: 0.0003,
+      roughness: 0.38,
+      metalness: 0.01,
       emissive: 0x3d1410,
-      emissiveIntensity: 0.08
-    });
-
-    // Muscle highlight: specular dermal sheen on facial high points (brow, cheekbones, nose bridge, chin)
-    this.matSkinHighlight = new THREE.MeshStandardMaterial({
-      color: 0xffeedf,
-      map: this.texSkin || null,
-      roughness: 0.32,
-      metalness: 0.02,
-      emissive: 0x32120a,
-      emissiveIntensity: 0.06
-    });
-
-    // Muscle shadow/separation: soft warm anatomical contours and creases
-    this.matSkinShadow = new THREE.MeshStandardMaterial({
-      color: 0xdfb49c,
-      map: this.texSkin || null,
-      roughness: 0.48,
-      metalness: 0.0,
-      emissive: 0x2c0f08,
       emissiveIntensity: 0.05
+    });
+
+    // Facial high-points highlight: luminous dermal sheen on brow, cheekbones, nose bridge, chin
+    this.matSkinHighlight = new THREE.MeshStandardMaterial({
+      color: 0xfff0e4,
+      map: this.texSkin || null,
+      roughness: 0.28,
+      metalness: 0.01,
+      emissive: 0x220e0a,
+      emissiveIntensity: 0.04
+    });
+
+    // Facial soft contours: gentle warm anatomical shading, zero muddy dark patches
+    this.matSkinShadow = new THREE.MeshStandardMaterial({
+      color: 0xeac7b4,
+      map: this.texSkin || null,
+      roughness: 0.44,
+      metalness: 0.0,
+      emissive: 0x240e0a,
+      emissiveIntensity: 0.04
     });
 
     // Subtle natural masculine vascularity (veins on pumped biceps/forearms)
@@ -2002,99 +1984,20 @@ class Robot3D {
     this.faceLips = mouthRoot;
     this.headGroup.add(mouthRoot);
 
-    // 11. Sculpted Groomed Masculine Beard & Mustache System
-    this.buildHumanoidBeard();
+    // 11. Clean-shaven face with open facial spacing and radiant, clear human skin
+    this.beardGroup = new THREE.Group();
+    this.beardGroup.name = "humanoidBeard";
+    this.headGroup.add(this.beardGroup);
 
     this.robotGroup.add(this.headGroup);
   }
 
   buildHumanoidBeard() {
+    // Kept clean-shaven for clear human skin face with generous aesthetic spacing
     const beardGroup = new THREE.Group();
     beardGroup.name = "humanoidBeard";
-
-    // 1. MUSTACHE: Left & Right Sculpted Arches along upper lip
-    [-0.048, 0.048].forEach((mx) => {
-      const isLeft = mx < 0;
-      // Main mustache body arching outward and down along upper lip
-      const stacheGeo = new THREE.CylinderGeometry(0.015, 0.008, 0.082, 12);
-      stacheGeo.scale(1.15, 1.0, 0.75);
-      const stache = new THREE.Mesh(stacheGeo, this.matBeard);
-      stache.position.set(mx, -0.095, 0.435);
-      stache.rotation.z = isLeft ? 1.30 : -1.30;
-      stache.rotation.y = isLeft ? -0.22 : 0.22;
-      stache.rotation.x = -0.08;
-      beardGroup.add(stache);
-
-      // Subtle mustache highlight crest
-      const stacheHighGeo = new THREE.CylinderGeometry(0.009, 0.005, 0.068, 8);
-      const stacheHigh = new THREE.Mesh(stacheHighGeo, this.matBeardHighlight);
-      stacheHigh.position.set(mx * 0.95, -0.092, 0.442);
-      stacheHigh.rotation.z = isLeft ? 1.30 : -1.30;
-      stacheHigh.rotation.y = isLeft ? -0.22 : 0.22;
-      beardGroup.add(stacheHigh);
-    });
-
-    // 2. SOUL PATCH: Fleshy tapered droplet in labiomental sulcus below lower lip
-    const soulPatchGeo = new THREE.ConeGeometry(0.020, 0.055, 12);
-    soulPatchGeo.scale(0.85, 1.0, 0.55);
-    const soulPatch = new THREE.Mesh(soulPatchGeo, this.matBeard);
-    soulPatch.rotation.x = 0.25;
-    soulPatch.position.set(0, -0.155, 0.415);
-    beardGroup.add(soulPatch);
-
-    // 3. CHIN BEARD: Chiseled planar coverage hugging the square chin facets
-    const chinBeardGeo = new THREE.BoxGeometry(0.134, 0.076, 0.065);
-    const chinBeard = new THREE.Mesh(chinBeardGeo, this.matBeard);
-    chinBeard.position.set(0, -0.224, 0.380);
-    beardGroup.add(chinBeard);
-
-    // Chin beard chiseled goatee apex (downward tapered masculine point)
-    const goateeApexGeo = new THREE.ConeGeometry(0.045, 0.075, 12);
-    goateeApexGeo.scale(1.10, 1.0, 0.70);
-    const goateeApex = new THREE.Mesh(goateeApexGeo, this.matBeardHighlight);
-    goateeApex.rotation.x = Math.PI;
-    goateeApex.position.set(0, -0.252, 0.382);
-    beardGroup.add(goateeApex);
-
-    // Dual chin pad nodes (defining the square chin corner highlights)
-    [-0.054, 0.054].forEach((cx) => {
-      const isLeft = cx < 0;
-      const chinNode = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.052, 0.042), this.matBeard);
-      chinNode.position.set(cx, -0.224, 0.408);
-      chinNode.rotation.y = isLeft ? 0.25 : -0.25;
-      beardGroup.add(chinNode);
-    });
-
-    // 4. JAWLINE BEARD: Razor-sharp barbershop line-up along the mandibular blade
-    [-0.17, 0.17].forEach((jx) => {
-      const isLeft = jx < 0;
-      // Mandibular jawline beard blade (aligned with bone blade, keeping submandibular undercut clean)
-      const jawBeardGeo = new THREE.BoxGeometry(0.036, 0.042, 0.22);
-      const jawBeard = new THREE.Mesh(jawBeardGeo, this.matBeard);
-      jawBeard.position.set(jx * 0.76, -0.188, 0.268);
-      jawBeard.rotation.y = isLeft ? 0.40 : -0.40;
-      jawBeard.rotation.z = isLeft ? -0.16 : 0.16;
-      beardGroup.add(jawBeard);
-
-      // Mandibular angle / gonion beard corner (sharp 115° angle trim)
-      const gonionBeardGeo = new THREE.BoxGeometry(0.045, 0.095, 0.095);
-      const gonionBeard = new THREE.Mesh(gonionBeardGeo, this.matBeard);
-      gonionBeard.position.set(jx * 1.06, -0.155, 0.162);
-      gonionBeard.rotation.y = isLeft ? 0.32 : -0.32;
-      gonionBeard.rotation.z = isLeft ? -0.18 : 0.18;
-      beardGroup.add(gonionBeard);
-
-      // Ascending sideburn strip connecting cleanly to temple hair
-      const sbConnectGeo = new THREE.BoxGeometry(0.024, 0.13, 0.055);
-      const sbConnect = new THREE.Mesh(sbConnectGeo, this.matBeard);
-      sbConnect.position.set(jx * 1.05, -0.075, 0.130);
-      sbConnect.rotation.y = isLeft ? 0.15 : -0.15;
-      sbConnect.rotation.z = isLeft ? -0.08 : 0.08;
-      beardGroup.add(sbConnect);
-    });
-
     this.beardGroup = beardGroup;
-    this.headGroup.add(beardGroup);
+    return beardGroup;
   }
 
   createHumanoidEye(xPos) {

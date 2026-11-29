@@ -679,6 +679,11 @@ class AudioEngine {
     if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
+    this.isSpeaking = false;
+    if (this.speechKeepAlive) {
+      clearInterval(this.speechKeepAlive);
+      this.speechKeepAlive = null;
+    }
     const bot = window.robot3d || window.robotInstance;
     if (bot && typeof bot.setExpression === "function") {
       bot.setExpression("idle");
@@ -939,27 +944,37 @@ class AudioEngine {
     }
 
     this.isListening = true;
-    this.isContinuous = !!continuous;
-    this.recognition.continuous = !!continuous;
-    this.recognition.interimResults = false;
+    this.isContinuous = Boolean(continuous);
+    this.recognition.continuous = Boolean(continuous);
+    this.recognition.interimResults = true; // Real-time responsive wake word & command matching
     this.recognition.maxAlternatives = 3;
     this.recognition.lang = "en-US";
     this.playClick();
-    this.notifyWaveform("listening", continuous ? "VOICE ASSISTANT: LISTENING..." : "VOICE RECOGNITION: LISTENING...");
+    this.notifyWaveform("listening", continuous ? "VOICE ASSISTANT: LISTENING CAREFULLY..." : "VOICE RECOGNITION: LISTENING...");
 
     this.recognition.onresult = (event) => {
-      // Discard microphone audio if robot is speaking to prevent self-triggering feedback loop
+      // Discard microphone audio if robot is actively speaking
       if (this.isSpeaking) return;
       const results = event.results;
       if (!results || results.length === 0) return;
-      const last = results[results.length - 1];
-      const transcript = last[0].transcript;
-      if (onResult) onResult(transcript, last.isFinal);
+
+      for (let i = event.resultIndex; i < results.length; i++) {
+        const item = results[i];
+        if (!item || !item[0]) continue;
+        const transcript = item[0].transcript;
+        const isFinal = item.isFinal;
+        if (onResult && transcript && transcript.trim()) {
+          onResult(transcript.trim(), isFinal);
+        }
+      }
     };
 
     this.recognition.onerror = (e) => {
+      // Non-fatal errors in continuous mode (no-speech or aborted during quiet pauses)
       if (this.isContinuous && (e.error === "no-speech" || e.error === "network" || e.error === "aborted")) {
-        // Suppress non-fatal quiet errors/pauses in continuous voice assistant mode
+        return;
+      }
+      if (this.isContinuous && e.error !== "not-allowed" && e.error !== "permission-denied") {
         return;
       }
       this.isListening = false;
@@ -969,21 +984,23 @@ class AudioEngine {
 
     this.recognition.onend = () => {
       if (this.isContinuous && this.isListening) {
-        // Auto-reconnect with safe delay to let Web Speech recognition session reset
+        // Continuous hands-free auto-reconnect
         clearTimeout(this.restartTimeout);
         this.restartTimeout = setTimeout(() => {
-          if (this.isContinuous && this.isListening && this.recognition) {
+          if (this.isContinuous && this.isListening) {
             try {
-              this.recognition.start();
+              if (this.recognition) this.recognition.start();
             } catch (err) {
-              setTimeout(() => {
-                if (this.isContinuous && this.isListening && this.recognition) {
-                  try { this.recognition.start(); } catch(e){}
-                }
-              }, 250);
+              try {
+                this.initSpeechRecognition();
+                this.recognition.continuous = true;
+                this.recognition.interimResults = true;
+                this.recognition.lang = "en-US";
+                this.recognition.start();
+              } catch (e2) {}
             }
           }
-        }, 120);
+        }, 80);
         return;
       }
       this.isListening = false;
