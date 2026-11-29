@@ -84,6 +84,12 @@ class ScanQuestionRequest(BaseModel):
     mode: Optional[str] = "standard"
     api_key: Optional[str] = None
 
+class AgentRequest(BaseModel):
+    goal: str
+    subject: Optional[str] = "General"
+    mode: Optional[str] = "standard"
+    api_key: Optional[str] = None
+
 @app.post("/api/test-key")
 async def test_key_endpoint(req: KeyTestRequest):
     global OPENAI_KEY_EXHAUSTED
@@ -3643,6 +3649,170 @@ async def oxford_explore_endpoint():
             {"name": "Academic & Scientific Mastery", "words": ["perspicacious", "quintessential", "ubiquitous", "lexicography"]},
             {"name": "Grammatical & Linguistic Mastery", "words": ["serial comma"]}
         ]
+    }
+
+@app.post("/api/agent")
+async def ai_agent_endpoint(payload: AgentRequest):
+    """Autonomous AI Agent endpoint capable of multi-step planning, tool execution, and 3D avatar orchestration."""
+    start_time = time.time()
+    goal = payload.goal.strip()
+    mode = payload.mode or "standard"
+    subject = payload.subject or "General"
+
+    if not goal:
+        raise HTTPException(status_code=400, detail="Agent goal cannot be empty")
+
+    tool_traces = []
+    client_actions = []
+    synthesized_sections = []
+
+    # Step 1: Ethical & Safety Inspection
+    safety_match = check_safety_and_self_identity(goal)
+    if safety_match:
+        tool_traces.append({
+            "step": 1,
+            "tool": "safety_guardrail_engine",
+            "status": "completed",
+            "summary": "Verified ethical alignment & AI identity rules."
+        })
+        return {
+            "agent": "AXIOM Autonomous AI Agent v2.0",
+            "goal": goal,
+            "tool_traces": tool_traces,
+            "client_actions": [{"type": "set_expression", "value": "thinking"}],
+            "final_answer": format_curriculum_markdown(safety_match, mode),
+            "latency_ms": round((time.time() - start_time) * 1000, 1)
+        }
+
+    goal_lower = goal.lower()
+    tool_traces.append({
+        "step": 1,
+        "tool": "planner_intent_decomposer",
+        "status": "completed",
+        "summary": f"Parsed autonomous goal into execution workflow ({subject} domain)."
+    })
+
+    # Step 2: Tool Dispatching — STEM Math / Physics Evaluation
+    math_match = try_eval_math(goal)
+    if math_match:
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "deterministic_stem_solver",
+            "status": "completed",
+            "summary": f"Solved quantitative computation: {math_match['title']}"
+        })
+        synthesized_sections.append(format_curriculum_markdown(math_match, mode))
+
+    # Step 3: Tool Dispatching — Verified Academic & Science Knowledge Base
+    fact_match = lookup_factual_knowledge(goal)
+    curriculum_match = match_curriculum(goal)
+
+    if fact_match:
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "factual_intelligence_db",
+            "status": "completed",
+            "summary": f"Retrieved verified facts: {fact_match['title']}"
+        })
+        synthesized_sections.append(format_curriculum_markdown(fact_match, mode))
+    elif curriculum_match:
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "academic_curriculum_core",
+            "status": "completed",
+            "summary": f"Retrieved academic module: {curriculum_match['title']}"
+        })
+        synthesized_sections.append(format_curriculum_markdown(curriculum_match, mode))
+
+    # Step 4: Live Encyclopedic Research (Wikipedia REST API)
+    if not synthesized_sections or any(w in goal_lower for w in ["research", "search", "explain", "what is", "who is", "how", "why", "science", "learn", "agent"]):
+        wiki_data = await fetch_wikipedia_knowledge(goal)
+        if wiki_data:
+            tool_traces.append({
+                "step": len(tool_traces) + 1,
+                "tool": "live_encyclopedia_search",
+                "status": "completed",
+                "summary": f"Indexed Wikipedia academic article: '{wiki_data['title']}'"
+            })
+            if not synthesized_sections:
+                synthesized_sections.append(format_wiki_markdown(wiki_data, goal, mode))
+
+    # Step 5: Google Search Gateway
+    search_terms = extract_search_terms(goal) if is_google_search_query(goal) else re.sub(r'^(?:ai\s+)?agent\s*[:,]?\s*', '', goal, flags=re.IGNORECASE).strip()
+    google_url = f"https://www.google.com/search?q={urllib.parse.quote_plus(search_terms or goal)}"
+    if is_google_search_query(goal) or "google" in goal_lower or not synthesized_sections:
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "google_search_gateway",
+            "status": "completed",
+            "summary": f"Generated live Google Search index query for '{search_terms}'."
+        })
+        if is_google_search_query(goal):
+            client_actions.append({"type": "open_url", "url": google_url})
+        if not synthesized_sections:
+            synthesized_sections.append(synthesize_rich_response(goal, subject, mode))
+
+    # Step 6: Autonomous Study Note Creation (if user mentions notes/study/summarize/save)
+    if any(w in goal_lower for w in ["note", "notes", "save", "study", "summarize", "summary", "learn"]):
+        note_title = (curriculum_match["title"] if curriculum_match else (fact_match["title"] if fact_match else f"AI Agent Brief: {goal[:42]}"))
+        note_body = synthesized_sections[0] if synthesized_sections else f"Research notes generated for: {goal}"
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "study_notes_manager",
+            "status": "completed",
+            "summary": f"Saved structured summary '{note_title}' to Study Notes."
+        })
+        client_actions.append({"type": "save_note", "title": note_title, "content": note_body[:600]})
+
+    # Step 7: Autonomous Quiz Trigger (if user mentions quiz/test/practice)
+    if any(w in goal_lower for w in ["quiz", "test me", "practice", "exam"]):
+        quiz_topic = "physics" if "physics" in goal_lower else ("biology" if any(k in goal_lower for k in ["bio", "cell", "dna", "photo"]) else ("calculus" if "calc" in goal_lower else "cs"))
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "active_recall_quiz_engine",
+            "status": "completed",
+            "summary": f"Launched interactive mastery quiz for topic '{quiz_topic}'."
+        })
+        client_actions.append({"type": "open_quiz", "topic": quiz_topic})
+
+    # Step 8: 3D Humanoid Avatar Orchestration
+    if any(w in goal_lower for w in ["science", "physics", "chem", "bio", "research", "lab", "experiment"]):
+        client_actions.append({"type": "set_outfit", "value": "scientist"})
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "avatar_chassis_controller",
+            "status": "completed",
+            "summary": "Equipped Scientist Lab Coat for scientific inquiry."
+        })
+    elif any(w in goal_lower for w in ["dance", "groove"]):
+        client_actions.append({"type": "do_action", "value": "dance"})
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "avatar_kinematics_controller",
+            "status": "completed",
+            "summary": "Dispatched Michael Jackson choreography & music."
+        })
+    elif any(w in goal_lower for w in ["wave", "hello", "greet"]):
+        client_actions.append({"type": "do_action", "value": "hello"})
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "avatar_kinematics_controller",
+            "status": "completed",
+            "summary": "Executed friendly wave greeting."
+        })
+
+    final_answer = "\n\n---\n\n".join(synthesized_sections)
+    if google_url not in final_answer:
+        final_answer += f"\n\n🌐 **Google Search Reference:** [Click to explore live results for '{search_terms}']({google_url})"
+
+    elapsed = round((time.time() - start_time) * 1000, 1)
+    return {
+        "agent": "AXIOM Autonomous AI Agent v2.0",
+        "goal": goal,
+        "tool_traces": tool_traces,
+        "client_actions": client_actions,
+        "final_answer": final_answer,
+        "latency_ms": elapsed
     }
 
 @app.get("/health")

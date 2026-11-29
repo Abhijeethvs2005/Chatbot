@@ -1157,47 +1157,46 @@ class Robot3D {
       this.headGroup.add(ramus);
     });
 
-    // 3f. Chiseled Square Male Chin (Mental Protuberance with crisp planar facets)
-    // Anterior Flat Facet (The front plane of the square chin)
-    const chinFrontGeo = new THREE.BoxGeometry(0.135, 0.082, 0.075);
+    // 3f. Chiseled Square Male Chin (Well-spaced below lower lip with distinct labiomental separation)
+    const chinFrontGeo = new THREE.BoxGeometry(0.130, 0.072, 0.070);
     const chinFront = new THREE.Mesh(chinFrontGeo, this.matSkin);
-    chinFront.position.set(0, -0.218, 0.370);
+    chinFront.position.set(0, -0.242, 0.375);
     this.headGroup.add(chinFront);
 
-    // Chin Core Volume
-    const chinCoreGeo = new THREE.SphereGeometry(0.120, 20, 20);
-    chinCoreGeo.scale(1.15, 0.85, 0.98);
+    // Chin Core Volume (proportioned cleanly so it never crowds into the mouth)
+    const chinCoreGeo = new THREE.SphereGeometry(0.088, 20, 20);
+    chinCoreGeo.scale(1.15, 0.72, 0.88);
     const chinCore = new THREE.Mesh(chinCoreGeo, this.matSkin);
-    chinCore.position.set(0, -0.212, 0.335);
+    chinCore.position.set(0, -0.240, 0.340);
     this.headGroup.add(chinCore);
 
-    // Dual Mental Tubercles (Left & Right corner bosses creating the angular square chin cut)
-    [-0.056, 0.056].forEach((tx) => {
+    // Dual Mental Tubercles (Left & Right corner bosses defining the angular square chin cut)
+    [-0.054, 0.054].forEach((tx) => {
       const isLeft = tx < 0;
-      const tubercleGeo = new THREE.BoxGeometry(0.042, 0.055, 0.048);
+      const tubercleGeo = new THREE.BoxGeometry(0.040, 0.050, 0.045);
       const tubercle = new THREE.Mesh(tubercleGeo, this.matSkin);
-      tubercle.position.set(tx, -0.222, 0.402);
+      tubercle.position.set(tx, -0.246, 0.402);
       tubercle.rotation.y = isLeft ? 0.25 : -0.25;
       this.headGroup.add(tubercle);
 
       // Highlight on chin corner peaks
-      const tubPeak = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 10), this.matSkinHighlight);
-      tubPeak.position.set(tx * 1.05, -0.222, 0.418);
+      const tubPeak = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), this.matSkinHighlight);
+      tubPeak.position.set(tx * 1.05, -0.246, 0.418);
       this.headGroup.add(tubPeak);
     });
 
-    // 3g. Deep Labiomental Sulcus Crease (Crisp horizontal shadow groove separating lower lip from chin)
-    const labioCreaseGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.13, 12);
+    // 3g. Labiomental Sulcus Crease (Crisp spacing groove separating lower lip from chin)
+    const labioCreaseGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.125, 12);
     labioCreaseGeo.scale(1.0, 1.0, 0.45);
     const labioCrease = new THREE.Mesh(labioCreaseGeo, this.matSkinShadow);
     labioCrease.rotation.z = Math.PI / 2;
-    labioCrease.position.set(0, -0.165, 0.395);
+    labioCrease.position.set(0, -0.175, 0.402);
     this.headGroup.add(labioCrease);
 
-    // 3h. Submental Undercut Shelf (Deep shadow floor under the chin carving it from the submental neck)
-    const submentalGeo = new THREE.BoxGeometry(0.13, 0.024, 0.085);
+    // 3h. Submental Undercut Shelf (Clean chin separation from neck)
+    const submentalGeo = new THREE.BoxGeometry(0.125, 0.022, 0.080);
     const submental = new THREE.Mesh(submentalGeo, this.matSkinShadow);
-    submental.position.set(0, -0.248, 0.325);
+    submental.position.set(0, -0.275, 0.325);
     submental.rotation.x = -0.32;
     this.headGroup.add(submental);
 
@@ -1590,119 +1589,119 @@ class Robot3D {
     if (this.cyberElements) this.cyberElements.push(collarRing);
 
     // ==========================================
-    // 7. HIGH-FIDELITY ANATOMICAL MALE NOSE
+    // 7. HIGH-FIDELITY ANATOMICAL MALE NOSE (CLEARLY SPACED BETWEEN EYES & MOUTH)
     // ==========================================
     const noseGroup = new THREE.Group();
-    noseGroup.position.set(0, 0.035, 0.42);
+    noseGroup.position.set(0, 0.055, 0.430);
 
     // 7a. Nasion & Straight Nasal Dorsal Bridge
-    const bridgeGeo = new THREE.CylinderGeometry(0.024, 0.034, 0.155, 16);
-    bridgeGeo.scale(1.05, 1.0, 1.25);
+    const bridgeGeo = new THREE.CylinderGeometry(0.022, 0.032, 0.130, 16);
+    bridgeGeo.scale(1.0, 1.0, 1.25);
     const bridge = new THREE.Mesh(bridgeGeo, this.matSkin);
     bridge.rotation.x = 0.30;
-    bridge.position.set(0, 0.025, 0.035);
+    bridge.position.set(0, 0.022, 0.035);
     noseGroup.add(bridge);
 
     // Lateral Nasal Sidewalls (Smooth anatomical bridge slope)
-    [-0.032, 0.032].forEach((nx) => {
+    [-0.029, 0.029].forEach((nx) => {
       const isLeft = nx < 0;
-      const sidewallGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.12, 12);
+      const sidewallGeo = new THREE.CylinderGeometry(0.011, 0.016, 0.105, 12);
       sidewallGeo.scale(1.0, 1.0, 0.65);
       const sidewall = new THREE.Mesh(sidewallGeo, this.matSkin);
-      sidewall.position.set(nx, 0.020, 0.028);
+      sidewall.position.set(nx, 0.018, 0.028);
       sidewall.rotation.y = isLeft ? 0.35 : -0.35;
       sidewall.rotation.x = 0.28;
       noseGroup.add(sidewall);
     });
 
     // 7b. Sculpted Nose Tip (Apex / Lobule with Supra-tip break)
-    const tipGeo = new THREE.SphereGeometry(0.036, 18, 18);
-    tipGeo.scale(1.15, 0.95, 1.20);
+    const tipGeo = new THREE.SphereGeometry(0.033, 18, 18);
+    tipGeo.scale(1.12, 0.92, 1.18);
     const noseTip = new THREE.Mesh(tipGeo, this.matSkin);
-    noseTip.position.set(0, -0.052, 0.105);
+    noseTip.position.set(0, -0.038, 0.100);
     noseGroup.add(noseTip);
 
     // 7c. Symmetrical Curved Alar Nostril Wings
-    [-0.042, 0.042].forEach((nx) => {
-      const ala = new THREE.Mesh(new THREE.SphereGeometry(0.023, 16, 16), this.matSkin);
-      ala.scale.set(0.88, 0.82, 1.12);
-      ala.position.set(nx, -0.062, 0.085);
+    [-0.038, 0.038].forEach((nx) => {
+      const ala = new THREE.Mesh(new THREE.SphereGeometry(0.021, 16, 16), this.matSkin);
+      ala.scale.set(0.86, 0.80, 1.10);
+      ala.position.set(nx, -0.048, 0.082);
       noseGroup.add(ala);
 
       // Anatomical Teardrop Nostril Openings
-      const nostril = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.010, 0.016, 10), this.matEyeSocket);
-      nostril.position.set(nx * 0.72, -0.078, 0.082);
+      const nostril = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.009, 0.014, 10), this.matEyeSocket);
+      nostril.position.set(nx * 0.72, -0.062, 0.080);
       nostril.rotation.x = 0.55;
       noseGroup.add(nostril);
     });
 
     // 7d. Nasal Columella (Central column dividing nostrils)
-    const columellaGeo = new THREE.CylinderGeometry(0.008, 0.009, 0.028, 12);
+    const columellaGeo = new THREE.CylinderGeometry(0.007, 0.008, 0.024, 12);
     columellaGeo.scale(0.85, 1.0, 1.2);
     const columella = new THREE.Mesh(columellaGeo, this.matSkin);
-    columella.position.set(0, -0.072, 0.082);
+    columella.position.set(0, -0.056, 0.080);
     noseGroup.add(columella);
 
     // 7d2. Rhinion Highlight (Specular point at nasal tip where light catches)
-    const rhinion = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), this.matNoseHighlight);
+    const rhinion = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 12), this.matNoseHighlight);
     rhinion.scale.set(0.9, 0.7, 1.1);
-    rhinion.position.set(0, -0.032, 0.115);
+    rhinion.position.set(0, -0.022, 0.110);
     noseGroup.add(rhinion);
 
-    // 7d3. Alar Facial Groove Shadows (Nasolabial crease start points)
-    [-0.052, 0.052].forEach(ax => {
-      const alarGrooveGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.045, 8);
+    // 7d3. Alar Facial Groove Shadows (Soft nasal base contours)
+    [-0.048, 0.048].forEach(ax => {
+      const alarGrooveGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 0.038, 8);
       const alarGroove = new THREE.Mesh(alarGrooveGeo, this.matSkinShadow);
-      alarGroove.position.set(ax, -0.072, 0.065);
+      alarGroove.position.set(ax, -0.056, 0.064);
       alarGroove.rotation.y = ax < 0 ? 0.4 : -0.4;
       alarGroove.rotation.z = ax < 0 ? -0.15 : 0.15;
       noseGroup.add(alarGroove);
     });
 
     // 7d4. Nasal Sill (Horizontal shelf below nostrils)
-    const nasalSillGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.065, 10);
+    const nasalSillGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.060, 10);
     const nasalSill = new THREE.Mesh(nasalSillGeo, this.matSkin);
     nasalSill.rotation.z = Math.PI / 2;
-    nasalSill.position.set(0, -0.082, 0.072);
+    nasalSill.position.set(0, -0.066, 0.070);
     noseGroup.add(nasalSill);
 
     // 7d5. Inter-alar Width Shadows (Shade under alar base)
-    [-0.038, 0.038].forEach(iax => {
-      const alarBase = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 10), this.matSkinShadow);
+    [-0.035, 0.035].forEach(iax => {
+      const alarBase = new THREE.Mesh(new THREE.SphereGeometry(0.010, 10, 10), this.matSkinShadow);
       alarBase.scale.set(1.0, 0.5, 0.8);
-      alarBase.position.set(iax, -0.082, 0.072);
+      alarBase.position.set(iax, -0.066, 0.070);
       noseGroup.add(alarBase);
     });
 
-    // 7e. Philtrum Columns & Central Groove (Connecting cleanly to Cupid's Bow)
-    [-0.016, 0.016].forEach((px) => {
-      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.060, 12), this.matSkin);
-      column.position.set(px, -0.110, 0.058);
+    // 7e. Philtrum Space Columns & Central Groove (Generous separation between nose and upper lip)
+    [-0.015, 0.015].forEach((px) => {
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.052, 12), this.matSkin);
+      column.position.set(px, -0.098, 0.058);
       noseGroup.add(column);
     });
 
-    const philtrumGrooveGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.055, 10);
+    const philtrumGrooveGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.048, 10);
     philtrumGrooveGeo.scale(1.2, 1.0, 0.45);
     const philtrumGroove = new THREE.Mesh(philtrumGrooveGeo, this.matSkinShadow);
-    philtrumGroove.position.set(0, -0.110, 0.056);
+    philtrumGroove.position.set(0, -0.098, 0.056);
     noseGroup.add(philtrumGroove);
 
     this.faceNose = noseGroup;
     this.headGroup.add(noseGroup);
 
     // ==========================================
-    // 8. HIGH-CLARITY ALMOND EYES & EYELIDS
+    // 8. HIGH-CLARITY ALMOND EYES & EYELIDS (SPACIOUS LATERAL BALANCE)
     // ==========================================
-    this.leftEye = this.createHumanoidEye(-0.19);
-    this.rightEye = this.createHumanoidEye(0.19);
+    this.leftEye = this.createHumanoidEye(-0.20);
+    this.rightEye = this.createHumanoidEye(0.20);
     this.headGroup.add(this.leftEye);
     this.headGroup.add(this.rightEye);
 
     // ==========================================
     // 9. GROOMED 3-PART MASCULINE EYEBROWS
     // ==========================================
-    this.leftBrow = this.createEyebrow(-0.19, true);
-    this.rightBrow = this.createEyebrow(0.19, false);
+    this.leftBrow = this.createEyebrow(-0.20, true);
+    this.rightBrow = this.createEyebrow(0.20, false);
     this.headGroup.add(this.leftBrow);
     this.headGroup.add(this.rightBrow);
 
@@ -1710,7 +1709,7 @@ class Robot3D {
     // 10. ANATOMICAL ORAL CAVITY, TEETH, TONGUE & DYNAMIC LIPS (GOLDEN RATIO)
     // ==========================================
     const mouthRoot = new THREE.Group();
-    mouthRoot.position.set(0, -0.115, 0.415);
+    mouthRoot.position.set(0, -0.125, 0.422);
 
     // 10a. Deep Oral Cavity Pharynx Chamber (Organic mucosal depth)
     const oralCavity = new THREE.Mesh(
@@ -2003,7 +2002,7 @@ class Robot3D {
   createHumanoidEye(xPos) {
     const isLeft = xPos < 0;
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(xPos, 0.065, 0.44);
+    eyeGroup.position.set(xPos, 0.088, 0.440);
 
     // ── 1. ALMOND-SHAPED PALPEBRAL ORBITAL RIM & CANTHI ──────────────────────
     const almondArchGeo = new THREE.TorusGeometry(0.106, 0.012, 18, 36);
@@ -2344,7 +2343,7 @@ class Robot3D {
 
   createEyebrow(xPos, isLeft) {
     const brow = new THREE.Group();
-    brow.position.set(xPos, 0.145, 0.455);
+    brow.position.set(xPos, 0.175, 0.455);
 
     // Groomed Natural Masculine Eyebrow:
     // 1. Head (Medial end at glabella: thicker, angled slightly upward)
