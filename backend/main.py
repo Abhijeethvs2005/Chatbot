@@ -4775,28 +4775,36 @@ GEMINI_INTERACTIONS_API_URL = "https://generativelanguage.googleapis.com/v1beta/
 GEMINI_INTERACTIONS_REVISION = "2026-05-20"
 
 
+def _collect_item_texts(item: Any, chunks: List[str]) -> None:
+    if not isinstance(item, dict):
+        return
+    if isinstance(item.get("text"), str) and item["text"].strip():
+        chunks.append(item["text"].strip())
+    content = item.get("content")
+    if isinstance(content, str) and content.strip():
+        chunks.append(content.strip())
+    elif isinstance(content, dict) and isinstance(content.get("text"), str):
+        chunks.append(content["text"].strip())
+    elif isinstance(content, list):
+        for part in content:
+            if isinstance(part, dict) and isinstance(part.get("text"), str) and part["text"].strip():
+                chunks.append(part["text"].strip())
+    for part in (item.get("parts") or []):
+        if isinstance(part, dict) and isinstance(part.get("text"), str) and part["text"].strip():
+            chunks.append(part["text"].strip())
+
+
 def _extract_interaction_text(data: Dict[str, Any]) -> str:
-    """Extract clean markdown text from Gemini Interactions API response payloads."""
+    """Extract clean markdown text from Gemini Interactions API response payloads (outputs or steps)."""
     chunks: List[str] = []
-    outputs = data.get("outputs")
-    if isinstance(outputs, list):
-        for item in outputs:
-            if not isinstance(item, dict):
-                continue
-            if isinstance(item.get("text"), str) and item["text"].strip():
-                chunks.append(item["text"].strip())
-            content = item.get("content")
-            if isinstance(content, str) and content.strip():
-                chunks.append(content.strip())
-            elif isinstance(content, dict) and isinstance(content.get("text"), str):
-                chunks.append(content["text"].strip())
-            elif isinstance(content, list):
-                for part in content:
-                    if isinstance(part, dict) and isinstance(part.get("text"), str):
-                        chunks.append(part["text"].strip())
-            for part in (item.get("parts") or []):
-                if isinstance(part, dict) and isinstance(part.get("text"), str):
-                    chunks.append(part["text"].strip())
+    steps = data.get("steps")
+    if isinstance(steps, list) and steps:
+        _collect_item_texts(steps[-1], chunks)
+    if not chunks:
+        outputs = data.get("outputs")
+        if isinstance(outputs, list):
+            for item in outputs:
+                _collect_item_texts(item, chunks)
     if not chunks and isinstance(data.get("output"), str):
         chunks.append(data["output"].strip())
     if not chunks and isinstance(data.get("text"), str):
@@ -4860,6 +4868,7 @@ async def poll_gemini_interaction(interaction_id: str, api_key: str) -> Dict[str
                     "id": data.get("id") or interaction_id,
                     "status": data.get("status", "unknown"),
                     "text": _extract_interaction_text(data),
+                    "error": data.get("error"),
                     "raw": data,
                 }
             err_msg = ((data.get("error") or {}).get("message")) if isinstance(data, dict) else ""
