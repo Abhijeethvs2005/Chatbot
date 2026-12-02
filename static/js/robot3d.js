@@ -288,53 +288,54 @@ class Robot3D {
   }
 
   setupLights() {
-    // Cinematic ambient light — reduced to preserve form shadows along jawline and cheekbones
-    this.ambientLight = new THREE.AmbientLight(0xfff6ec, 0.38);
+    // Balanced cinematic portrait studio lighting (prevents highlight blowout on skin)
+    this.ambientLight = new THREE.AmbientLight(0xfff4ea, 0.34);
     this.scene.add(this.ambientLight);
 
-    // Key light — primary sculpted illumination (warm directional angle carving facial planes)
-    this.keyLight = new THREE.DirectionalLight(0xfff5e8, 1.28);
-    this.keyLight.position.set(3.2, 5.2, 4.5);
+    // Key light — warm sculpted 3/4 top-right illumination carving realistic facial planes
+    this.keyLight = new THREE.DirectionalLight(0xfff4e8, 0.86);
+    this.keyLight.position.set(2.6, 3.8, 4.4);
     this.scene.add(this.keyLight);
 
-    // Fill light — soft warm bounce from left (gentle contrast balance)
-    this.fillLight = new THREE.DirectionalLight(0xffe8d4, 0.40);
-    this.fillLight.position.set(-3.8, 3.5, 3.2);
+    // Fill light — soft warm bounce from left for natural skin tone depth
+    this.fillLight = new THREE.DirectionalLight(0xffe6d4, 0.34);
+    this.fillLight.position.set(-3.4, 2.0, 3.2);
     this.scene.add(this.fillLight);
 
-    // Portrait front fill — subtle illumination for facial features without washing out face cut contours
-    this.faceLight = new THREE.DirectionalLight(0xfff8f2, 0.22);
-    this.faceLight.position.set(0, 0.8, 4.5);
+    // Portrait front fill — kept very subtle so nose bridge, cheekbones & sockets keep depth
+    this.faceLight = new THREE.DirectionalLight(0xfff8f2, 0.10);
+    this.faceLight.position.set(0, 0.7, 4.2);
     this.scene.add(this.faceLight);
 
-    // Eye-level portrait light — soft fill for eye sockets
-    this.eyePortraitLight = new THREE.DirectionalLight(0xfff2e8, 0.32);
-    this.eyePortraitLight.position.set(0, 0.3, 4.0);
+    // Eye-level micro fill — delicate catchlights in cornea without flattening face
+    this.eyePortraitLight = new THREE.DirectionalLight(0xfff4ea, 0.14);
+    this.eyePortraitLight.position.set(0, 0.35, 3.8);
     this.scene.add(this.eyePortraitLight);
 
-    // Rim / hair backlight — soft warm studio backlight
-    this.rimLight = new THREE.DirectionalLight(0xffeedd, 0.48);
-    this.rimLight.position.set(-4, 3, -3);
+    // Rim / hair backlight — soft warm studio backlight separating hair & jaw
+    this.rimLight = new THREE.DirectionalLight(0xffeedd, 0.52);
+    this.rimLight.position.set(-2.8, 2.8, -3.5);
     this.scene.add(this.rimLight);
 
-    // Dedicated Jawline & Cheek Cut Rim Light — grazes along the left mandibular blade & zygomatic arch
-    this.rimJawLight = new THREE.DirectionalLight(0xffebd2, 0.48);
-    this.rimJawLight.position.set(-3.5, 0.1, 1.8);
+    // Subtle Jawline & Cheek Cut Rim Light
+    this.rimJawLight = new THREE.DirectionalLight(0xffe2ca, 0.28);
+    this.rimJawLight.position.set(-3.2, -0.2, 1.4);
     this.scene.add(this.rimJawLight);
 
     // Soft warm floor bounce light
-    this.groundLight = new THREE.PointLight(0xe8d0b8, 0.35, 3.5);
+    this.groundLight = new THREE.PointLight(0xe8d0b8, 0.28, 3.5);
     this.groundLight.position.set(0, -1.1, 0.8);
     this.scene.add(this.groundLight);
 
-    // Under-chin micro fill — tuned low to preserve crisp submandibular shadow separating jaw from neck
-    this.chinFillLight = new THREE.PointLight(0xffe8d4, 0.10, 1.8);
+    // Under-chin micro fill
+    this.chinFillLight = new THREE.PointLight(0xffe8d4, 0.08, 1.8);
     this.chinFillLight.position.set(0, 0.55, 1.2);
     this.scene.add(this.chinFillLight);
   }
 
   createProceduralTextures() {
     this.texSkin = null;
+    this.texFaceSkin = null;
     this.texSkinBump = null;
     this.texIris = null;
     this.texSclera = null;
@@ -343,15 +344,14 @@ class Robot3D {
     if (typeof document === "undefined" || !document.createElement) return;
 
     try {
-      // 1. CLEAR, RADIANT, UNIFORM HUMAN DERMAL TEXTURE (1024 x 1024)
-      // Generates an isotropic, silky smooth subcutaneous dermal pattern with zero grainy noise.
+      // 1. CLEAR, REALISTIC HEALTHY HUMAN SKIN TEXTURE (1024 x 1024)
       const skinCanvas = document.createElement("canvas");
       skinCanvas.width = 1024;
       skinCanvas.height = 1024;
       const sctx = skinCanvas.getContext ? skinCanvas.getContext("2d") : null;
       if (sctx) {
-        // Base tone: Ultra-clear, luminous, uniform healthy human complexion
-        sctx.fillStyle = "#fae2d1";
+        // Balanced warm natural human skin tone (prevents paper-white blowout under PBR lights)
+        sctx.fillStyle = "#dfb092";
         sctx.fillRect(0, 0, 1024, 1024);
 
         if (sctx.getImageData && sctx.putImageData) {
@@ -361,11 +361,10 @@ class Robot3D {
             for (let y = 0; y < 1024; y++) {
               for (let x = 0; x < 1024; x++) {
                 const i = (y * 1024 + x) * 4;
-                // Silky even subsurface sheen (zero blotches or grainy noise)
-                const subCap = (Math.sin(x * 0.025) * Math.cos(y * 0.025)) * 0.8;
-                data[i] = Math.max(0, Math.min(255, data[i] + subCap));
-                data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + subCap * 0.6));
-                data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + subCap * 0.3));
+                const micro = (Math.sin(x * 0.03) * Math.cos(y * 0.03)) * 1.1;
+                data[i] = Math.max(0, Math.min(255, data[i] + micro));
+                data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + micro * 0.7));
+                data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + micro * 0.4));
               }
             }
             sctx.putImageData(imgData, 0, 0);
@@ -377,7 +376,38 @@ class Robot3D {
         this.texSkin.wrapT = THREE.RepeatWrapping;
       }
 
-      // 2. ULTRA-SMOOTH CLEAR DERMAL TEXTURE (Zero gritty noise)
+      // 1b. UV-MAPPED ANATOMICAL FACE SKIN TEXTURE (1024 x 1024, u=0.5 centered at +Z)
+      const faceCanvas = document.createElement("canvas");
+      faceCanvas.width = 1024;
+      faceCanvas.height = 1024;
+      const fctx = faceCanvas.getContext ? faceCanvas.getContext("2d") : null;
+      if (fctx) {
+        fctx.fillStyle = "#dfb092";
+        fctx.fillRect(0, 0, 1024, 1024);
+
+        // Soft warm subcutaneous glow on cheeks, nasal bridge, and chin
+        const addWarmZone = (cx, cy, rad, color) => {
+          const g = fctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
+          g.addColorStop(0.0, color);
+          g.addColorStop(1.0, "rgba(223, 176, 146, 0.0)");
+          fctx.fillStyle = g;
+          fctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+        };
+        // Cheek warmth (u ~ 0.43 & 0.57, v_canvas ~ 510)
+        addWarmZone(442, 515, 72, "rgba(216, 134, 110, 0.22)");
+        addWarmZone(582, 515, 72, "rgba(216, 134, 110, 0.22)");
+        // Nose bridge & tip subtle warmth
+        addWarmZone(512, 505, 42, "rgba(218, 142, 118, 0.16)");
+        // Soft orbital eye-socket depth contour
+        addWarmZone(468, 452, 36, "rgba(166, 128, 112, 0.14)");
+        addWarmZone(556, 452, 36, "rgba(166, 128, 112, 0.14)");
+        // Soft sub-chin shadow transition near bottom pole
+        addWarmZone(512, 700, 120, "rgba(175, 132, 112, 0.14)");
+
+        this.texFaceSkin = new THREE.CanvasTexture(faceCanvas);
+      }
+
+      // 2. FINE HUMAN DERMAL MICRO-BUMP TEXTURE (Subtle skin smoothness)
       const bumpCanvas = document.createElement("canvas");
       bumpCanvas.width = 512;
       bumpCanvas.height = 512;
@@ -385,10 +415,17 @@ class Robot3D {
       if (bctx) {
         bctx.fillStyle = "#808080";
         bctx.fillRect(0, 0, 512, 512);
-
+        for (let py = 0; py < 512; py += 6) {
+          for (let px = 0; px < 512; px += 6) {
+            const val = 126 + Math.round(Math.sin(px * 0.7) * Math.cos(py * 0.7) * 5);
+            bctx.fillStyle = `rgb(${val},${val},${val})`;
+            bctx.fillRect(px, py, 3, 3);
+          }
+        }
         this.texSkinBump = new THREE.CanvasTexture(bumpCanvas);
         this.texSkinBump.wrapS = THREE.RepeatWrapping;
         this.texSkinBump.wrapT = THREE.RepeatWrapping;
+        this.texSkinBump.repeat.set(3, 3);
       }
 
       // 3. PHOTOREALISTIC HUMAN IRIS TEXTURE (512 x 512)
@@ -497,21 +534,21 @@ class Robot3D {
         this.texSclera = new THREE.CanvasTexture(scleraCanvas);
       }
 
-      // 5. LIVING VERMILION LIPS TEXTURE (512 x 512)
+      // 5. NATURAL MASCULINE LIPS TEXTURE (512 x 512)
       const lipCanvas = document.createElement("canvas");
       lipCanvas.width = 512;
       lipCanvas.height = 512;
       const lpctx = lipCanvas.getContext ? lipCanvas.getContext("2d") : null;
       if (lpctx) {
         const lGrad = lpctx.createLinearGradient(0, 0, 0, 512);
-        lGrad.addColorStop(0.0, "#d88285");
-        lGrad.addColorStop(0.5, "#c4676b");
-        lGrad.addColorStop(1.0, "#b35256");
+        lGrad.addColorStop(0.0, "#c8867a");
+        lGrad.addColorStop(0.5, "#b77166");
+        lGrad.addColorStop(1.0, "#a46056");
         lpctx.fillStyle = lGrad;
         lpctx.fillRect(0, 0, 512, 512);
 
-        lpctx.strokeStyle = "rgba(140, 50, 55, 0.28)";
-        lpctx.lineWidth = 1.4;
+        lpctx.strokeStyle = "rgba(130, 58, 52, 0.20)";
+        lpctx.lineWidth = 1.1;
         for (let x = 12; x < 500; x += 10 + (x % 7)) {
           lpctx.beginPath();
           lpctx.moveTo(x, 15);
@@ -676,37 +713,41 @@ class Robot3D {
       metalness: 0.98
     });
 
-    // --- ULTRA-CLEAR HUMAN DERMAL & MUSCLE SHADING ---
-    // Primary human skin: Ultra-clear, smooth, luminous porcelain-warm skin with gentle satin sheen
+    // --- REALISTIC HUMAN DERMAL & MUSCLE SHADING ---
+    // Sculpted face skin material with dedicated UV facial vitality texture
+    this.matFaceSkin = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: this.texFaceSkin || this.texSkin || null,
+      bumpMap: this.texSkinBump || null,
+      bumpScale: 0.0005,
+      roughness: 0.46,
+      metalness: 0.0
+    });
+
+    // Body / ears / neck / limb clear skin (matches UV face skin base seamlessly)
     this.matSkin = new THREE.MeshStandardMaterial({
-      color: 0xfae2d1,
+      color: this.texSkin ? 0xffffff : 0xdfb092,
       map: this.texSkin || null,
       bumpMap: this.texSkinBump || null,
-      bumpScale: 0.00015,
-      roughness: 0.33,
-      metalness: 0.0,
-      emissive: 0x3b1812,
-      emissiveIntensity: 0.06
+      bumpScale: 0.0004,
+      roughness: 0.46,
+      metalness: 0.0
     });
 
-    // Facial high-points highlight: luminous clear dermal sheen on brow, cheekbones, nose bridge, chin
+    // High-points subtle skin highlight
     this.matSkinHighlight = new THREE.MeshStandardMaterial({
-      color: 0xfff3ea,
+      color: 0xecc4a8,
       map: this.texSkin || null,
-      roughness: 0.25,
-      metalness: 0.0,
-      emissive: 0x26100b,
-      emissiveIntensity: 0.05
+      roughness: 0.36,
+      metalness: 0.0
     });
 
-    // Facial soft contours: ultra-clean subtle warm contour tone (zero muddy shadows)
+    // Subtle ear/crease shadow tone
     this.matSkinShadow = new THREE.MeshStandardMaterial({
-      color: 0xf1d1c0,
+      color: 0xc89578,
       map: this.texSkin || null,
-      roughness: 0.38,
-      metalness: 0.0,
-      emissive: 0x24100b,
-      emissiveIntensity: 0.04
+      roughness: 0.54,
+      metalness: 0.0
     });
 
     // Subtle natural masculine vascularity (veins on pumped biceps/forearms)
@@ -797,14 +838,12 @@ class Robot3D {
     });
 
     this.matLips = new THREE.MeshStandardMaterial({
-      color: this.texLips ? 0xffffff : 0xc87376, // Healthy natural masculine vermilion lips with living warmth
+      color: this.texLips ? 0xffffff : 0xb77166, // Natural healthy masculine rose-terracotta lips
       map: this.texLips || null,
       bumpMap: this.texLips || null,
-      bumpScale: 0.0022,
-      roughness: 0.28,
-      metalness: 0.0,
-      emissive: 0x481014,
-      emissiveIntensity: 0.16
+      bumpScale: 0.0014,
+      roughness: 0.38,
+      metalness: 0.0
     });
 
     this.matSclera = new THREE.MeshStandardMaterial({
@@ -1079,85 +1118,118 @@ class Robot3D {
     this.headGroup.position.set(0, 0.78, 0);
     this.headGroup.scale.set(0.68, 0.68, 0.68); // 8-head canonical athletic human male proportion
 
+    // Reusable smooth Gaussian & Hermite curve builders
+    const smoothstep = (a, b, x) => {
+      const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return u * u * (3.0 - 2.0 * u);
+    };
+    const gauss = (dx, dy, sx, sy) => Math.exp(-0.5 * ((dx * dx) / (sx * sx) + (dy * dy) / (sy * sy)));
+
+    // Anatomical Hairline Curve Y(x) on anterior head (clean high forehead, slight central peak, temple curves)
+    const getHairlineY = (x, z) => {
+      const absX = Math.abs(x);
+      if (z >= 0.04) {
+        return 0.285 + 0.018 * Math.cos(x * 7.5) - 0.16 * (absX * absX * 4.0) - Math.max(0, 0.18 - z) * 0.45;
+      }
+      return -0.26 + smoothstep(-0.35, 0.04, z) * 0.42;
+    };
+
+    const getHairMask = (x, y, z) => {
+      const hY = getHairlineY(x, z);
+      const topMask = smoothstep(hY - 0.025, hY + 0.035, y);
+      // Exclude ear opening zone around (|x| > 0.34, y in -0.09..0.11, z in -0.10..0.06)
+      const earClear = 1.0 - smoothstep(0.06, 0.12, 0.12 - Math.hypot((Math.abs(x) - 0.38) * 1.4, y - 0.02, z + 0.02));
+      return topMask * Math.max(0.0, Math.min(1.0, earClear));
+    };
+
     // ==========================================
-    // 1. MASCULINE CRANIUM & CLEAR-SKIN FOREHEAD (FRONTAL BONE)
+    // 1. UNIFIED SCULPTED ANATOMICAL HUMAN HEAD & FACE SHELL
     // ==========================================
-    // Set back slightly (-0.04) with clean facial relief (z=+0.400) so eyes, nose & mouth never clip cranium
-    const craniumGeo = new THREE.SphereGeometry(0.50, 38, 38);
-    craniumGeo.scale(0.87, 1.05, 0.88);
-    const cranium = new THREE.Mesh(craniumGeo, this.matSkin);
-    cranium.position.set(0, 0.02, -0.04);
-    this.headGroup.add(cranium);
+    // High-resolution sphere rotated so u=0.5 sits dead-center on anterior +Z face axis
+    const headGeo = new THREE.SphereGeometry(0.46, 112, 84);
+    headGeo.rotateY(-Math.PI / 2);
 
-    // Curved Frontal Bone (Smooth forehead curvature with clear skin space above brows)
-    const foreheadGeo = new THREE.SphereGeometry(0.36, 28, 28);
-    foreheadGeo.scale(1.14, 0.72, 0.82);
-    const forehead = new THREE.Mesh(foreheadGeo, this.matSkin);
-    forehead.position.set(0, 0.23, 0.245);
-    forehead.rotation.x = -0.10;
-    this.headGroup.add(forehead);
+    const posAttr = headGeo.attributes.position;
+    const baseHeadPositions = new Float32Array(posAttr.array.length);
 
-    // Central Glabella (Clean smooth bridge space between the brows above nasal root)
-    const glabella = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 16), this.matSkin);
-    glabella.scale.set(1.18, 0.82, 0.65);
-    glabella.position.set(0, 0.175, 0.390);
-    this.headGroup.add(glabella);
+    for (let i = 0; i < posAttr.count; i++) {
+      let vx = posAttr.getX(i);
+      let vy = posAttr.getY(i);
+      let vz = posAttr.getZ(i);
 
-    // Supraorbital Brow Ridge (Elevated cleanly at y=0.205 leaving generous eyelid clearance)
-    [-0.202, 0.202].forEach((bx) => {
-      const isLeft = bx < 0;
-      const browArchGeo = new THREE.SphereGeometry(0.130, 20, 20);
-      browArchGeo.scale(1.22, 0.36, 0.68);
-      const browArch = new THREE.Mesh(browArchGeo, this.matSkin);
-      browArch.position.set(bx, 0.198, 0.382);
-      browArch.rotation.z = isLeft ? -0.05 : 0.05;
-      browArch.rotation.y = isLeft ? 0.12 : -0.12;
-      this.headGroup.add(browArch);
+      // Base human cranial dimensions
+      vx *= 0.85;
+      vy *= 1.11;
+      vz *= 0.92;
+
+      // Taper lower face neatly into athletic male jawline & chin
+      if (vy < -0.04 && vz > -0.10) {
+        const jawT = Math.min(1.0, (-0.04 - vy) / 0.42);
+        vx *= 1.0 - 0.34 * jawT * jawT;
+        // Gonial masculine jaw corner prominence around (|x|~0.22, y~-0.21, z~0.04)
+        const gonialMask = gauss(Math.abs(vx) - 0.21, vy + 0.21, 0.065, 0.065) * smoothstep(-0.08, 0.12, vz);
+        vx += Math.sign(vx) * 0.024 * gonialMask;
+      }
+      // Pull submental floor cleanly up under chin toward neck
+      if (vy < -0.32) {
+        vy = -0.32 - (-0.32 - vy) * 0.48;
+      }
+
+      // Flatten anterior facial plane slightly (eliminates round-balloon distortion)
+      const frontWeight = smoothstep(0.06, 0.24, vz);
+      if (vz > 0.14 && vy > -0.36 && vy < 0.32) {
+        vz -= 0.028 * frontWeight * smoothstep(-0.36, -0.10, vy) * (1.0 - smoothstep(0.18, 0.32, vy));
+      }
+
+      if (frontWeight > 0.001) {
+        const ax = Math.abs(vx);
+        // Sculpted brow ridge + smooth glabella
+        const brow = 0.020 * gauss(ax - 0.145, vy - 0.168, 0.095, 0.032) +
+                     0.012 * gauss(vx, vy - 0.155, 0.055, 0.038);
+        // Concave orbital eye sockets (seats eyeballs organically inside sockets!)
+        const eyeSocket = -0.056 * gauss(ax - 0.145, vy - 0.095, 0.078, 0.046);
+        // Temple hollow
+        const temple = -0.018 * gauss(ax - 0.295, vy - 0.155, 0.058, 0.075);
+        // High cheekbones & subtle sub-malar face cut
+        const cheekbone = 0.026 * gauss(ax - 0.195, vy + 0.008, 0.088, 0.050);
+        const cheekHollow = -0.013 * gauss(ax - 0.180, vy + 0.115, 0.068, 0.065);
+        // Seamless integrated male nose (dorsal bridge, tip lobule, alar nostril wings)
+        const noseBridge = 0.052 * gauss(vx, vy - 0.058, 0.028, 0.064);
+        const noseTip = 0.092 * gauss(vx, vy + 0.028, 0.032, 0.028);
+        const noseWings = 0.038 * gauss(ax - 0.032, vy + 0.038, 0.022, 0.017);
+        // Perioral convex dental muzzle + philtrum groove + recessed oral socket
+        const muzzle = 0.022 * gauss(vx, vy + 0.148, 0.118, 0.075);
+        const philtrum = -0.010 * gauss(vx, vy + 0.088, 0.014, 0.024);
+        const mouthSocket = -0.052 * gauss(vx, vy + 0.152, 0.066, 0.020);
+        // Mentolabial groove + sculpted masculine chin
+        const chinCrease = -0.014 * gauss(vx, vy + 0.215, 0.052, 0.020);
+        const chinShape = 0.030 * gauss(vx, vy + 0.278, 0.068, 0.044);
+
+        const dz = frontWeight * (
+          brow + eyeSocket + temple + cheekbone + cheekHollow +
+          noseBridge + noseTip + noseWings + muzzle + philtrum +
+          mouthSocket + chinCrease + chinShape
+        );
+        vz += dz;
+      }
+
+      posAttr.setXYZ(i, vx, vy, vz);
+      baseHeadPositions[i * 3] = vx;
+      baseHeadPositions[i * 3 + 1] = vy;
+      baseHeadPositions[i * 3 + 2] = vz;
+    }
+
+    headGeo.computeVertexNormals();
+    const headMesh = new THREE.Mesh(headGeo, this.matFaceSkin);
+    this.headGroup.add(headMesh);
+
+    // Subtle dark nostril openings strictly tucked underneath the sculpted nose tip
+    [-0.019, 0.019].forEach((nx) => {
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 10), this.matOralCavity);
+      nostril.scale.set(1.0, 0.55, 1.35);
+      nostril.position.set(nx, -0.048, 0.430);
+      this.headGroup.add(nostril);
     });
-
-    // ==========================================
-    // 2. SMOOTH, CLEAR-SKIN CHEEKS (SPACIOUS MALAR CONTOURS BESIDE NOSE & MOUTH)
-    // ==========================================
-    [-0.215, 0.215].forEach((cx) => {
-      const isLeft = cx < 0;
-
-      // Clear-skin upper cheekbone arch brought forward cleanly without overlapping nose or mouth
-      const cheekGeo = new THREE.SphereGeometry(0.124, 24, 24);
-      cheekGeo.scale(0.88, 0.90, 0.78);
-      const cheek = new THREE.Mesh(cheekGeo, this.matSkin);
-      cheek.position.set(cx, -0.028, 0.335);
-      cheek.rotation.y = isLeft ? 0.20 : -0.20;
-      this.headGroup.add(cheek);
-    });
-
-    // Clear-Skin Upper Philtrum & Cheek Transition Cushion (bridges nose sill cleanly to upper lip)
-    const upperFaceBridgeGeo = new THREE.SphereGeometry(0.145, 24, 20);
-    upperFaceBridgeGeo.scale(1.25, 0.72, 0.56);
-    const upperFaceBridge = new THREE.Mesh(upperFaceBridgeGeo, this.matSkin);
-    upperFaceBridge.position.set(0, -0.088, 0.342);
-    this.headGroup.add(upperFaceBridge);
-
-    // ==========================================
-    // 3. CLEAN SMOOTH LOWER JAW & SINGLE CENTERED CHIN (SPACIOUS BELOW MOUTH)
-    // ==========================================
-    [-0.188, 0.188].forEach((jx) => {
-      const isLeft = jx < 0;
-
-      // Clean lateral jaw contour framing lower face without any dark stubble or extra lumps
-      const jawCornerGeo = new THREE.SphereGeometry(0.092, 20, 20);
-      jawCornerGeo.scale(0.76, 0.98, 1.05);
-      const jawCorner = new THREE.Mesh(jawCornerGeo, this.matSkin);
-      jawCorner.position.set(jx, -0.172, 0.165);
-      jawCorner.rotation.y = isLeft ? 0.24 : -0.24;
-      this.headGroup.add(jawCorner);
-    });
-
-    // Single smooth, centered clear-skin chin with generous vertical space below lower lip
-    const chinCoreGeo = new THREE.SphereGeometry(0.086, 24, 24);
-    chinCoreGeo.scale(1.06, 0.72, 0.84);
-    const chinCore = new THREE.Mesh(chinCoreGeo, this.matSkin);
-    chinCore.position.set(0, -0.268, 0.332);
-    this.headGroup.add(chinCore);
 
     // ==========================================
     // 4. REALISTIC SCULPTED HUMAN HAIR SYSTEM (Curved Tapered Ribbon Strands & Fiber Sheen)
@@ -1514,371 +1586,144 @@ class Robot3D {
     });
 
     // ==========================================
-    // 6. CLEAN HUMAN NECK (SMOOTH CYLINDER — NO BULGY FRONT GROWTHS)
+    // 6. CLEAN HUMAN NECK (TUCKED CLEANLY UNDER SUBMENTAL JAW)
     // ==========================================
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.205, 0.24, 24), this.matSkin);
-    neck.position.set(0, -0.36, 0);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.185, 0.25, 24), this.matSkin);
+    neck.position.set(0, -0.37, -0.045);
     this.headGroup.add(neck);
 
-    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.03, 16, 32), this.matChassis);
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.028, 16, 32), this.matChassis);
     collarRing.rotation.x = Math.PI / 2;
-    collarRing.position.set(0, -0.48, 0);
+    collarRing.position.set(0, -0.49, -0.025);
     this.headGroup.add(collarRing);
     if (this.cyberElements) this.cyberElements.push(collarRing);
 
-    // ==========================================
-    // 7. HIGH-FIDELITY ANATOMICAL MALE NOSE (CLEAR SKIN & SPACIOUS SEPARATION)
-    // ==========================================
+    // Nose anchor handle for dynamic facial references (sculpted seamlessly onto headMesh)
     const noseGroup = new THREE.Group();
-    noseGroup.position.set(0, 0.032, 0.415);
-    noseGroup.scale.set(0.78, 0.82, 0.88);
-
-    // 7a. Nasion & Straight Nasal Dorsal Bridge
-    const bridgeGeo = new THREE.CylinderGeometry(0.021, 0.030, 0.125, 18);
-    bridgeGeo.scale(1.0, 1.0, 1.22);
-    const bridge = new THREE.Mesh(bridgeGeo, this.matSkin);
-    bridge.rotation.x = 0.30;
-    bridge.position.set(0, 0.022, 0.035);
-    noseGroup.add(bridge);
-
-    // Lateral Nasal Sidewalls (Smooth clear-skin anatomical bridge slope)
-    [-0.027, 0.027].forEach((nx) => {
-      const isLeft = nx < 0;
-      const sidewallGeo = new THREE.CylinderGeometry(0.010, 0.015, 0.100, 14);
-      sidewallGeo.scale(1.0, 1.0, 0.65);
-      const sidewall = new THREE.Mesh(sidewallGeo, this.matSkin);
-      sidewall.position.set(nx, 0.018, 0.028);
-      sidewall.rotation.y = isLeft ? 0.35 : -0.35;
-      sidewall.rotation.x = 0.28;
-      noseGroup.add(sidewall);
-    });
-
-    // 7b. Sculpted Nose Tip (Apex / Lobule)
-    const tipGeo = new THREE.SphereGeometry(0.032, 20, 20);
-    tipGeo.scale(1.10, 0.90, 1.15);
-    const noseTip = new THREE.Mesh(tipGeo, this.matSkin);
-    noseTip.position.set(0, -0.036, 0.098);
-    noseGroup.add(noseTip);
-
-    // 7c. Symmetrical Curved Alar Nostril Wings
-    [-0.036, 0.036].forEach((nx) => {
-      const ala = new THREE.Mesh(new THREE.SphereGeometry(0.020, 16, 16), this.matSkin);
-      ala.scale.set(0.84, 0.78, 1.08);
-      ala.position.set(nx, -0.045, 0.080);
-      noseGroup.add(ala);
-
-      // Anatomical Teardrop Nostril Openings
-      const nostril = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.0085, 0.014, 10), this.matEyeSocket);
-      nostril.position.set(nx * 0.72, -0.058, 0.078);
-      nostril.rotation.x = 0.55;
-      noseGroup.add(nostril);
-    });
-
-    // 7d. Nasal Columella (Central column dividing nostrils)
-    const columellaGeo = new THREE.CylinderGeometry(0.007, 0.008, 0.022, 12);
-    columellaGeo.scale(0.85, 1.0, 1.2);
-    const columella = new THREE.Mesh(columellaGeo, this.matSkin);
-    columella.position.set(0, -0.054, 0.078);
-    noseGroup.add(columella);
-
-    // Subtle clear-skin nasal tip highlight
-    const rhinion = new THREE.Mesh(new THREE.SphereGeometry(0.010, 12, 12), this.matSkinHighlight);
-    rhinion.scale.set(0.9, 0.7, 1.1);
-    rhinion.position.set(0, -0.022, 0.106);
-    noseGroup.add(rhinion);
-
-    // Nasal Sill (Clean clear-skin shelf below nostrils)
-    const nasalSillGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.056, 10);
-    const nasalSill = new THREE.Mesh(nasalSillGeo, this.matSkin);
-    nasalSill.rotation.z = Math.PI / 2;
-    nasalSill.position.set(0, -0.062, 0.068);
-    noseGroup.add(nasalSill);
-
+    noseGroup.position.set(0, 0.028, 0.418);
     this.faceNose = noseGroup;
     this.headGroup.add(noseGroup);
 
     // ==========================================
-    // 8. HIGH-CLARITY ALMOND EYES (SPACIOUS INTER-OCULAR BRIDGE, BROWS & CHEEKS)
+    // 8. PHOTOREALISTIC EYES SEATED INSIDE ORBITAL SOCKETS
     // ==========================================
-    this.leftEye = this.createHumanoidEye(-0.202);
-    this.rightEye = this.createHumanoidEye(0.202);
-    this.leftEye.scale.set(0.74, 0.74, 0.78);
-    this.rightEye.scale.set(0.74, 0.74, 0.78);
+    this.leftEye = this.createHumanoidEye(-0.145);
+    this.rightEye = this.createHumanoidEye(0.145);
     this.headGroup.add(this.leftEye);
     this.headGroup.add(this.rightEye);
 
     // ==========================================
-    // 9. GROOMED 3-PART MASCULINE EYEBROWS (GENEROUS CLEAR SKIN ABOVE EYES)
+    // 9. GROOMED NATURAL HAIR-STRAND MASCULINE EYEBROWS
     // ==========================================
-    this.leftBrow = this.createEyebrow(-0.202, true);
-    this.rightBrow = this.createEyebrow(0.202, false);
-    this.leftBrow.scale.set(0.86, 0.86, 0.90);
-    this.rightBrow.scale.set(0.86, 0.86, 0.90);
+    this.leftBrow = this.createEyebrow(-0.145, true);
+    this.rightBrow = this.createEyebrow(0.145, false);
     this.headGroup.add(this.leftBrow);
     this.headGroup.add(this.rightBrow);
 
     // ==========================================
-    // 10. ANATOMICAL ORAL CAVITY, TEETH, TONGUE & DYNAMIC LIPS (SPACIOUS PHILTRUM & CHIN)
+    // 10. SCULPTED CURVED LIPS, RECESSED DENTAL ARCH & REAL ORAL SOCKET
     // ==========================================
     const mouthRoot = new THREE.Group();
-    mouthRoot.position.set(0, -0.155, 0.418);
-    mouthRoot.scale.set(0.88, 0.88, 0.94);
+    mouthRoot.position.set(0, -0.152, 0.365);
 
-    // 10a. Deep Oral Cavity Pharynx Chamber (Organic mucosal depth)
-    const oralCavity = new THREE.Mesh(
-      new THREE.BoxGeometry(0.155, 0.065, 0.060),
+    // 10a. Recessed Dark Oral Cavity Cup (Strictly behind lips inside mouth socket, NEVER pokes forward)
+    const oralBackdrop = new THREE.Mesh(
+      new THREE.SphereGeometry(0.056, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
       this.matOralCavity
     );
-    oralCavity.position.set(0, 0.0, -0.025);
-    mouthRoot.add(oralCavity);
+    oralBackdrop.rotation.x = Math.PI / 2;
+    oralBackdrop.scale.set(1.05, 0.45, 0.55);
+    oralBackdrop.position.set(0, 0, -0.008);
+    mouthRoot.add(oralBackdrop);
 
-    // 10a2. Palate Roof (Hard Palate - Dome arch behind upper teeth)
-    const palateGeo = new THREE.SphereGeometry(0.065, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42);
-    const palate = new THREE.Mesh(palateGeo, this.matPalate);
-    palate.rotation.x = Math.PI;
-    palate.position.set(0, 0.025, -0.022);
-    mouthRoot.add(palate);
-
-    // 10a3. Palatal Rugae (Transverse ridges on hard palate - 3 pairs)
-    [0, 1, 2].forEach(ri => {
-      [-0.028, 0.028].forEach(rx => {
-        const rugaGeo = new THREE.BoxGeometry(0.028, 0.004, 0.006);
-        const ruga = new THREE.Mesh(rugaGeo, this.matUvula);
-        ruga.position.set(rx, 0.030, -0.010 - ri * 0.012);
-        ruga.rotation.y = rx < 0 ? 0.18 : -0.18;
-        mouthRoot.add(ruga);
-      });
-    });
-
-    // Buccal Mucosa Walls (Inner cheek tissue framing the oral cavity)
-    [-0.075, 0.075].forEach((bx) => {
-      const isLeft = bx < 0;
-      const cheekWall = new THREE.Mesh(
-        new THREE.BoxGeometry(0.012, 0.055, 0.050),
-        this.matSkinShadow
-      );
-      cheekWall.position.set(bx, 0.0, -0.020);
-      cheekWall.rotation.y = isLeft ? 0.25 : -0.25;
-      mouthRoot.add(cheekWall);
-    });
-
-    // 10b. Maxillary (Upper) Dental Arch & Gingiva
-    const upperJawGroup = new THREE.Group();
-    upperJawGroup.position.set(0, 0.012, 0.004);
-
-    // Upper Gingiva (Pink gum arch)
-    const upperGingivaGeo = new THREE.TorusGeometry(0.064, 0.008, 10, 24, Math.PI * 0.82);
-    upperGingivaGeo.scale(1.15, 0.70, 1.0);
-    const upperGingiva = new THREE.Mesh(upperGingivaGeo, this.matGingiva);
-    upperGingiva.rotation.x = Math.PI / 2;
-    upperGingiva.position.set(0, 0.008, -0.008);
-    upperJawGroup.add(upperGingiva);
-
-    // Upper Dental Arch: Individual Sculpted Teeth (Central/Lateral Incisors, Canines, Premolars)
+    // 10b. Recessed Upper Dental Arch (Hidden cleanly behind closed lips, visible when smiling/speaking)
     const upperTeethGroup = new THREE.Group();
     const upperTeethSpecs = [
-      // Central Incisors (prominent clean enamel front incisors)
-      { x: -0.008, y: 0.0, z: 0.009, w: 0.0135, h: 0.017, d: 0.010, rotY: 0.05 },
-      { x: 0.008, y: 0.0, z: 0.009, w: 0.0135, h: 0.017, d: 0.010, rotY: -0.05 },
-      // Lateral Incisors (slightly narrower)
-      { x: -0.023, y: 0.001, z: 0.006, w: 0.0115, h: 0.015, d: 0.010, rotY: 0.16 },
-      { x: 0.023, y: 0.001, z: 0.006, w: 0.0115, h: 0.015, d: 0.010, rotY: -0.16 },
-      // Canines (cuspids, subtly longer/curved)
-      { x: -0.037, y: -0.001, z: 0.001, w: 0.011, h: 0.016, d: 0.011, rotY: 0.32 },
-      { x: 0.037, y: -0.001, z: 0.001, w: 0.011, h: 0.016, d: 0.011, rotY: -0.32 },
-      // Premolars (curving backward into arch)
-      { x: -0.050, y: 0.001, z: -0.007, w: 0.011, h: 0.014, d: 0.012, rotY: 0.48 },
-      { x: 0.050, y: 0.001, z: -0.007, w: 0.011, h: 0.014, d: 0.012, rotY: -0.48 }
+      { x: -0.006, y: 0.005, z: 0.003, w: 0.010, h: 0.011, d: 0.007, rotY: 0.05 },
+      { x: 0.006, y: 0.005, z: 0.003, w: 0.010, h: 0.011, d: 0.007, rotY: -0.05 },
+      { x: -0.017, y: 0.005, z: 0.001, w: 0.009, h: 0.010, d: 0.007, rotY: 0.18 },
+      { x: 0.017, y: 0.005, z: 0.001, w: 0.009, h: 0.010, d: 0.007, rotY: -0.18 },
+      { x: -0.028, y: 0.004, z: -0.003, w: 0.008, h: 0.010, d: 0.007, rotY: 0.34 },
+      { x: 0.028, y: 0.004, z: -0.003, w: 0.008, h: 0.010, d: 0.007, rotY: -0.34 }
     ];
-
-    upperTeethSpecs.forEach(t => {
-      const toothGeo = new THREE.BoxGeometry(t.w, t.h, t.d);
-      const tooth = new THREE.Mesh(toothGeo, this.matTeeth);
+    upperTeethSpecs.forEach((t) => {
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), this.matTeeth);
       tooth.position.set(t.x, t.y, t.z);
       tooth.rotation.y = t.rotY;
       upperTeethGroup.add(tooth);
     });
-    upperJawGroup.add(upperTeethGroup);
     this.upperTeeth = upperTeethGroup;
-    mouthRoot.add(upperJawGroup);
+    mouthRoot.add(upperTeethGroup);
 
-    // 10c. Anatomical Muscular Tongue
-    // Sits on oral floor with median longitudinal sulcus and rounded apex tip
+    // 10c. Muscular Tongue tucked comfortably inside oral pocket
     const tongueGroup = new THREE.Group();
-    tongueGroup.position.set(0, -0.016, -0.012);
-
-    // Muscular Tongue Dorsum Body
-    const tongueBodyGeo = new THREE.SphereGeometry(0.034, 16, 14);
-    tongueBodyGeo.scale(1.22, 0.48, 1.48);
-    const tongueBody = new THREE.Mesh(tongueBodyGeo, this.matTongue);
-    tongueBody.position.set(0, 0.004, -0.004);
-    tongueGroup.add(tongueBody);
-
-    // Tongue Apex (Rounded Tip pointing toward front teeth)
-    const tongueApexGeo = new THREE.SphereGeometry(0.018, 14, 12);
-    tongueApexGeo.scale(1.30, 0.42, 1.10);
-    const tongueApex = new THREE.Mesh(tongueApexGeo, this.matTongue);
-    tongueApex.position.set(0, 0.006, 0.022);
-    tongueGroup.add(tongueApex);
-
-    // Median Longitudinal Sulcus (Anatomical central furrow)
-    const sulcusGeo = new THREE.BoxGeometry(0.0032, 0.006, 0.045);
-    const sulcus = new THREE.Mesh(sulcusGeo, this.matTongueSulcus);
-    sulcus.position.set(0, 0.011, 0.006);
-    tongueGroup.add(sulcus);
-
+    tongueGroup.position.set(0, -0.010, -0.012);
+    const tongueBodyGeo = new THREE.SphereGeometry(0.024, 14, 12);
+    tongueBodyGeo.scale(1.15, 0.38, 1.25);
+    tongueGroup.add(new THREE.Mesh(tongueBodyGeo, this.matTongue));
     this.tongue = tongueGroup;
     mouthRoot.add(tongueGroup);
 
-    // Lingual Frenulum (Vertical mucosal band connecting tongue underside to floor)
-    const lingFren = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.016, 0.004), this.matFrenulum);
-    lingFren.position.set(0, -0.024, 0.008);
-    mouthRoot.add(lingFren);
-
-    // Fungiform Papillae (Mushroom-shaped taste buds on tongue dorsum - 5 bumps)
-    const papillaPositions = [
-      { x: 0.0, z: 0.014 }, { x: 0.012, z: 0.004 }, { x: -0.012, z: 0.004 },
-      { x: 0.008, z: -0.006 }, { x: -0.008, z: -0.006 }
-    ];
-    papillaPositions.forEach(pp => {
-      const pap = new THREE.Mesh(new THREE.SphereGeometry(0.003, 6, 6), this.matTongueBump);
-      pap.position.set(pp.x, 0.012, tongueGroup.position.z + pp.z);
-      mouthRoot.add(pap);
-    });
-
-    // 10d. Mandibular (Lower) Dental Arch, Lower Gingiva & Lower Mouth / Jaw
-    // Articulates dynamically on speech visemes, resting breath, and smiles
+    // 10d. Articulated Lower Mouth / Jaw & Tapered Curved Lower Lip (Neutral centered at y=0!)
     const lowerMouthGroup = new THREE.Group();
-    lowerMouthGroup.position.set(0, -0.006, 0.006);
+    lowerMouthGroup.position.set(0, 0, 0);
 
-    // Lower Gingiva (Pink gum arch)
-    const lowerGingivaGeo = new THREE.TorusGeometry(0.058, 0.007, 10, 24, Math.PI * 0.80);
-    lowerGingivaGeo.scale(1.10, 0.65, 1.0);
-    const lowerGingiva = new THREE.Mesh(lowerGingivaGeo, this.matGingiva);
-    lowerGingiva.rotation.x = -Math.PI / 2;
-    lowerGingiva.position.set(0, -0.006, -0.007);
-    lowerMouthGroup.add(lowerGingiva);
-
-    // Lower Dental Arch: Individual Sculpted Teeth (Central/Lateral Incisors, Canines, Premolars)
     const lowerTeethGroup = new THREE.Group();
-    const lowerTeethSpecs = [
-      // Lower Central Incisors (tucked naturally inside upper overbite)
-      { x: -0.0065, y: -0.001, z: 0.006, w: 0.011, h: 0.014, d: 0.009, rotY: 0.04 },
-      { x: 0.0065, y: -0.001, z: 0.006, w: 0.011, h: 0.014, d: 0.009, rotY: -0.04 },
-      // Lower Lateral Incisors
-      { x: -0.0195, y: -0.001, z: 0.004, w: 0.011, h: 0.014, d: 0.009, rotY: 0.14 },
-      { x: 0.0195, y: -0.001, z: 0.004, w: 0.011, h: 0.014, d: 0.009, rotY: -0.14 },
-      // Lower Canines
-      { x: -0.032, y: -0.001, z: 0.000, w: 0.010, h: 0.015, d: 0.010, rotY: 0.28 },
-      { x: 0.032, y: -0.001, z: 0.000, w: 0.010, h: 0.015, d: 0.010, rotY: -0.28 },
-      // Lower Premolars
-      { x: -0.044, y: -0.002, z: -0.006, w: 0.010, h: 0.013, d: 0.011, rotY: 0.42 },
-      { x: 0.044, y: -0.002, z: -0.006, w: 0.010, h: 0.013, d: 0.011, rotY: -0.42 }
-    ];
-
-    lowerTeethSpecs.forEach(t => {
-      const toothGeo = new THREE.BoxGeometry(t.w, t.h, t.d);
-      const tooth = new THREE.Mesh(toothGeo, this.matTeeth);
-      tooth.position.set(t.x, t.y, t.z);
-      tooth.rotation.y = t.rotY;
+    [-0.005, 0.005, -0.015, 0.015].forEach((tx, idx) => {
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.009, 0.006), this.matTeeth);
+      tooth.position.set(tx, -0.006, 0.001 - Math.floor(idx / 2) * 0.002);
       lowerTeethGroup.add(tooth);
     });
     lowerMouthGroup.add(lowerTeethGroup);
     this.lowerTeeth = lowerTeethGroup;
 
-    // Lower Lip (Dual Cushioned Muscle Pads & Central Vermilion Cushion)
     const lowerLipGroup = new THREE.Group();
-    lowerLipGroup.position.set(0, -0.012, 0.018);
-
-    [-0.034, 0.034].forEach((lx) => {
-      const isLeft = lx < 0;
-      const lowerPadGeo = new THREE.SphereGeometry(0.022, 14, 14);
-      lowerPadGeo.scale(1.24, 0.88, 0.92);
-      const lowerPad = new THREE.Mesh(lowerPadGeo, this.matLips);
-      lowerPad.position.set(lx, 0.0, 0.0);
-      lowerPad.rotation.z = isLeft ? 0.08 : -0.08;
-      lowerLipGroup.add(lowerPad);
-    });
-
-    const lowerCenterCushion = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.011, 0.012, 0.032, 12),
-      this.matLips
+    const lowerLipGeo = this._buildTaperedRibbon(
+      [
+        [-0.054, -0.002, -0.004],
+        [-0.025, -0.013, 0.016],
+        [0.0, -0.015, 0.021],
+        [0.025, -0.013, 0.016],
+        [0.054, -0.002, -0.004]
+      ],
+      0.003, 0.012, 0.003, 1.35, 18, 8
     );
-    lowerCenterCushion.rotation.z = Math.PI / 2;
-    lowerCenterCushion.position.set(0, 0.001, 0.001);
-    lowerLipGroup.add(lowerCenterCushion);
-
+    lowerLipGroup.add(new THREE.Mesh(lowerLipGeo, this.matLips));
     lowerMouthGroup.add(lowerLipGroup);
     this.lowerLip = lowerLipGroup;
-
     this.lowerMouth = lowerMouthGroup;
     mouthRoot.add(lowerMouthGroup);
 
-    // 10i. Upper Molar Teeth (deeper in arch, one per side upper)
-    [-0.062, 0.062].forEach(mx => {
-      const molar = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.013, 0.014), this.matTeeth);
-      molar.position.set(mx, 0.012, -0.014);
-      molar.rotation.y = mx < 0 ? 0.60 : -0.60;
-      upperJawGroup.add(molar);
-    });
-
-    // 10j. Lower Molar Teeth (deeper in arch, one per side lower)
-    [-0.056, 0.056].forEach(mx => {
-      const lmolar = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.012, 0.014), this.matTeeth);
-      lmolar.position.set(mx, -0.006, -0.012);
-      lmolar.rotation.y = mx < 0 ? 0.52 : -0.52;
-      lowerMouthGroup.add(lmolar);
-    });
-
-    // 10e. Upper Lip (Cupid's Bow, Procheilon Central Tubercle & Lateral Wings)
+    // 10e. Sculpted Cupid's Bow Upper Lip (Curved Ribbon tapering smoothly into cheek corners, y=0 pivot!)
     const upperLipGroup = new THREE.Group();
-    upperLipGroup.position.set(0, 0.018, 0.020);
-
-    // Procheilon (Central Upper Tubercle)
-    const upperTubercle = new THREE.Mesh(
-      new THREE.SphereGeometry(0.020, 14, 14),
-      this.matLips
+    upperLipGroup.position.set(0, 0, 0);
+    const upperLipGeo = this._buildTaperedRibbon(
+      [
+        [-0.056, -0.001, -0.004],
+        [-0.024, 0.012, 0.018],
+        [-0.009, 0.014, 0.022],
+        [0.0, 0.010, 0.023],
+        [0.009, 0.014, 0.022],
+        [0.024, 0.012, 0.018],
+        [0.056, -0.001, -0.004]
+      ],
+      0.003, 0.0105, 0.003, 1.45, 22, 8
     );
-    upperTubercle.scale.set(1.18, 0.82, 0.92);
-    upperTubercle.position.set(0, 0.002, 0.0);
-    upperLipGroup.add(upperTubercle);
-
-    // Cupid's Bow Crest Peaks & Lateral Vermilion Wings
-    [-0.054, 0.054].forEach((lx) => {
-      const isLeft = lx < 0;
-      const upperWing = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.012, 0.008, 0.072, 12),
-        this.matLips
-      );
-      upperWing.position.set(lx, -0.002, -0.004);
-      upperWing.rotation.z = isLeft ? 1.36 : -1.36;
-      upperWing.rotation.y = isLeft ? 0.22 : -0.22;
-      upperLipGroup.add(upperWing);
-    });
+    upperLipGroup.add(new THREE.Mesh(upperLipGeo, this.matLips));
     this.upperLip = upperLipGroup;
     mouthRoot.add(upperLipGroup);
 
-    // Labial Frenulum (Mucosal band connecting upper lip to gingiva)
-    const labFren = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.014, 0.004), this.matFrenulum);
-    labFren.position.set(0, 0.014, -0.004);
-    mouthRoot.add(labFren);
-
-    // 10h. Uvula (Pendant mucosal dangly hanging from soft palate)
-    const uvulaGroup = new THREE.Group();
-    uvulaGroup.position.set(0, 0.025, -0.038);
-    const uvulaStem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.016, 8), this.matUvula);
-    uvulaStem.position.set(0, 0, 0);
-    uvulaGroup.add(uvulaStem);
-    const uvulaTip = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), this.matUvula);
-    uvulaTip.position.set(0, -0.012, 0);
-    uvulaGroup.add(uvulaTip);
-    mouthRoot.add(uvulaGroup);
-    this.uvula = uvulaGroup;
+    // Subtle oral commissure shadow folds at mouth corners
+    [-0.057, 0.057].forEach((mx) => {
+      const corner = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 8), this.matSkinShadow);
+      corner.position.set(mx, -0.002, -0.005);
+      mouthRoot.add(corner);
+    });
 
     this.faceLips = mouthRoot;
     this.headGroup.add(mouthRoot);
 
-    // 11. Clean-shaven face with open facial spacing and radiant, clear human skin
+    // 11. Clean-shaven face
     this.beardGroup = new THREE.Group();
     this.beardGroup.name = "humanoidBeard";
     this.headGroup.add(this.beardGroup);
@@ -1887,7 +1732,6 @@ class Robot3D {
   }
 
   buildHumanoidBeard() {
-    // Kept clean-shaven for clear human skin face with generous aesthetic spacing
     const beardGroup = new THREE.Group();
     beardGroup.name = "humanoidBeard";
     this.beardGroup = beardGroup;
@@ -1897,326 +1741,142 @@ class Robot3D {
   createHumanoidEye(xPos) {
     const isLeft = xPos < 0;
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(xPos, 0.105, 0.418);
+    // Seated cleanly deep inside the sculpted orbital sockets!
+    eyeGroup.position.set(xPos, 0.096, 0.340);
 
-    // ── 1. ALMOND-SHAPED PALPEBRAL ORBITAL RIM & CANTHI ──────────────────────
-    const almondArchGeo = new THREE.TorusGeometry(0.106, 0.012, 18, 36);
-    almondArchGeo.scale(1.22, 0.84, 1.0);
-    const socketRim = new THREE.Mesh(almondArchGeo, this.matSkin);
-    socketRim.rotation.z = isLeft ? 0.08 : -0.08; // Positive natural canthal tilt
-    socketRim.position.set(0, 0, 0.018);
-    eyeGroup.add(socketRim);
-
-    // Inner Corner (Medial Canthus) with natural tear duct prominence
-    const innerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.015, 14, 14), this.matSkin);
-    innerCorner.scale.set(1.4, 0.75, 0.75);
-    innerCorner.position.set(isLeft ? 0.086 : -0.086, -0.006, 0.016);
-    eyeGroup.add(innerCorner);
-
-    // Outer Corner (Lateral Canthus)
-    const outerCorner = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 12), this.matSkin);
-    outerCorner.scale.set(1.2, 0.75, 0.75);
-    outerCorner.position.set(isLeft ? -0.088 : 0.088, 0.008, 0.014);
-    eyeGroup.add(outerCorner);
-
-    // Lacrimal Caruncle (Natural pink inner tear gland node)
-    const caruncle = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), this.matCaruncle);
-    caruncle.scale.set(1.15, 0.80, 0.85);
-    caruncle.position.set(isLeft ? 0.076 : -0.076, -0.006, 0.022);
-    eyeGroup.add(caruncle);
-
-    // Lacrimal Lake (Moist tear fluid pool at inner corner)
-    const lakeGeo = new THREE.SphereGeometry(0.0065, 10, 10);
-    const lake = new THREE.Mesh(lakeGeo, new THREE.MeshStandardMaterial({
-      color: 0xc8e8f0,
-      roughness: 0.0,
-      metalness: 0.25,
-      transparent: true,
-      opacity: 0.65
-    }));
-    lake.scale.set(1.2, 0.5, 0.9);
-    lake.position.set(isLeft ? 0.072 : -0.072, -0.005, 0.026);
-    eyeGroup.add(lake);
-
-    // ── 3. WHITE EYEBALL SCLERA GLOBE ─────────────────────────────────────────
-    // Eyeball globe sits cleanly inside socket with anterior pole at z = +0.030
-    const eyeballGeo = new THREE.SphereGeometry(0.092, 36, 36);
-    const eyeball = new THREE.Mesh(eyeballGeo, this.matSclera);
-    eyeball.position.set(0, 0, -0.062);
+    // ── 1. ANATOMICAL WHITE EYEBALL SCLERA GLOBE (Radius 0.054 -> Cornea pole at z = +0.054 -> head z=+0.394) ──
+    const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.054, 36, 28), this.matSclera);
     eyeGroup.add(eyeball);
 
-    // Scleral Upper Eyelid Cast Shadow (Soft anatomical depth shadow across top of globe)
-    const scleraShadowGeo = new THREE.TorusGeometry(0.080, 0.007, 10, 28, Math.PI * 0.85);
-    scleraShadowGeo.scale(1.22, 0.80, 1.0);
-    const scleraShadow = new THREE.Mesh(scleraShadowGeo, new THREE.MeshStandardMaterial({
-      color: 0x9e7a68,
-      roughness: 0.65,
-      metalness: 0.0,
-      transparent: true,
-      opacity: 0.42
-    }));
-    scleraShadow.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    scleraShadow.position.set(0, 0.024, 0.026);
-    eyeGroup.add(scleraShadow);
+    // Subtle moist inner caruncle tear duct tucked gently in medial corner
+    const caruncle = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 10), this.matCaruncle);
+    caruncle.scale.set(1.2, 0.75, 0.8);
+    caruncle.position.set(isLeft ? 0.044 : -0.044, -0.004, 0.032);
+    eyeGroup.add(caruncle);
 
-    // Scleral Blood Vessels (Fine red episcleral capillary branches)
-    const veinData = [
-      { x: 0.052, y: 0.018, a: 0.55 },
-      { x: -0.048, y: 0.015, a: -0.48 },
-      { x: 0.028, y: -0.038, a: -1.25 },
-      { x: -0.022, y: -0.034, a: 1.15 },
-      { x: 0.038, y: 0.032, a: 0.85 },
-      { x: -0.035, y: -0.024, a: -0.95 }
-    ];
-    veinData.forEach(vp => {
-      const veinGeo = new THREE.CylinderGeometry(0.0004, 0.0008, 0.028, 4);
-      const vein = new THREE.Mesh(veinGeo, this.matScleraVein);
-      vein.position.set(vp.x, vp.y, 0.034);
-      vein.rotation.z = vp.a;
-      eyeGroup.add(vein);
-    });
-
-    // ── 4. GAZE ASSEMBLY (Human Iris, Limbal Ring, Ciliary Fibers, Pupil) ─────
-    // Gaze group sits directly on anterior pole of eyeball and moves with eye tracking
+    // ── 2. REALISTIC LAYERED IRIS & PUPIL GAZE ASSEMBLY ────────────────────
     const gazeGroup = new THREE.Group();
-    gazeGroup.position.set(0, 0, 0.030);
+    gazeGroup.position.set(0, 0, 0);
     eyeGroup.add(gazeGroup);
 
-    // 4a. Deep Obsidian Limbal Ring (Defines biological boundary of iris)
-    const limbalRingGeo = new THREE.TorusGeometry(0.0485, 0.0035, 16, 40);
-    const limbalRing = new THREE.Mesh(limbalRingGeo, this.matIrisRing);
-    limbalRing.position.set(0, 0, 0.0010);
-    gazeGroup.add(limbalRing);
+    const irisHolder = new THREE.Group();
+    irisHolder.position.set(0, 0, 0.0515);
+    gazeGroup.add(irisHolder);
 
-    // 4b. Biological Iris Stroma Base (Rich natural hazel-slate human iris)
-    const irisDisk = new THREE.Mesh(new THREE.CircleGeometry(0.0480, 48), this.matHumanIris);
-    irisDisk.position.set(0, 0, 0.0012);
-    gazeGroup.add(irisDisk);
+    const limbalRing = new THREE.Mesh(new THREE.TorusGeometry(0.0255, 0.0018, 12, 36), this.matIrisRing);
+    limbalRing.position.set(0, 0, 0.0005);
+    irisHolder.add(limbalRing);
 
-    // 4c. Radial Ciliary Fibers (32 delicate spokes giving rich biological iris depth)
-    const fiberColors = [0x8a5b28, 0x6e421a, 0x9b6b33, 0x522f14];
-    for (let f = 0; f < 32; f++) {
-      const angle = (f / 32) * Math.PI * 2;
-      const fiberLen = 0.016 + (f % 3) * 0.003;
-      const fiberGeo = new THREE.PlaneGeometry(0.0011, fiberLen);
-      const fiberMat = new THREE.MeshStandardMaterial({
-        color: fiberColors[f % 4],
-        roughness: 0.25,
-        metalness: 0.04,
-        transparent: true,
-        opacity: 0.65
-      });
-      const fiber = new THREE.Mesh(fiberGeo, fiberMat);
-      const rad = 0.036;
-      fiber.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad, 0.0020);
-      fiber.rotation.z = angle + Math.PI / 2;
-      gazeGroup.add(fiber);
-    }
+    const irisDisk = new THREE.Mesh(new THREE.CircleGeometry(0.025, 42), this.matHumanIris);
+    irisDisk.position.set(0, 0, 0.0008);
+    irisHolder.add(irisDisk);
 
-    // 4d. Pupillary Collarette (Natural zigzag ring dividing iris zones)
-    const collarette = new THREE.Mesh(
-      new THREE.TorusGeometry(0.027, 0.0022, 12, 36),
-      this.matHumanIrisCollarette
-    );
-    collarette.position.set(0, 0, 0.0024);
-    gazeGroup.add(collarette);
+    const collarette = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0012, 10, 30), this.matHumanIrisCollarette);
+    collarette.position.set(0, 0, 0.0014);
+    irisHolder.add(collarette);
 
-    // 4e. Inner Pupillary Zone (Subtle warm hazel gradient ring near pupil)
-    const innerZoneMat = new THREE.MeshStandardMaterial({
-      color: 0x261e16,
-      roughness: 0.28,
-      metalness: 0.02
-    });
-    const innerZone = new THREE.Mesh(new THREE.RingGeometry(0.017, 0.027, 36), innerZoneMat);
-    innerZone.position.set(0, 0, 0.0026);
-    gazeGroup.add(innerZone);
+    const pupilObsidian = new THREE.Mesh(new THREE.CircleGeometry(0.010, 32), new THREE.MeshBasicMaterial({ color: 0x050507 }));
+    pupilObsidian.position.set(0, 0, 0.0018);
+    irisHolder.add(pupilObsidian);
 
-    // 4f. Deep Obsidian Human Pupil (Light-absorbing aperture - dilates cognitively)
-    const pupilObsidian = new THREE.Mesh(
-      new THREE.CircleGeometry(0.0180, 36),
-      new THREE.MeshBasicMaterial({ color: 0x000000 })
-    );
-    pupilObsidian.position.set(0, 0, 0.0030);
-    gazeGroup.add(pupilObsidian);
-
-    // 4g. Pupil Sphincter Muscle Ring
-    const sphincter = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0185, 0.0012, 10, 32),
-      this.matIrisRing
-    );
-    sphincter.position.set(0, 0, 0.0032);
-    gazeGroup.add(sphincter);
-
-    // 4h. Primary Specular Catchlight (Key light glint at 1:30 o'clock)
+    // Subtle crisp natural catchlight glints on glossy iris/cornea
     const catchlight1 = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0062, 12, 12),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xffffff,
-        emissiveIntensity: 1.8,
-        roughness: 0.0,
-        metalness: 0.0
-      })
+      new THREE.SphereGeometry(0.0028, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    catchlight1.position.set(0.012, 0.013, 0.010);
-    gazeGroup.add(catchlight1);
+    catchlight1.position.set(0.007, 0.0075, 0.0045);
+    irisHolder.add(catchlight1);
 
-    // 4i. Secondary Specular Catchlight (Soft skylight bounce at 7:30 o'clock)
     const catchlight2 = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0032, 10, 10),
-      new THREE.MeshStandardMaterial({
-        color: 0xdceeff,
-        emissive: 0xdceeff,
-        emissiveIntensity: 0.9,
-        roughness: 0.0,
-        metalness: 0.0
+      new THREE.SphereGeometry(0.0015, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xe2f0ff })
+    );
+    catchlight2.position.set(-0.006, -0.006, 0.0038);
+    irisHolder.add(catchlight2);
+
+    // ── 3. GLOSSY CONVEX CORNEA DOME ──────────────────────────────────────
+    const cornea = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0555, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.36),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        roughness: 0.03,
+        metalness: 0.0,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.02,
+        transparent: true,
+        opacity: 0.16
       })
     );
-    catchlight2.position.set(-0.010, -0.011, 0.008);
-    gazeGroup.add(catchlight2);
-
-    // ── 5. REFRACTIVE CORNEA DOME (Glassy optical moisture) ───────────────────
-    const corneaGeo = new THREE.SphereGeometry(0.052, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
-    const corneaMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.02,
-      metalness: 0.04,
-      transparent: true,
-      opacity: 0.22
-    });
-    const cornea = new THREE.Mesh(corneaGeo, corneaMat);
-    cornea.position.set(0, 0, 0.027);
+    cornea.rotation.x = Math.PI / 2;
     eyeGroup.add(cornea);
 
-    // Outer Scleral Moisture Shell (Glossy living sheen over exposed eye)
-    const moistureShellGeo = new THREE.SphereGeometry(0.093, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
-    const moistureShell = new THREE.Mesh(moistureShellGeo, new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.02,
-      metalness: 0.06,
-      transparent: true,
-      opacity: 0.08
-    }));
-    moistureShell.position.set(0, 0, -0.060);
-    eyeGroup.add(moistureShell);
-
-    // ── 6. EYELID TARSAL MARGINS & WATERLINE ──────────────────────────────────
-    // Upper Waterline (Peach mucosal intermarginal strip)
-    const upperWaterlineGeo = new THREE.TorusGeometry(0.076, 0.0038, 10, 32, Math.PI * 0.88);
-    upperWaterlineGeo.scale(1.22, 0.82, 1.0);
-    const upperWaterline = new THREE.Mesh(upperWaterlineGeo, new THREE.MeshStandardMaterial({
-      color: 0xd69a88,
-      roughness: 0.55,
-      metalness: 0.0
-    }));
-    upperWaterline.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    upperWaterline.position.set(0, 0.013, 0.028);
-    eyeGroup.add(upperWaterline);
-
-    // Lower Waterline
-    const lowerWaterlineGeo = new THREE.TorusGeometry(0.074, 0.0032, 10, 28, Math.PI * 0.78);
-    lowerWaterlineGeo.scale(1.18, 0.78, 1.0);
-    const lowerWaterline = new THREE.Mesh(lowerWaterlineGeo, new THREE.MeshStandardMaterial({
-      color: 0xd09484,
-      roughness: 0.58,
-      metalness: 0.0
-    }));
-    lowerWaterline.rotation.z = isLeft ? 0.08 : -0.08;
-    lowerWaterline.position.set(0, -0.013, 0.026);
-    eyeGroup.add(lowerWaterline);
-
-    // ── 7. NATURAL EYELID FOLDS & EYELASHES ────────────────────────────────────
-    // Upper Eyelid Fold (wraps top 15% of iris for natural, relaxed human gaze)
-    const upperFoldGeo = new THREE.TorusGeometry(0.082, 0.0075, 12, 32, Math.PI * 0.88);
-    upperFoldGeo.scale(1.24, 0.82, 1.0);
-    const upperFold = new THREE.Mesh(upperFoldGeo, this.matSkin);
-    upperFold.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    upperFold.position.set(0, 0.016, 0.025);
-    eyeGroup.add(upperFold);
-
-    // Lower Eyelid Fold
-    const lowerFoldGeo = new THREE.TorusGeometry(0.078, 0.0055, 10, 28, Math.PI * 0.78);
-    lowerFoldGeo.scale(1.18, 0.78, 1.0);
-    const lowerFold = new THREE.Mesh(lowerFoldGeo, this.matSkin);
-    lowerFold.rotation.z = isLeft ? 0.08 : -0.08;
-    lowerFold.position.set(0, -0.015, 0.023);
-    eyeGroup.add(lowerFold);
-
-    // Upper Eyelash Fringe (Dense dark lash base)
-    const lashGeo = new THREE.TorusGeometry(0.082, 0.0055, 8, 30, Math.PI * 0.88);
-    lashGeo.scale(1.23, 0.82, 1.0);
-    const lash = new THREE.Mesh(lashGeo, this.matEyelash);
-    lash.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    lash.position.set(0, 0.018, 0.027);
-    eyeGroup.add(lash);
-
-    // 10 Individual Upper Eyelash Cilia (Curving outward and upward naturally)
-    for (let li = 0; li < 10; li++) {
-      const t = (li / 9) * Math.PI * 0.86 + Math.PI * 0.07;
-      const lx = Math.cos(t + Math.PI) * 0.082 * 1.23;
-      const ly = Math.sin(t + Math.PI) * 0.082 * 0.82 + 0.018;
-      const lashLength = 0.014 + (li % 3) * 0.003;
-      const lashSpike = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0003, 0.0016, lashLength, 4),
-        this.matEyelash
-      );
-      lashSpike.position.set(lx, ly, 0.030);
-      lashSpike.rotation.z = t + Math.PI + (isLeft ? 0.08 : -0.08);
-      lashSpike.rotation.x = -0.32 - (li % 3) * 0.06;
-      eyeGroup.add(lashSpike);
-    }
-
-    // Lower Eyelash Waterline & Fine Lower Lashes
-    const lowerLashGeo = new THREE.TorusGeometry(0.077, 0.0025, 8, 24, Math.PI * 0.76);
-    lowerLashGeo.scale(1.18, 0.78, 1.0);
-    const lowerLash = new THREE.Mesh(lowerLashGeo, this.matSkinShadow);
-    lowerLash.rotation.z = isLeft ? 0.08 : -0.08;
-    lowerLash.position.set(0, -0.016, 0.024);
-    eyeGroup.add(lowerLash);
-
-    // 8 Individual Lower Eyelash Cilia
-    for (let lli = 0; lli < 8; lli++) {
-      const lt = (lli / 7) * Math.PI * 0.74 + Math.PI * 0.13;
-      const llx = Math.cos(lt) * 0.077 * 1.18;
-      const lly = -Math.sin(lt) * 0.077 * 0.78 - 0.016;
-      const lowerLashSpike = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0002, 0.0012, 0.009 + (lli % 2) * 0.003, 4),
-        this.matEyelash
-      );
-      lowerLashSpike.position.set(llx, lly, 0.026);
-      lowerLashSpike.rotation.z = lt + (isLeft ? 0.08 : -0.08);
-      lowerLashSpike.rotation.x = 0.28;
-      eyeGroup.add(lowerLashSpike);
-    }
-
-    // ── 8. SUPRATARSAL CREASE & SUB-BROW SHADOW ──────────────────────────────
-    // Supratarsal Crease (Classic human double-eyelid fold)
-    const creaseGeo = new THREE.TorusGeometry(0.092, 0.0065, 12, 28, Math.PI * 0.84);
-    creaseGeo.scale(1.26, 0.82, 1.0);
-    const crease = new THREE.Mesh(creaseGeo, this.matSkinShadow);
-    crease.rotation.z = Math.PI + (isLeft ? 0.08 : -0.08);
-    crease.position.set(0, 0.038, 0.025);
-    eyeGroup.add(crease);
-
-    // Sub-Brow Shadow (Soft anatomical hollowness under supraorbital rim)
-    const subBrowGeo = new THREE.SphereGeometry(0.060, 14, 14);
-    subBrowGeo.scale(1.6, 0.38, 0.45);
-    const subBrow = new THREE.Mesh(subBrowGeo, this.matSkinShadow);
-    subBrow.position.set(0, 0.058, 0.010);
-    eyeGroup.add(subBrow);
-
-    // ── 9. BLINKING EYELID SHUTTER ────────────────────────────────────────────
-    // Cleanly sweeps down over the eyeball globe during natural blinks
-    const lidGeo = new THREE.SphereGeometry(0.096, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.52);
-    const eyelid = new THREE.Mesh(lidGeo, this.matSkin);
-    eyelid.position.set(0, 0, -0.058);
-    eyelid.rotation.x = -Math.PI / 2; // Default open
+    // ── 4. SCULPTED WRAPPING UPPER & LOWER EYELIDS (ZERO FLOATING TORUS/SPIKES) ──
+    // Animated upper eyelid spherical shell wrapping closely over eyeball (r=0.0568)
+    const upperLidGeo = new THREE.SphereGeometry(0.0568, 30, 18, 0, Math.PI * 2, 0, Math.PI * 0.48);
+    const eyelid = new THREE.Mesh(upperLidGeo, this.matSkin);
+    eyelid.rotation.x = -Math.PI * 0.44; // Default open resting eyelid drape
     eyeGroup.add(eyelid);
 
-    // ── 10. HIGH-DEFINITION PORTRAIT STUDIO EYE LIGHT ─────────────────────────
-    // Soft warm studio illumination for clear, lifelike catchlights without neon glare
-    const eyeLight = new THREE.PointLight(0xfff6ed, 0.28, 1.6);
-    eyeLight.position.set(0, 0.02, 0.16);
+    // Subtle natural upper & lower lash line arcs curving neatly over eyelid rims
+    const buildLashArc = (pts, rad, mat) => this._buildTaperedRibbon(pts, rad * 0.45, rad, rad * 0.40, 1.25, 14, 6);
+
+    const upperLidRim = new THREE.Mesh(
+      this._buildTaperedRibbon(
+        [
+          [isLeft ? 0.044 : -0.044, -0.003, 0.034],
+          [isLeft ? 0.022 : -0.022, 0.017, 0.051],
+          [0.0, 0.021, 0.054],
+          [isLeft ? -0.024 : 0.024, 0.017, 0.050],
+          [isLeft ? -0.046 : 0.046, 0.002, 0.032]
+        ],
+        0.003, 0.0045, 0.0025, 1.35, 16, 6
+      ),
+      this.matSkin
+    );
+    eyeGroup.add(upperLidRim);
+
+    const upperLashLine = new THREE.Mesh(
+      buildLashArc(
+        [
+          [isLeft ? 0.042 : -0.042, -0.002, 0.036],
+          [isLeft ? 0.020 : -0.020, 0.015, 0.0525],
+          [0.0, 0.019, 0.0555],
+          [isLeft ? -0.022 : 0.022, 0.015, 0.0515],
+          [isLeft ? -0.045 : 0.045, 0.002, 0.034]
+        ],
+        0.0020,
+        this.matEyelash
+      ),
+      this.matEyelash
+    );
+    eyeGroup.add(upperLashLine);
+
+    // Subtle soft lower eyelid margin hugging bottom of eyeball
+    const lowerLidCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0562, 26, 14, 0, Math.PI * 2, Math.PI * 0.60, Math.PI * 0.40),
+      this.matSkin
+    );
+    lowerLidCap.rotation.x = 0.16;
+    eyeGroup.add(lowerLidCap);
+
+    const lowerLidRim = new THREE.Mesh(
+      this._buildTaperedRibbon(
+        [
+          [isLeft ? 0.042 : -0.042, -0.004, 0.035],
+          [isLeft ? 0.018 : -0.018, -0.016, 0.050],
+          [0.0, -0.018, 0.0535],
+          [isLeft ? -0.022 : 0.022, -0.015, 0.049],
+          [isLeft ? -0.044 : 0.044, -0.002, 0.033]
+        ],
+        0.0025, 0.0038, 0.002, 1.3, 14, 6
+      ),
+      this.matSkin
+    );
+    eyeGroup.add(lowerLidRim);
+
+    // ── 5. SOFT STUDIO EYE LIGHT ───────────────────────────────────────────
+    const eyeLight = new THREE.PointLight(0xfff6ed, 0.16, 1.2);
+    eyeLight.position.set(0, 0.02, 0.14);
     eyeGroup.add(eyeLight);
 
     if (isLeft) this.leftEyeLight = eyeLight;
@@ -2224,7 +1884,7 @@ class Robot3D {
 
     eyeGroup.userData = {
       eyelid: eyelid,
-      gazeGroup: gazeGroup,
+      gazeGroup: irisHolder,
       pupil: gazeGroup,
       pupilCore: pupilObsidian,
       irisDisk: irisDisk,
@@ -2238,47 +1898,31 @@ class Robot3D {
 
   createEyebrow(xPos, isLeft) {
     const brow = new THREE.Group();
-    brow.position.set(xPos, 0.205, 0.432);
+    brow.position.set(xPos, 0.172, 0.398);
 
-    // Groomed Natural Masculine Eyebrow:
-    // 1. Head (Medial end at glabella: thicker, angled slightly upward)
-    const headGeo = new THREE.CylinderGeometry(0.018, 0.016, 0.076, 14);
-    headGeo.scale(1.0, 1.0, 0.65);
-    const head = new THREE.Mesh(headGeo, this.matEyebrow);
-    head.position.set(isLeft ? 0.065 : -0.065, -0.008, 0.010);
-    head.rotation.z = isLeft ? 1.42 : -1.42;
-    head.rotation.y = isLeft ? -0.14 : 0.14;
-    brow.add(head);
+    // Natural Sculpted Hair-Strand Masculine Eyebrow conforming along brow arch
+    const sign = isLeft ? 1 : -1;
+    const mainBrowGeo = this._buildTaperedRibbon(
+      [
+        [sign * 0.062, -0.006, 0.014],
+        [sign * 0.024, 0.005, 0.016],
+        [-sign * 0.018, 0.007, 0.006],
+        [-sign * 0.064, -0.009, -0.022]
+      ],
+      0.0085, 0.0075, 0.0022, 1.15, 16, 7
+    );
+    brow.add(new THREE.Mesh(mainBrowGeo, this.matEyebrow));
 
-    // 2. Body (Central arched span over supraorbital ridge)
-    const bodyGeo = new THREE.CylinderGeometry(0.016, 0.014, 0.092, 14);
-    bodyGeo.scale(1.0, 1.0, 0.60);
-    const body = new THREE.Mesh(bodyGeo, this.matEyebrow);
-    body.position.set(0, 0.003, 0.004);
-    body.rotation.z = isLeft ? 1.54 : -1.54;
-    brow.add(body);
-
-    // 3. Tail (Lateral tapering end extending toward temple)
-    const tailGeo = new THREE.CylinderGeometry(0.012, 0.005, 0.074, 12);
-    tailGeo.scale(1.0, 1.0, 0.55);
-    const tail = new THREE.Mesh(tailGeo, this.matEyebrow);
-    tail.position.set(isLeft ? -0.072 : 0.072, -0.013, -0.012);
-    tail.rotation.z = isLeft ? 1.80 : -1.80;
-    tail.rotation.y = isLeft ? 0.22 : -0.22;
-    brow.add(tail);
-
-    // 4. Follicular Layer: 6 Delicate Brow Hair Tufts for Genuine Hair Texture
-    const tuftOffsets = isLeft
-      ? [0.06, 0.035, 0.01, -0.02, -0.045, -0.07]
-      : [-0.06, -0.035, -0.01, 0.02, 0.045, 0.07];
-    tuftOffsets.forEach((tx, ti) => {
-      const tuftGeo = new THREE.CylinderGeometry(0.0010, 0.0022, 0.018 - ti * 0.0015, 4);
-      const tuft = new THREE.Mesh(tuftGeo, this.matEyebrow);
-      tuft.position.set(tx, 0.002 + ti * 0.001, 0.012 - ti * 0.002);
-      tuft.rotation.z = isLeft ? (1.40 + ti * 0.08) : -(1.40 + ti * 0.08);
-      tuft.rotation.y = isLeft ? -0.15 + ti * 0.06 : 0.15 - ti * 0.06;
-      brow.add(tuft);
-    });
+    const highlightBrowGeo = this._buildTaperedRibbon(
+      [
+        [sign * 0.056, -0.002, 0.016],
+        [sign * 0.016, 0.007, 0.017],
+        [-sign * 0.026, 0.006, 0.006],
+        [-sign * 0.058, -0.006, -0.018]
+      ],
+      0.006, 0.0055, 0.0018, 1.1, 14, 6
+    );
+    brow.add(new THREE.Mesh(highlightBrowGeo, this.matHairDeep));
 
     return brow;
   }
