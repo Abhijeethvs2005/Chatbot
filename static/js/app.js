@@ -97,7 +97,87 @@ document.addEventListener("DOMContentLoaded", () => {
   const dbStatusLabel = document.getElementById("db-status-label");
   const kaggleCountLabel = document.getElementById("kaggle-count-label");
 
-  const sanitizeSecret = (s) => (s || "").trim().replace(/^["']|["']$/g, "").trim();
+  if (window.mermaid && !window.__axiomMermaidReady) {
+    try {
+      window.mermaid.initialize({
+        startOnLoad: false,
+        theme: "dark",
+        securityLevel: "strict",
+        themeVariables: {
+          primaryColor: "#1e293b",
+          primaryTextColor: "#f8fafc",
+          primaryBorderColor: "#38bdf8",
+          lineColor: "#38bdf8",
+          secondaryColor: "#0f172a",
+          tertiaryColor: "#1e1b4b"
+        }
+      });
+      window.__axiomMermaidReady = true;
+    } catch (e) {}
+  }
+
+  let _mermaidSeq = 0;
+  function buildVideoCardHtml(storyboardObj) {
+    const encoded = escapeHtml(JSON.stringify(storyboardObj));
+    const titleText = escapeHtml((storyboardObj && storyboardObj.title) ? storyboardObj.title : "Self-Generated Concept Video");
+    return `
+      <figure class="chat-video-card" data-storyboard="${encoded}">
+        <div class="chat-video-header">
+          <span>🎬 ${titleText}</span>
+          <span>Auto-Generated Video</span>
+        </div>
+        <canvas class="axiom-video-canvas" width="640" height="360"></canvas>
+        <div class="video-controls-bar">
+          <button class="video-ctrl-btn video-play-btn" type="button">⏸ Pause</button>
+          <button class="video-ctrl-btn video-replay-btn" type="button">↺ Replay</button>
+          <input class="video-scrubber" type="range" min="0" max="100" value="0" aria-label="Video timeline">
+          <span class="video-time-label">0s / 10s</span>
+          <button class="video-ctrl-btn video-export-btn" type="button" title="Record & download real .webm video">💾 Make .webm Video</button>
+        </div>
+        <div class="video-exported-wrap" style="display: none;"></div>
+      </figure>
+    `;
+  }
+
+  async function renderDiagrams(container) {
+    if (!container) return;
+    const nodes = container.querySelectorAll(".mermaid:not([data-mermaid-rendered])");
+    for (const node of nodes) {
+      node.setAttribute("data-mermaid-rendered", "pending");
+      const rawSrc = (node.textContent || "").trim();
+      const card = node.closest(".diagram-card");
+      if (card && rawSrc) card.dataset.mermaidSrc = rawSrc;
+      if (!rawSrc || !window.mermaid) {
+        node.innerHTML = `<pre class="diagram-fallback">${escapeHtml(rawSrc)}</pre>`;
+        node.setAttribute("data-mermaid-rendered", "fallback");
+        continue;
+      }
+      const id = `axiom-mmd-${Date.now()}-${++_mermaidSeq}`;
+      try {
+        const res = await window.mermaid.render(id, rawSrc);
+        node.innerHTML = res.svg;
+        if (typeof res.bindFunctions === "function") res.bindFunctions(node);
+        node.setAttribute("data-mermaid-rendered", "ok");
+      } catch (err) {
+        const orphan = document.getElementById("d" + id) || document.getElementById(id);
+        if (orphan && orphan.parentNode) orphan.parentNode.removeChild(orphan);
+        node.innerHTML = `<pre class="diagram-fallback">${escapeHtml(rawSrc)}</pre>`;
+        node.setAttribute("data-mermaid-rendered", "fallback");
+      }
+    }
+
+    if (window.AxiomVideoStudio) {
+      const videoCards = container.querySelectorAll(".chat-video-card:not([data-video-mounted])");
+      for (const vc of videoCards) {
+        const rawSb = vc.getAttribute("data-storyboard");
+        if (rawSb) window.AxiomVideoStudio.mount(vc, rawSb);
+      }
+    }
+  }
+
+  function sanitizeSecret(s) {
+    return (s || "").trim().replace(/^["']|["']$/g, "").trim();
+  }
   const isGeminiKey = (k) => !!k && (k.startsWith("AIza") || (k.startsWith("AQ.") && k.length > 20));
 
   let customApiKey = sanitizeSecret(localStorage.getItem("abhi_api_key"));
@@ -108,6 +188,258 @@ document.addEventListener("DOMContentLoaded", () => {
   let serverHasGemini = false;
   let serverHasSupabase = false;
   const conversationHistory = [];
+
+  // Multi-Chat Separate Conversations Store + Live World Permission
+  const chatThreadsListEl = document.getElementById("chat-threads-list");
+  const newChatBtn = document.getElementById("new-chat-btn");
+  const deleteChatBtn = document.getElementById("delete-chat-btn");
+  const liveWorldBtn = document.getElementById("live-world-btn");
+  const LIVE_WORLD_KEY = "axiom_live_world";
+  let allowLiveWorld = localStorage.getItem(LIVE_WORLD_KEY) !== "false";
+
+  function syncLiveWorldUI() {
+    if (!liveWorldBtn) return;
+    liveWorldBtn.classList.toggle("active", allowLiveWorld);
+    liveWorldBtn.textContent = allowLiveWorld ? "🌍 LIVE WORLD: ON" : "🌍 LIVE WORLD: OFF";
+    liveWorldBtn.title = allowLiveWorld
+      ? "Permission Granted: Real-Time World News, Weather & Live Updates (Click to pause)"
+      : "Live World Updates Paused (Click to grant permission)";
+  }
+
+  if (liveWorldBtn) {
+    syncLiveWorldUI();
+    liveWorldBtn.addEventListener("click", () => {
+      allowLiveWorld = !allowLiveWorld;
+      try {
+        localStorage.setItem(LIVE_WORLD_KEY, allowLiveWorld ? "true" : "false");
+      } catch (e) {}
+      syncLiveWorldUI();
+      window.AudioEngine.playClick();
+      showVoiceToast(
+        allowLiveWorld
+          ? "🌍 Live World Activities permission enabled (real-time news, weather & market feeds)"
+          : "🌍 Live World Activities paused",
+        allowLiveWorld ? "executing" : "listening",
+        2600
+      );
+      if (chatInput) chatInput.focus();
+    });
+  }
+
+  const THREADS_KEY = "axiom_chat_threads_v1";
+  const ACTIVE_THREAD_KEY = "axiom_active_chat_id_v1";
+  const defaultWelcomeHtml = chatMessages ? chatMessages.innerHTML : "";
+
+  const buildNewChatGreetingHtml = (titleLabel) => `
+    <div class="message bot-message">
+      <div class="avatar bot-avatar">🤖</div>
+      <div class="message-bubble">
+        <div class="sender-header">
+          <span class="sender-name">NOVA-AI v2.0</span>
+          <span class="model-tag">${escapeHtml(titleLabel)}</span>
+        </div>
+        <div class="message-content">
+          <p>Started a separate chat session (<strong>${escapeHtml(titleLabel)}</strong>). Its context and memory stay completely isolated from your other chats—ask anything!</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  function loadChatThreads() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(THREADS_KEY) || "null");
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch (e) {}
+    return [{
+      id: "chat-1",
+      title: "Chat 1",
+      history: [],
+      messagesHtml: defaultWelcomeHtml,
+      subject: state.subject || "General",
+      updatedAt: Date.now()
+    }];
+  }
+
+  let chatThreads = loadChatThreads();
+  let activeChatId = localStorage.getItem(ACTIVE_THREAD_KEY) || chatThreads[0].id;
+  if (!chatThreads.some((t) => t.id === activeChatId)) {
+    activeChatId = chatThreads[0].id;
+  }
+
+  function persistChatThreads() {
+    try {
+      localStorage.setItem(THREADS_KEY, JSON.stringify(chatThreads));
+      localStorage.setItem(ACTIVE_THREAD_KEY, activeChatId);
+    } catch (e) {
+      // If storage quota is tight, trim oldest inactive HTML snapshots
+      try {
+        const trimmed = chatThreads.map((t) =>
+          t.id === activeChatId ? t : { ...t, messagesHtml: t.messagesHtml.slice(-6000) }
+        );
+        localStorage.setItem(THREADS_KEY, JSON.stringify(trimmed));
+        localStorage.setItem(ACTIVE_THREAD_KEY, activeChatId);
+      } catch (e2) {}
+    }
+  }
+
+  function renderChatThreadsBar() {
+    if (!chatThreadsListEl) return;
+    chatThreadsListEl.innerHTML = chatThreads.map((t) => {
+      const isActive = t.id === activeChatId;
+      return `<button class="chat-thread-pill${isActive ? " active" : ""}" data-chat-id="${escapeHtml(t.id)}" title="${escapeHtml(t.title)}"><span>💬 ${escapeHtml(t.title)}</span><span class="chat-thread-close" data-close-chat="${escapeHtml(t.id)}" title="Delete chat">&times;</span></button>`;
+    }).join("");
+  }
+
+  function saveActiveChatState(latestUserText = "") {
+    const thread = chatThreads.find((t) => t.id === activeChatId);
+    if (!thread) return;
+    if (chatMessages) thread.messagesHtml = chatMessages.innerHTML;
+    thread.history = conversationHistory.slice(-16);
+    thread.subject = state.subject;
+    thread.updatedAt = Date.now();
+    if (latestUserText && /^Chat \d+$/.test(thread.title)) {
+      const cleanTitle = latestUserText.replace(/\s+/g, " ").trim();
+      if (cleanTitle) {
+        thread.title = cleanTitle.length > 22 ? cleanTitle.slice(0, 22) + "…" : cleanTitle;
+        renderChatThreadsBar();
+      }
+    }
+    persistChatThreads();
+  }
+
+  function switchChatThread(targetId) {
+    if (!targetId || targetId === activeChatId) return;
+    saveActiveChatState();
+    const target = chatThreads.find((t) => t.id === targetId);
+    if (!target) return;
+
+    if (window.AudioEngine && typeof window.AudioEngine.stopSpeaking === "function") {
+      window.AudioEngine.stopSpeaking();
+    }
+    activeChatId = target.id;
+    conversationHistory.splice(0, conversationHistory.length, ...(Array.isArray(target.history) ? target.history : []));
+    if (chatMessages) {
+      chatMessages.innerHTML = target.messagesHtml || buildNewChatGreetingHtml(target.title);
+      MathGrapher.renderMath(chatMessages);
+      renderDiagrams(chatMessages);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    renderChatThreadsBar();
+    persistChatThreads();
+    if (chatInput) chatInput.focus();
+  }
+
+  function createNewChatThread() {
+    saveActiveChatState();
+    if (window.AudioEngine && typeof window.AudioEngine.stopSpeaking === "function") {
+      window.AudioEngine.stopSpeaking();
+    }
+    const nextNum = chatThreads.length + 1;
+    const newId = `chat-${Date.now()}`;
+    const label = `Chat ${nextNum}`;
+    const newThread = {
+      id: newId,
+      title: label,
+      history: [],
+      messagesHtml: buildNewChatGreetingHtml(label),
+      subject: state.subject || "General",
+      updatedAt: Date.now()
+    };
+    chatThreads.push(newThread);
+    activeChatId = newId;
+    conversationHistory.splice(0, conversationHistory.length);
+    if (chatMessages) {
+      chatMessages.innerHTML = newThread.messagesHtml;
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    renderChatThreadsBar();
+    persistChatThreads();
+    window.AudioEngine.playClick();
+    if (chatInput) chatInput.focus();
+  }
+
+  function deleteChatThread(targetId) {
+    const idToDelete = targetId || activeChatId;
+    const idx = chatThreads.findIndex((t) => t.id === idToDelete);
+    if (idx === -1) return;
+
+    if (window.AudioEngine && typeof window.AudioEngine.stopSpeaking === "function") {
+      window.AudioEngine.stopSpeaking();
+    }
+
+    fetch(`/api/history?session_id=${encodeURIComponent(idToDelete)}`, { method: "DELETE" }).catch(() => {});
+
+    if (chatThreads.length <= 1) {
+      const freshId = `chat-${Date.now()}`;
+      const freshThread = {
+        id: freshId,
+        title: "Chat 1",
+        history: [],
+        messagesHtml: buildNewChatGreetingHtml("Chat 1"),
+        subject: state.subject || "General",
+        updatedAt: Date.now()
+      };
+      chatThreads = [freshThread];
+      activeChatId = freshId;
+      conversationHistory.splice(0, conversationHistory.length);
+      if (chatMessages) {
+        chatMessages.innerHTML = freshThread.messagesHtml;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+    } else {
+      chatThreads.splice(idx, 1);
+      if (idToDelete === activeChatId) {
+        const nextThread = chatThreads[Math.max(0, idx - 1)] || chatThreads[0];
+        activeChatId = nextThread.id;
+        conversationHistory.splice(0, conversationHistory.length, ...(Array.isArray(nextThread.history) ? nextThread.history : []));
+        if (chatMessages) {
+          chatMessages.innerHTML = nextThread.messagesHtml || buildNewChatGreetingHtml(nextThread.title);
+          MathGrapher.renderMath(chatMessages);
+          renderDiagrams(chatMessages);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+      }
+    }
+    renderChatThreadsBar();
+    persistChatThreads();
+    window.AudioEngine.playClick();
+    showVoiceToast("🗑️ Chat deleted", "listening", 1800);
+    if (chatInput) chatInput.focus();
+  }
+
+  // Restore active thread on page load
+  (function initChatThreadsUI() {
+    const activeThread = chatThreads.find((t) => t.id === activeChatId) || chatThreads[0];
+    conversationHistory.splice(0, conversationHistory.length, ...(Array.isArray(activeThread.history) ? activeThread.history : []));
+    if (chatMessages && activeThread.messagesHtml) {
+      chatMessages.innerHTML = activeThread.messagesHtml;
+      MathGrapher.renderMath(chatMessages);
+      renderDiagrams(chatMessages);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    renderChatThreadsBar();
+
+    if (newChatBtn) {
+      newChatBtn.addEventListener("click", createNewChatThread);
+    }
+    if (deleteChatBtn) {
+      deleteChatBtn.addEventListener("click", () => deleteChatThread(activeChatId));
+    }
+    if (chatThreadsListEl) {
+      chatThreadsListEl.addEventListener("click", (e) => {
+        const closeEl = e.target.closest("[data-close-chat]");
+        if (closeEl) {
+          e.stopPropagation();
+          deleteChatThread(closeEl.getAttribute("data-close-chat"));
+          return;
+        }
+        const pill = e.target.closest("[data-chat-id]");
+        if (pill) {
+          switchChatThread(pill.getAttribute("data-chat-id"));
+        }
+      });
+    }
+  })();
 
   if (customApiKeyInput && customApiKey) {
     customApiKeyInput.value = customApiKey;
@@ -1564,7 +1896,7 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
-    if (/\b(?:say\s+)?(?:hello|wave|hi|hey|greet|greeting)\b/i.test(text)) {
+    if (/^(?:please\s+)?(?:say\s+)?(?:hello|wave|hi|hey|greet|greeting)(?:\s+(?:to\s+me|axiom))?[.!?]*$/i.test(text)) {
       if (robot) robot.hello(null, { silent: true });
       return {
         label: "Wave Hello",
@@ -1760,9 +2092,42 @@ document.addEventListener("DOMContentLoaded", () => {
     const transcript = rawTranscript.trim();
     const now = Date.now();
 
-    // Show live interim speech caption without executing premature/duplicate actions
+    const triggerWakeResponse = (heardText) => {
+      if (now - lastWakeWordTime < 2800) return true;
+      lastWakeWordTime = now;
+
+      if (window.AudioEngine && window.AudioEngine.playAxiomWakeChime) {
+        window.AudioEngine.playAxiomWakeChime();
+      } else if (window.AudioEngine && window.AudioEngine.playVoiceCommandChime) {
+        window.AudioEngine.playVoiceCommandChime();
+      }
+
+      if (robot) {
+        robot.setExpression("happy");
+        robot.hello(null, { silent: true });
+      }
+
+      showVoiceToast("✨ AXIOM AWAKE: Listening... Ask your question or say a command!", "listening", 4000);
+      const greeting = "Yes, I am listening! Ask me any question whenever you are ready.";
+      appendMessage("user", `🎙️ "${heardText}"`);
+      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">⚡ WAKE WORD: "HEY AXIOM" DETECTED</span><p>${greeting}</p></div>`);
+      saveActiveChatState();
+      if (window.AudioEngine) {
+        window.AudioEngine.speak("Yes, I am listening!", () => {
+          if (robot) robot.setExpression("speaking");
+        }, () => {
+          if (robot) robot.setExpression("idle");
+        }, { force: true, maxWords: 20 });
+      }
+      return true;
+    };
+
+    // Fast wake detection even on interim speech when user pauses cleanly after "Hey Axiom"
     if (!isFinal) {
       showVoiceToast(`🎙️ Hearing: "${transcript}"...`, "listening", 1400);
+      if (IS_STANDALONE_WAKE.test(transcript) && /^(?:hey|hi|ok|okay|yo)\s+/i.test(transcript)) {
+        return triggerWakeResponse(transcript);
+      }
       return false;
     }
 
@@ -1784,27 +2149,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const hasWakeWord = WAKE_WORD_MATCH.test(transcript);
 
     if (isStandaloneWake) {
-      if (now - lastWakeWordTime < 2500) return true; // Debounce rapid duplicates
-      lastWakeWordTime = now;
-
-      if (window.AudioEngine.playAxiomWakeChime) {
-        window.AudioEngine.playAxiomWakeChime();
-      } else if (window.AudioEngine.playVoiceCommandChime) {
-        window.AudioEngine.playVoiceCommandChime();
-      }
-
-      if (robot) {
-        robot.setExpression("happy");
-        robot.hello(null, { silent: true });
-      }
-
-      showVoiceToast("✨ AXIOM AWAKE: Listening carefully... Speak your question or command!", "listening", 4000);
-
-      const greeting = "Listening quietly. Ask me any question whenever you are ready.";
-
-      appendMessage("user", `🎙️ "${transcript}"`);
-      appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">⚡ WAKE WORD: "HEY AXIOM" DETECTED</span><p>${greeting}</p></div>`);
-      return true;
+      return triggerWakeResponse(transcript);
     }
 
     // 2. Strip wake word prefix if spoken as a compound phrase:
@@ -2109,7 +2454,8 @@ document.addEventListener("DOMContentLoaded", () => {
           subject: state.subject,
           mode: state.mode,
           api_key: customApiKey || null,
-          prefer_live: preferLiveAI
+          prefer_live: preferLiveAI,
+          allow_live_world: allowLiveWorld
         })
       });
 
@@ -2140,6 +2486,8 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="agent-final-output">${answerHtml}</div>
         `;
         MathGrapher.renderMath(contentEl);
+        renderDiagrams(contentEl);
+        botMsgEl.dataset.rawAnswer = data.final_answer || "";
       }
 
       // Execute Client Actions Autonomously
@@ -2171,6 +2519,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (robot) robot.smile(2500);
       updateNeuralWaveform("idle", "AI AGENT: MISSION COMPLETE");
       addXP(15);
+      saveActiveChatState(goal);
 
       if (window.AudioEngine && window.AudioEngine.voiceEnabled) {
         window.AudioEngine.speak(data.final_answer || "Task completed.");
@@ -2197,9 +2546,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Render User Message
     appendMessage("user", text);
+    saveActiveChatState(text);
+
+    // Handle explicit typed "Hey Axiom" wake call & strip wake prefix for compound prompts
+    if (IS_STANDALONE_WAKE.test(text)) {
+      if (window.AudioEngine.playAxiomWakeChime) window.AudioEngine.playAxiomWakeChime();
+      if (robot) {
+        robot.setExpression("happy");
+        robot.hello(null, { silent: true });
+      }
+      const wakeMsg = "Yes, I am listening! Ask me any question or tell me a command.";
+      showVoiceToast("⚡ Hey Axiom detected — Ready!", "executing", 3000);
+      const wakeEl = appendMessage("bot", `<div class="voice-cmd-confirmation"><span class="voice-cmd-pill">⚡ WAKE CALL: "HEY AXIOM" ACTIVE</span><p>${wakeMsg}</p></div>`);
+      wakeEl.dataset.rawAnswer = wakeMsg;
+      saveActiveChatState();
+      if (window.AudioEngine) {
+        window.AudioEngine.speak("Yes, I am listening!", () => {
+          if (robot) robot.setExpression("speaking");
+        }, () => {
+          if (robot) robot.setExpression("idle");
+        }, { force: true, maxWords: 20 });
+      }
+      return;
+    }
+
+    const strippedWakeText = WAKE_WORD_MATCH.test(text)
+      ? (text.replace(WAKE_WORD_MATCH, "").trim() || text)
+      : text;
 
     // Check if message is a direct voice / text robot operation command
-    const directCmd = matchAndExecuteVoiceCommand(text);
+    const directCmd = matchAndExecuteVoiceCommand(strippedWakeText);
     if (directCmd) {
       if (window.AudioEngine.playVoiceCommandChime) {
         window.AudioEngine.playVoiceCommandChime();
@@ -2234,9 +2610,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const startTime = performance.now();
 
-    // Check if live AI is configured & preferred
+    // Check if live AI is configured & preferred (on http/https, always try backend /api/chat when Live AI is on)
     const hasLiveKey = !!customApiKey || serverHasGemini || serverHasOpenAI;
-    const shouldBypassLocal = hasLiveKey && preferLiveAI;
+    const shouldBypassLocal = preferLiveAI && (hasLiveKey || window.location.protocol.startsWith("http"));
 
     // STEP 0: Ethical Safety Guardrail (always active) & Self-Identity (offline/preferred)
     const clientSafety = window.checkClientSafetyAndIdentity ? window.checkClientSafetyAndIdentity(text) : null;
@@ -2336,7 +2712,8 @@ document.addEventListener("DOMContentLoaded", () => {
           prefer_live: preferLiveAI,
           stream: true,
           history: conversationHistory.slice(-8),
-          session_id: "default",
+          session_id: activeChatId || "default",
+          allow_live_world: allowLiveWorld,
           supabase_url: supabaseUrl || null,
           supabase_key: supabaseKey || null
         })
@@ -2347,6 +2724,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const botMsgElement = appendMessage("bot", "");
+      botMsgElement.dataset.rawAnswer = fullText;
       const contentDiv = botMsgElement.querySelector(".message-content");
       let fullText = "";
 
@@ -2354,6 +2732,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const decoder = new TextDecoder();
       let sseBuffer = "";
       let firstChunkReceived = false;
+      let lastMathRenderAt = 0;
 
       while (true) {
         const { value, done } = await reader.read();
@@ -2376,7 +2755,11 @@ document.addEventListener("DOMContentLoaded", () => {
               if (data.chunk) {
                 fullText += data.chunk;
                 contentDiv.innerHTML = markedParse(fullText);
-                MathGrapher.renderMath(contentDiv);
+                const nowMs = performance.now();
+                if (nowMs - lastMathRenderAt > 180) {
+                  lastMathRenderAt = nowMs;
+                  MathGrapher.renderMath(contentDiv);
+                }
                 chatMessages.scrollTop = chatMessages.scrollHeight;
                 if (robot && robot.expression !== "speaking") {
                   robot.setExpression("speaking");
@@ -2384,9 +2767,14 @@ document.addEventListener("DOMContentLoaded", () => {
               }
 
               if (data.done) {
+                contentDiv.innerHTML = markedParse(fullText);
+                botMsgElement.dataset.rawAnswer = fullText;
+                MathGrapher.renderMath(contentDiv);
                 updateNeuralWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+                renderDiagrams(contentDiv);
                 if (window.AudioEngine && window.AudioEngine.voiceEnabled && fullText) {
                   const sentences = fullText
+                    .replace(/```[\s\S]*?```/g, " ")
                     .replace(/###[^\n]*\n/g, "")
                     .replace(/[*_#`$]/g, "")
                     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
@@ -2419,11 +2807,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       updateNeuralWaveform("idle", "NEURAL AUDIO ENGINE: READY");
-      if (fullText.trim()) {
+      const trimmedFull = fullText.trim();
+      if (trimmedFull && !trimmedFull.startsWith("> ⚠️ **Gemini API Notice**")) {
         conversationHistory.push({ role: "user", content: text });
-        conversationHistory.push({ role: "assistant", content: fullText.trim() });
+        conversationHistory.push({ role: "assistant", content: trimmedFull });
         if (conversationHistory.length > 16) conversationHistory.splice(0, conversationHistory.length - 16);
       }
+      saveActiveChatState();
       addXP(10);
     } catch (err) {
       console.warn("Backend API not reachable, evaluating standalone fallback options:", err);
@@ -2513,10 +2903,7 @@ In **${inferredSubject}**, answering **"${escapeHtml(text)}"** requires evaluati
 3. **Validate Units & Boundary Conditions**: Ensure that all variables have consistent units and adhere to conservation laws.
 
 #### 💡 Student Mental Model
-> Treat academic problem-solving like an engineering blueprint: master the foundational premise first, and the calculations follow naturally.
-
-#### ⚠️ High-Frequency Exam Trap
-Always double check starting assumptions, sign conventions, and ensure units are converted to standard SI before executing calculations!`;
+> Treat academic problem-solving like an engineering blueprint: master the foundational premise first, and the calculations follow naturally.`;
 
       const botMsgElement = appendMessage("bot", "");
       streamTextToElement(botMsgElement, markedParse(fallbackMsg), () => {
@@ -2530,15 +2917,26 @@ Always double check starting assumptions, sign conventions, and ensure units are
 
   // Direct client-side call to Google Gemini API when running standalone without backend
   async function callDirectFromGemini(userMsg, key, subject, mode, startTime) {
+    const stylePool = [
+      "Diagram-First Walkthrough (start with a focused mermaid diagram, then explain each component concisely)",
+      "Comparison & Distinctions (Markdown table highlighting key differences + crisp rule of thumb)",
+      "Solved Step-by-Step Breakdown (numbered reasoning or KaTeX equations leading to the exact answer)",
+      "Direct Answer First + Concrete Worked Example (give the sharp answer immediately, then illustrate)",
+      "Intuition-First Analogy + Mechanism (relatable mental model mapped cleanly onto real mechanics)"
+    ];
+    const suggestedStyle = stylePool[(conversationHistory.length >> 1) % stylePool.length];
     const modeHint =
       mode === "eli5"
         ? "Explain simply as if to a beginner (ELI5) with an intuitive everyday analogy."
-        : mode === "exam_prep"
-        ? "Provide exam-ready rigor, exact definitions, formulas, and common pitfalls."
-        : "Answer clearly, directly, and accurately, adapting depth naturally to what the user asked.";
-    const sysPrompt = `You are Axiom, an intelligent, friendly, highly accurate 3D AI companion created by Abhijeeth V S. Understand the user's exact question intent and answer accurately. Subject: ${subject}. Mode: ${mode} (${modeHint}). Use clean Markdown, code blocks, and KaTeX ($...$) where helpful.`;
+        : "Vary your presentation naturally and avoid repeating a single fixed template across turns.";
+    const sysPrompt =
+      `You are Axiom, an ultra-accurate AI companion created by Abhijeeth V S. Subject: ${subject}. Mode: ${mode} (${modeHint}) ` +
+      `Jump straight into the answer without self-introductions unless asked who you are. ` +
+      `ACCURACY: Verify math, units, code edge cases, dates, and scientific facts carefully before answering; never invent facts. ` +
+      `DIAGRAMS: Whenever the user asks for a diagram/flowchart/architecture/cycle OR a visual clarifies the concept, include a specific valid Mermaid v10 diagram inside \`\`\`mermaid ... \`\`\` (use flowchart TD/LR, sequenceDiagram, stateDiagram-v2, classDiagram, or erDiagram; quote node labels with parentheses/colons like A["Node (x)"]; no HTML tags or custom style/classDef colors) alongside the explanation. ` +
+      `VARIETY: Do NOT repeat the same section structure every time—prefer whichever structure best fits the question (current rotation hint if fitting: ${suggestedStyle}). Use Markdown tables, code blocks, lists, and KaTeX ($...$ / $$...$$) naturally.`;
 
-    const contents = conversationHistory.slice(-8).map((turn) => ({
+    const contents = conversationHistory.slice(-10).map((turn) => ({
       role: turn.role === "assistant" ? "model" : "user",
       parts: [{ text: (turn.content || "").slice(0, 3000) }]
     }));
@@ -2547,7 +2945,7 @@ Always double check starting assumptions, sign conventions, and ensure units are
     const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
     for (const modelName of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
-      const genCfg = { temperature: 0.25, maxOutputTokens: 4096 };
+      const genCfg = { temperature: 0.35, maxOutputTokens: 4096 };
       if (modelName.includes("2.5")) genCfg.thinkingConfig = { thinkingBudget: 512 };
       const payload = { systemInstruction: { parts: [{ text: sysPrompt }] }, contents, generationConfig: genCfg };
 
@@ -2569,12 +2967,15 @@ Always double check starting assumptions, sign conventions, and ensure units are
       const elapsed = Math.round((performance.now() - startTime) * 10) / 10;
       updateLatencyBadge(elapsed, `Google Gemini (${modelName})`);
       const botMsgElement = appendMessage("bot", "");
+      botMsgElement.dataset.rawAnswer = fullText;
       const contentDiv = botMsgElement.querySelector(".message-content");
       contentDiv.innerHTML = markedParse(fullText);
       MathGrapher.renderMath(contentDiv);
+      renderDiagrams(contentDiv);
       chatMessages.scrollTop = chatMessages.scrollHeight;
       conversationHistory.push({ role: "user", content: userMsg });
       conversationHistory.push({ role: "assistant", content: fullText });
+      saveActiveChatState();
       if (robot) robot.setExpression("idle");
       return true;
     }
@@ -2583,7 +2984,7 @@ Always double check starting assumptions, sign conventions, and ensure units are
 
   // Direct client-side streaming from OpenAI API (CORS supported)
   async function streamDirectFromOpenAI(userMsg, key, subject, mode, startTime) {
-    const sysPrompt = `You are NOVA-AI v2.0, an ultra-fast, next-gen cybernetic AI study companion created by Abhijeeth. Subject: ${subject}. Mode: ${mode}. Format answers with: 1. Core summary, 2. Step-by-step breakdown with KaTeX math ($...$), 3. Intuitive analogy, 4. Exam pitfall.`;
+    const sysPrompt = `You are NOVA-AI v2.0, an ultra-fast, next-gen cybernetic AI study companion created by Abhijeeth. Subject: ${subject}. Mode: ${mode}. Format answers with: 1. Core summary, 2. Step-by-step breakdown with KaTeX math ($...$), 3. Intuitive analogy.`;
 
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -2645,6 +3046,8 @@ Always double check starting assumptions, sign conventions, and ensure units are
       }
     }
 
+    renderDiagrams(contentDiv);
+    botMsgElement.dataset.rawAnswer = fullText;
     if (robot) robot.setExpression("idle");
     return true;
   }
@@ -2709,10 +3112,164 @@ Always double check starting assumptions, sign conventions, and ensure units are
     `;
   }
 
+  async function copyTextToClipboard(str, btn, origText) {
+    if (!str) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(str);
+        copied = true;
+      }
+    } catch (e) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = str;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (e2) {}
+    }
+    if (btn && copied) {
+      btn.textContent = "✓ Copied!";
+      setTimeout(() => {
+        btn.textContent = origText;
+      }, 1500);
+    }
+  }
+
+  // Delegated click handler once on chatMessages (works across restored separate chats too)
+  if (chatMessages) {
+    chatMessages.addEventListener("click", (e) => {
+      const diagVideoBtn = e.target.closest(".diagram-video-btn");
+      if (diagVideoBtn && window.AxiomVideoStudio) {
+        const dCard = diagVideoBtn.closest(".diagram-card");
+        const mmdSrc = (dCard && (dCard.dataset.mermaidSrc || dCard.querySelector(".diagram-fallback")?.textContent)) || "";
+        if (dCard && mmdSrc) {
+          const existing = dCard.nextElementSibling;
+          if (existing && existing.classList.contains("chat-video-card")) {
+            existing.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            return;
+          }
+          const headingEl = dCard.closest(".message-content")?.querySelector("h3, h4");
+          const titleHint = headingEl ? headingEl.textContent.trim() : "Diagram Animation";
+          const sb = window.AxiomVideoStudio.storyboardFromMermaid(mmdSrc, titleHint);
+          dCard.insertAdjacentHTML("afterend", buildVideoCardHtml(sb));
+          const createdCard = dCard.nextElementSibling;
+          if (createdCard) window.AxiomVideoStudio.mount(createdCard, sb);
+          diagVideoBtn.textContent = "✓ Video Playing";
+        }
+        return;
+      }
+
+      const imgEl = e.target.closest(".chat-image-frame img");
+      if (imgEl) {
+        const src = imgEl.getAttribute("src");
+        const alt = imgEl.getAttribute("alt") || "Visual Preview";
+        if (src) {
+          const lb = document.createElement("div");
+          lb.className = "axiom-img-lightbox";
+          lb.innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"><div class="axiom-img-lightbox-caption">${escapeHtml(alt)} (click anywhere to close)</div>`;
+          const closeLb = () => lb.remove();
+          lb.addEventListener("click", closeLb);
+          document.body.appendChild(lb);
+        }
+        return;
+      }
+
+      const codeCopyBtn = e.target.closest(".code-copy-btn");
+      if (codeCopyBtn) {
+        const codeBlock = codeCopyBtn.closest(".code-block");
+        const codeEl = codeBlock ? codeBlock.querySelector("pre code") : null;
+        if (codeEl) {
+          copyTextToClipboard(codeEl.textContent || "", codeCopyBtn, "📋 Copy Code");
+        }
+        return;
+      }
+
+      const msgDiv = e.target.closest(".message");
+      if (!msgDiv) return;
+
+      const msgCopyBtn = e.target.closest(".msg-copy-btn");
+      if (msgCopyBtn) {
+        const contentEl = msgDiv.querySelector(".message-content");
+        let textToCopy = msgDiv.dataset.rawAnswer || "";
+        if (!textToCopy && contentEl) {
+          const clone = contentEl.cloneNode(true);
+          clone.querySelectorAll(".katex-mathml, .code-copy-btn, .action-buttons, .agent-trace-header").forEach((el) => el.remove());
+          textToCopy = (clone.innerText || clone.textContent || "").trim();
+        }
+        copyTextToClipboard(textToCopy, msgCopyBtn, "📋 Copy");
+        return;
+      }
+
+      const speakBtn = e.target.closest(".msg-speak-btn");
+      if (speakBtn) {
+        if (speakBtn.dataset.speaking === "true") {
+          if (window.AudioEngine && typeof window.AudioEngine.stopSpeaking === "function") {
+            window.AudioEngine.stopSpeaking();
+          }
+          speakBtn.dataset.speaking = "false";
+          speakBtn.textContent = "🔊 Speak";
+          if (robot) robot.setExpression("idle");
+          return;
+        }
+
+        const contentEl = msgDiv.querySelector(".message-content");
+        if (contentEl && window.AudioEngine) {
+          const clone = contentEl.cloneNode(true);
+          clone.querySelectorAll(".diagram-card, .chat-image-card, .chat-video-card, .code-block, .katex-mathml, .agent-trace-card, .action-buttons").forEach((el) => el.remove());
+          const rawText = (clone.innerText || clone.textContent || "").replace(/\s+/g, " ").trim();
+          if (rawText) {
+            document.querySelectorAll(".msg-speak-btn[data-speaking='true']").forEach((btn) => {
+              btn.dataset.speaking = "false";
+              btn.textContent = "🔊 Speak";
+            });
+            speakBtn.dataset.speaking = "true";
+            speakBtn.textContent = "⏹ Stop";
+            window.AudioEngine.speak(
+              rawText.slice(0, 1400),
+              () => {
+                if (robot) robot.setExpression("speaking");
+              },
+              () => {
+                speakBtn.dataset.speaking = "false";
+                speakBtn.textContent = "🔊 Speak";
+                if (robot) robot.setExpression("idle");
+              },
+              { force: true, maxWords: 180 }
+            );
+          }
+        }
+        return;
+      }
+
+      if (e.target.classList.contains("quiz-trigger-btn")) {
+        const topicId = e.target.dataset.topicId;
+        const topic = window.ACADEMIC_TOPICS.find((t) => t.id === topicId) || msgDiv._rawTopic;
+        if (topic && topic.quiz) {
+          openQuizModal(topic);
+        }
+        return;
+      }
+
+      if (e.target.classList.contains("save-note-btn")) {
+        const title = e.target.dataset.title;
+        saveNote(title, msgDiv.querySelector(".message-content").innerHTML);
+        e.target.textContent = "✓ Saved to Notes!";
+        e.target.disabled = true;
+      }
+    });
+  }
+
   // 12. Append Chat Message to UI
   function appendMessage(sender, text, rawTopic = null, isHtml = false) {
     const msgDiv = document.createElement("div");
     msgDiv.className = `message ${sender}-message`;
+    msgDiv._rawTopic = rawTopic;
 
     if (sender === "user") {
       msgDiv.innerHTML = `
@@ -2729,44 +3286,14 @@ Always double check starting assumptions, sign conventions, and ensure units are
           <div class="sender-header">
             <span class="sender-name">NOVA-AI v2.0</span>
             <span class="model-tag">Gen-2 Quantum AI Core</span>
-            <button class="msg-speak-btn" title="Speak this response aloud">🔊 Speak</button>
+            <div class="msg-header-actions">
+              <button class="msg-copy-btn" type="button" title="Copy full answer">📋 Copy</button>
+              <button class="msg-speak-btn" type="button" title="Speak this response aloud">🔊 Speak</button>
+            </div>
           </div>
           <div class="message-content">${text}</div>
         </div>
       `;
-
-      // Delegate Quiz Trigger Button and Speak Button
-      msgDiv.addEventListener("click", (e) => {
-        if (e.target.classList.contains("msg-speak-btn")) {
-          const contentEl = msgDiv.querySelector(".message-content");
-          if (contentEl && window.AudioEngine) {
-            const rawText = contentEl.innerText || contentEl.textContent || "";
-            const cleanSnippet = rawText.slice(0, 350).trim();
-            if (cleanSnippet) {
-              window.AudioEngine.speak(cleanSnippet, () => {
-                if (robot) robot.setExpression("speaking");
-              }, () => {
-                if (robot) robot.setExpression("idle");
-              });
-            }
-          }
-        }
-
-        if (e.target.classList.contains("quiz-trigger-btn")) {
-          const topicId = e.target.dataset.topicId;
-          const topic = window.ACADEMIC_TOPICS.find((t) => t.id === topicId) || rawTopic;
-          if (topic && topic.quiz) {
-            openQuizModal(topic);
-          }
-        }
-
-        if (e.target.classList.contains("save-note-btn")) {
-          const title = e.target.dataset.title;
-          saveNote(title, msgDiv.querySelector(".message-content").innerHTML);
-          e.target.textContent = "✓ Saved to Notes!";
-          e.target.disabled = true;
-        }
-      });
     }
 
     chatMessages.appendChild(msgDiv);
@@ -2778,8 +3305,10 @@ Always double check starting assumptions, sign conventions, and ensure units are
   function streamTextToElement(container, htmlContent, onDone) {
     const contentDiv = container.querySelector(".message-content");
     contentDiv.innerHTML = htmlContent;
+    renderDiagrams(contentDiv);
     chatMessages.scrollTop = chatMessages.scrollHeight;
     if (onDone) onDone();
+    saveActiveChatState();
   }
 
   // 14. Quiz Modal Controller
@@ -2861,7 +3390,7 @@ Always double check starting assumptions, sign conventions, and ensure units are
         title: newNote.title,
         content: newNote.content,
         subject: state.subject,
-        session_id: "default",
+        session_id: activeChatId || "default",
         supabase_url: supabaseUrl || null,
         supabase_key: supabaseKey || null
       })
@@ -3045,16 +3574,194 @@ Always double check starting assumptions, sign conventions, and ensure units are
     return str.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   }
 
+  function sanitizeInlineSvg(rawSvg) {
+    if (!rawSvg || !/<svg[\s>]/i.test(rawSvg)) return "";
+    return rawSvg
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+      .replace(/(href|xlink:href)\s*=\s*(?:"javascript:[^"]*"|'javascript:[^']*')/gi, "");
+  }
+
   function markedParse(text) {
-    // Basic Markdown parser for streaming headers, lists, code, bold, quotes
-    let html = escapeHtml(text)
-      .replace(/^### (.*$)/gim, "<h3>$1</h3>")
-      .replace(/^#### (.*$)/gim, "<h4>$1</h4>")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-      .replace(/^> (.*$)/gim, "<blockquote>$1</blockquote>")
-      .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\n\n/g, "<br><br>");
+    if (!text) return "";
+    const placeholders = [];
+    const stash = (html) => {
+      const idx = placeholders.length;
+      placeholders.push(html);
+      return `@@AXIOM_BLK_${idx}@@`;
+    };
+
+    let src = String(text).replace(/\r\n/g, "\n");
+
+    // 1. Protect closed fenced blocks (mermaid diagrams, video storyboards, svg illustrations & syntax code blocks)
+    src = src.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, body) => {
+      const l = (lang || "").toLowerCase();
+      if (l === "mermaid") {
+        return stash(
+          `<div class="diagram-card"><div class="diagram-card-header"><span>📊 Interactive Diagram</span><button class="diagram-video-btn" type="button" title="Animate this diagram as a video">🎬 Play as Video</button></div><div class="mermaid">${escapeHtml(body.trim())}</div></div>`
+        );
+      }
+      if (l === "video") {
+        try {
+          const parsed = JSON.parse(body.trim());
+          return stash(buildVideoCardHtml(parsed));
+        } catch (err) {}
+      }
+      if (l === "svg" && /<svg[\s>]/i.test(body)) {
+        const cleanSvg = sanitizeInlineSvg(body.trim());
+        if (cleanSvg) {
+          return stash(
+            `<figure class="chat-image-card"><div class="chat-svg-wrap">${cleanSvg}</div><figcaption class="chat-image-caption"><span>🎨 Vector Illustration</span></figcaption></figure>`
+          );
+        }
+      }
+      const label = l ? escapeHtml(l) : "CODE";
+      return stash(`<div class="code-block"><div class="code-block-header"><span class="code-lang-badge">${label}</span><button class="code-copy-btn" type="button" title="Copy code">📋 Copy Code</button></div><pre><code>${escapeHtml(body.replace(/\n$/, ""))}</code></pre></div>`);
+    });
+
+    // Handle still-streaming unclosed mermaid/video/svg/code fence cleanly
+    src = src.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*)$/g, (_, lang, body) => {
+      const l = (lang || "").toLowerCase();
+      if (l === "mermaid") {
+        return stash(
+          `<div class="diagram-card"><div class="diagram-card-header"><span>📊 Building Diagram...</span></div><pre class="diagram-fallback">${escapeHtml(body.trim())}</pre></div>`
+        );
+      }
+      if (l === "video") {
+        return stash(
+          `<div class="chat-video-card"><div class="chat-video-header"><span>🎬 Composing Self-Generated Video...</span></div><pre class="diagram-fallback">${escapeHtml(body.trim())}</pre></div>`
+        );
+      }
+      if (l === "svg") {
+        return stash(
+          `<div class="diagram-card"><div class="diagram-card-header"><span>🎨 Building Illustration...</span></div><pre class="diagram-fallback">${escapeHtml(body.trim())}</pre></div>`
+        );
+      }
+      const label = l ? escapeHtml(l) : "CODE";
+      return stash(`<div class="code-block"><div class="code-block-header"><span class="code-lang-badge">${label}</span><button class="code-copy-btn" type="button" title="Copy code">📋 Copy Code</button></div><pre><code>${escapeHtml(body)}</code></pre></div>`);
+    });
+
+    // 1b. Protect Markdown images ![alt](https://...) or ![alt](data:image/...) before link replacement
+    src = src.replace(
+      /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)\)/g,
+      (_, alt, url) => {
+        const safeAlt = escapeHtml(alt || "Visual Image");
+        const safeUrl = escapeHtml(url);
+        const linkHtml = url.startsWith("http")
+          ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Open ↗</a>`
+          : "";
+        return stash(
+          `<figure class="chat-image-card"><div class="chat-image-frame"><img src="${safeUrl}" alt="${safeAlt}" loading="lazy" referrerpolicy="no-referrer" onerror="const c=this.closest('.chat-image-card');if(c)c.style.display='none';"></div><figcaption class="chat-image-caption"><span>🖼️ ${safeAlt}</span>${linkHtml}</figcaption></figure>`
+        );
+      }
+    );
+
+    // 2. Protect KaTeX display & inline math before bold/italic transforms
+    src = src.replace(/\$\$([\s\S]+?)\$\$/g, (m) => stash(escapeHtml(m)));
+    src = src.replace(/(?<!\$)\$([^\n$`]+?)\$(?!\$)/g, (m) => stash(escapeHtml(m)));
+
+    // 3. Protect inline code
+    src = src.replace(/`([^`\n]+)`/g, (_, code) => stash(`<code>${escapeHtml(code)}</code>`));
+
+    // 4. Escape HTML, then parse block & inline Markdown
+    const lines = escapeHtml(src).split("\n");
+    const out = [];
+    let i = 0;
+
+    const formatInline = (s) =>
+      s
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^\w*])\*([^*\n]+)\*(?=[^\w*]|$)/g, "$1<em>$2</em>");
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      if (!trimmed) {
+        out.push("");
+        i++;
+        continue;
+      }
+
+      if (/^@@AXIOM_BLK_\d+@@$/.test(trimmed)) {
+        out.push(trimmed);
+        i++;
+        continue;
+      }
+
+      // Headings (# .. ####)
+      const hMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+      if (hMatch) {
+        const lvl = Math.min(4, Math.max(3, hMatch[1].length + 1));
+        out.push(`<h${lvl}>${formatInline(hMatch[2])}</h${lvl}>`);
+        i++;
+        continue;
+      }
+
+      // Markdown table
+      if (
+        trimmed.startsWith("|") &&
+        i + 1 < lines.length &&
+        /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])
+      ) {
+        const splitRow = (r) => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+        const headers = splitRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().includes("|")) {
+          rows.push(splitRow(lines[i]));
+          i++;
+        }
+        const thead = `<thead><tr>${headers.map((h) => `<th>${formatInline(h)}</th>`).join("")}</tr></thead>`;
+        const tbody = rows.length
+          ? `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${formatInline(c)}</td>`).join("")}</tr>`).join("")}</tbody>`
+          : "";
+        out.push(`<div class="chat-md-table-wrap"><table class="chat-md-table">${thead}${tbody}</table></div>`);
+        continue;
+      }
+
+      // Unordered list
+      if (/^[-*•]\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+          items.push(`<li>${formatInline(lines[i].trim().replace(/^[-*•]\s+/, ""))}</li>`);
+          i++;
+        }
+        out.push(`<ul class="md-list">${items.join("")}</ul>`);
+        continue;
+      }
+
+      // Ordered list
+      if (/^\d+\.\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+          items.push(`<li>${formatInline(lines[i].trim().replace(/^\d+\.\s+/, ""))}</li>`);
+          i++;
+        }
+        out.push(`<ol class="md-list">${items.join("")}</ol>`);
+        continue;
+      }
+
+      // Blockquote
+      if (trimmed.startsWith("&gt; ")) {
+        out.push(`<blockquote>${formatInline(trimmed.slice(5))}</blockquote>`);
+        i++;
+        continue;
+      }
+
+      out.push(formatInline(line));
+      i++;
+    }
+
+    let html = out.join("\n")
+      .replace(/\n{2,}/g, "<br><br>")
+      .replace(/(<\/(?:h[2-4]|ul|ol|table|div|blockquote)>)\n/g, "$1")
+      .replace(/\n(<(?:h[2-4]|ul|ol|div class="(?:diagram-card|code-block|chat-md-table-wrap)")>)/g, "$1")
+      .replace(/\n/g, "<br>");
+
+    html = html.replace(/@@AXIOM_BLK_(\d+)@@/g, (_, idx) => placeholders[Number(idx)] || "");
     return html;
   }
 
@@ -3097,4 +3804,37 @@ Always double check starting assumptions, sign conventions, and ensure units are
 
   // Trigger entrance welcome for Abhijeeth V S
   welcomeOwnerOnEnter();
+
+  // First-Priority Typing: auto-focus chat input on load & capture printable keystrokes anywhere on page
+  if (chatInput) {
+    requestAnimationFrame(() => chatInput.focus());
+    setTimeout(() => {
+      const hasOpenModal = document.querySelector(".modal-backdrop.open, .modal-backdrop.active, .drawer.open");
+      const activeTag = document.activeElement ? document.activeElement.tagName : "";
+      if (!hasOpenModal && !["INPUT", "TEXTAREA", "SELECT"].includes(activeTag)) {
+        chatInput.focus();
+      }
+    }, 350);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const active = document.activeElement;
+      if (active && (["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) || active.isContentEditable)) {
+        return;
+      }
+      if (document.querySelector(".modal-backdrop.open, .modal-backdrop.active")) return;
+      if (e.key.length === 1 || e.key === "Backspace") {
+        chatInput.focus();
+      }
+    });
+  }
+
+  // Auto-arm hands-free "Hey Axiom" wake listener silently if microphone permission is already granted
+  if (navigator.permissions && typeof navigator.permissions.query === "function") {
+    navigator.permissions.query({ name: "microphone" }).then((status) => {
+      if (status.state === "granted" && !isVoiceCommandModeActive) {
+        activateVoiceAssistant(true, { silentStartup: true });
+      }
+    }).catch(() => {});
+  }
 });

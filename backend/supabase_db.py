@@ -56,29 +56,42 @@ class SupabaseDatabase:
             )
             conn.commit()
 
+    def _is_valid_key(self, raw: Optional[str]) -> str:
+        val = (raw or "").strip().strip('"').strip("'")
+        if not val or "your_" in val.lower() or "your-" in val.lower() or "•" in val or "••••" in val:
+            return ""
+        return val
+
     def resolve_credentials(
         self,
         override_url: Optional[str] = None,
         override_key: Optional[str] = None,
     ) -> Tuple[Optional[str], Optional[str]]:
-        url = (override_url or os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
-        key = (
-            override_key
-            or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
-            or os.getenv("SUPABASE_ANON_KEY")
-            or os.getenv("SUPABASE_KEY")
-            or ""
-        ).strip()
-        if url.startswith("https://") and key and "your-project" not in url.lower() and "your_" not in key.lower():
+        url = (override_url or os.getenv("SUPABASE_URL") or "").strip().strip('"').strip("'").rstrip("/")
+        key = ""
+        for candidate in (
+            override_key,
+            os.getenv("SUPABASE_SECRET_KEY"),
+            os.getenv("SUPABASE_SERVICE_ROLE_KEY"),
+            os.getenv("SUPABASE_PUBLISHABLE_KEY"),
+            os.getenv("SUPABASE_ANON_KEY"),
+            os.getenv("SUPABASE_KEY"),
+        ):
+            clean = self._is_valid_key(candidate)
+            if clean:
+                key = clean
+                break
+        if url.startswith("https://") and key and "your-project" not in url.lower():
             return (url, key)
         return (None, None)
 
     def _headers(self, key: str, prefer: Optional[str] = None) -> Dict[str, str]:
         h = {
             "apikey": key,
-            "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
         }
+        if key.startswith("eyJ"):
+            h["Authorization"] = f"Bearer {key}"
         if prefer:
             h["Prefer"] = prefer
         return h
@@ -203,6 +216,32 @@ class SupabaseDatabase:
                 (session_id or "default", limit),
             ).fetchall()
         return {"backend": "sqlite", "messages": [dict(r) for r in reversed(rows)]}
+
+    async def delete_chat_history(
+        self,
+        session_id: str,
+        supabase_url: Optional[str] = None,
+        supabase_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        sid = (session_id or "default").strip() or "default"
+        with sqlite3.connect(self.sqlite_path) as conn:
+            conn.execute("DELETE FROM chat_messages WHERE session_id = ?", (sid,))
+            conn.commit()
+
+        url, key = self.resolve_credentials(supabase_url, supabase_key)
+        deleted_supabase = False
+        if url and key:
+            try:
+                q_sid = urllib.parse.quote(sid, safe="")
+                async with httpx.AsyncClient(timeout=6.0) as client:
+                    resp = await client.delete(
+                        f"{url}/rest/v1/chat_messages?session_id=eq.{q_sid}",
+                        headers=self._headers(key, "return=minimal"),
+                    )
+                    deleted_supabase = resp.status_code in (200, 204)
+            except Exception:
+                pass
+        return {"ok": True, "session_id": sid, "deleted_supabase": deleted_supabase}
 
     async def save_study_note(
         self,

@@ -7,6 +7,8 @@ import ast
 import operator
 import asyncio
 import urllib.parse
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any, Callable, Type
 from pathlib import Path
 
@@ -82,6 +84,7 @@ class ChatRequest(BaseModel):
     stream: Optional[bool] = True
     history: Optional[List[Dict[str, str]]] = None
     session_id: Optional[str] = "default"
+    allow_live_world: Optional[bool] = True
     supabase_url: Optional[str] = None
     supabase_key: Optional[str] = None
 
@@ -131,6 +134,7 @@ class AgentRequest(BaseModel):
     mode: Optional[str] = "standard"
     api_key: Optional[str] = None
     prefer_live: Optional[bool] = True
+    allow_live_world: Optional[bool] = True
 
 # Live AI Key state tracking
 OPENAI_KEY_EXHAUSTED: bool = True
@@ -174,6 +178,7 @@ async def call_gemini_generate(
     timeout: float = 22.0,
     history: Optional[List[Dict[str, str]]] = None,
     rag_context: Optional[str] = None,
+    temperature: float = 0.35,
 ) -> Dict[str, Any]:
     """Call Google Gemini generateContent REST API with multi-turn memory, RAG grounding & thinking-budget safety."""
     clean_key = _clean_secret(api_key)
@@ -194,7 +199,7 @@ async def call_gemini_generate(
 
     contents: List[Dict[str, Any]] = []
     if history:
-        for turn in history[-8:]:
+        for turn in history[-10:]:
             role_raw = (turn.get("role") or "user").lower()
             text_raw = (turn.get("content") or "").strip()
             if not text_raw:
@@ -204,7 +209,7 @@ async def call_gemini_generate(
 
     prompt_text = user_prompt
     if rag_context:
-        prompt_text = f"[Verified Kaggle Dataset Grounding]\n{rag_context}\n\n[User Question]\n{user_prompt}"
+        prompt_text = f"[Verified Grounding & Reference Data]\n{rag_context}\n\n[User Question]\n{user_prompt}"
 
     parts: List[Dict[str, Any]] = [{"text": prompt_text}]
     if image_base64:
@@ -218,10 +223,10 @@ async def call_gemini_generate(
 
     last_err = "Unknown Gemini error"
     last_status = 502
-    async with httpx.AsyncClient(timeout=min(timeout, 12.0)) as client:
+    async with httpx.AsyncClient(timeout=min(timeout, 16.0)) as client:
         for model_name in models:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-            gen_cfg: Dict[str, Any] = {"temperature": 0.25, "maxOutputTokens": 4096}
+            gen_cfg: Dict[str, Any] = {"temperature": temperature, "maxOutputTokens": 4096}
             if "2.5" in model_name:
                 gen_cfg["thinkingConfig"] = {"thinkingBudget": 512}
 
@@ -3289,11 +3294,13 @@ def clean_search_query(q: str) -> str:
             return target_topic
 
     # 2. Strip polite conversational wrappers iteratively so nested phrasing is understood
-    s = re.sub(r'^(?:hey|hi|hello|please|kindly|can you|could you|would you|tell me|explain to me|i want to know|i need to know)\s+', '', q.strip(), flags=re.IGNORECASE)
+    s = re.sub(r'^(?:hey|hi|hello|please|kindly|can you|could you|would you|tell me|explain to me|show me|give me|draw me|draw|generate|create|find|fetch|i want to know|i need to know)\s+', '', q.strip(), flags=re.IGNORECASE)
     s = re.sub(
         r'^(?:who\s+(?:wrote|invented|discovered|painted|composed|directed|created|built|founded|developed|authored)|what\s+is|what\s+are|who\s+was|who\s+is|who\s+were|who\s+are|where\s+is|when\s+was|why\s+is|why\s+do|why\s+does|explain|tell\s+me\s+about|how\s+does|how\s+do|how\s+to|define|solve|what\s+does|describe|history\s+of|meaning\s+of)\s+',
         '', s, flags=re.IGNORECASE
     )
+    s = re.sub(r'^(?:an?\s+)?(?:image|picture|photo|photograph|diagram|illustration|visual|drawing|pic)\s+(?:of|showing|about|for)\s+', '', s, flags=re.IGNORECASE)
+    s = re.sub(r'\s+(?:and\s+explain|with\s+(?:an?\s+)?(?:image|picture|photo|diagram)).*$', '', s, flags=re.IGNORECASE)
     s = re.sub(r'\s+(?:work|works|function|operate|mean|used for|good for|important|look like|occur|happen|stay in the air)\??$', '', s, flags=re.IGNORECASE)
     s = re.sub(r'^(a|an|the)\s+', '', s, flags=re.IGNORECASE)
     return s.strip(" ?.")
@@ -3371,11 +3378,16 @@ async def fetch_wikipedia_knowledge(query: str) -> Optional[Dict[str, str]]:
                         continue
 
                 if extract and len(extract.strip()) > 30:
+                    thumb_url = (
+                        (data.get("thumbnail") or {}).get("source")
+                        or (data.get("originalimage") or {}).get("source")
+                        or ""
+                    )
                     result = {
                         "title": data.get("title", best_title),
                         "description": data.get("description", ""),
                         "extract": extract,
-                        "thumbnail": data.get("thumbnail", {}).get("source", ""),
+                        "thumbnail": thumb_url,
                         "page_url": data.get("content_urls", {}).get("desktop", {}).get("page", f"https://en.wikipedia.org/wiki/{quoted_title}")
                     }
                     WIKI_CACHE[cache_key] = result
@@ -3475,8 +3487,10 @@ def format_wiki_markdown(data: Dict[str, str], query: str, mode: str) -> str:
     points_text = ("\n" + "\n".join(key_points)) if key_points else ""
 
     google_url = f"https://www.google.com/search?q={urllib.parse.quote_plus(title)}"
+    thumb_url = (data.get("thumbnail") or "").strip()
+    img_block = f"\n\n![{title}]({thumb_url})\n*Source: Wikipedia — {title}*" if thumb_url else ""
 
-    return f"""### 🔍 Search Engine Overview: {title}{desc_str}
+    return f"""### 🔍 Search Engine Overview: {title}{desc_str}{img_block}
 
 **{core_summary}**{points_text}
 
@@ -3951,6 +3965,13 @@ def synthesize_rich_response(query: str, subject: str, mode: str) -> str:
 **Direct Answer & Core Definition:**
 {domain_desc}, **{clean_q}** represents a foundational principle analyzed through deterministic governing laws, verified experimental evidence, and real-world system applications.
 
+```mermaid
+flowchart LR
+    A["Input / Conditions"] --> B["{clean_q[:40]} Core Mechanism"]
+    B --> C["Verified Laws & Invariants"]
+    C --> D["Observable Outcome"]
+```
+
 **Key Technical Dimensions:**
 • **Theoretical Formulation**: Characterized by measurable parameters, physical constants, or algorithmic invariants.
 • **Systemic Interaction**: Operates by defining precise relationships between input states and observable equilibrium outputs.
@@ -3962,9 +3983,299 @@ def synthesize_rich_response(query: str, subject: str, mode: str) -> str:
 💡 **Core Takeaway**: Master the governing definitions and boundary parameters first, then observe how they behave under applied real-world conditions!
 """.strip()
 
+
+_AXIOM_FORMAT_VARIETIES = (
+    "Visual Flow + Walkthrough (lead with a tailored mermaid diagram showing the exact entities/steps, then explain how each stage works)",
+    "Comparison Matrix + Takeaway (use a concise Markdown table highlighting differences/trade-offs followed by a crisp rule of thumb)",
+    "Step-by-Step Derivation or Proof (state given conditions clearly, derive with verified equations/KaTeX, then state the final answer)",
+    "Direct Answer First + Worked Example (give the sharpest factual/conceptual answer in 2-3 lines, then illustrate with a concrete example)",
+    "Annotated Code & Trace (provide clean runnable code in a syntax-tagged fence, trace an example input/output, and note complexity)",
+    "Intuition-First Analogy + Mechanism (anchor with a sharp physical/real-world analogy first, then map it directly to the real mechanism)",
+)
+
+
+def build_gemini_grounding_context(user_msg: str) -> tuple[Optional[str], bool]:
+    """Assemble verified local math, factual, curriculum, algorithm & Kaggle context to ground Gemini."""
+    sections: List[str] = []
+    has_exact_math = False
+
+    math_res = try_eval_math(user_msg)
+    if math_res:
+        has_exact_math = True
+        m_lines = [f"[Exact Computed Math/Physics Reference] {math_res.get('title', 'Computation')}: {math_res.get('core', '')}"]
+        if math_res.get("formulas"):
+            m_lines.append("Formulas: " + " ; ".join(math_res["formulas"][:2]))
+        if math_res.get("steps"):
+            m_lines.append("Steps: " + " | ".join(math_res["steps"][:4]))
+        sections.append("\n".join(m_lines))
+
+    fact_res = lookup_factual_knowledge(user_msg)
+    if fact_res:
+        f_lines = [f"[Verified Factual Reference] {fact_res.get('title', '')}: {fact_res.get('core', '')}"]
+        if fact_res.get("steps"):
+            f_lines.append("Facts: " + " | ".join(fact_res["steps"][:3]))
+        sections.append("\n".join(f_lines))
+
+    curr_res = match_curriculum(user_msg)
+    if curr_res and (not fact_res or curr_res.get("title") != fact_res.get("title")):
+        c_lines = [f"[Verified Curriculum Reference] {curr_res.get('title', '')}: {curr_res.get('core', '')}"]
+        if curr_res.get("formulas"):
+            c_lines.append("Key Formulas: " + " ; ".join(curr_res["formulas"][:2]))
+        sections.append("\n".join(c_lines))
+
+    rag_hits = kaggle_engine.search(user_msg, top_k=3, min_score=0.45)
+    if rag_hits:
+        k_lines = ["[Verified Kaggle Dataset Reference]"]
+        for h in rag_hits:
+            k_lines.append(f"- [{h['dataset']}] Q: {h['question']} | A: {h['answer']} | Note: {h['support'][:240]}")
+        sections.append("\n".join(k_lines))
+
+    return ("\n\n".join(sections) if sections else None, has_exact_math)
+
+
+_WMO_WEATHER_LABELS = {
+    0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+    45: "Foggy", 48: "Depositing rime fog", 51: "Light drizzle", 53: "Moderate drizzle",
+    55: "Dense drizzle", 61: "Slight rain", 63: "Moderate rain", 65: "Heavy rain",
+    71: "Slight snow", 73: "Moderate snow", 75: "Heavy snow", 80: "Rain showers",
+    81: "Moderate rain showers", 82: "Violent rain showers", 95: "Thunderstorm",
+}
+
+
+def is_live_world_query(query: str) -> bool:
+    q = (query or "").lower()
+    return bool(re.search(
+        r'\b(?:today|tonight|now|right now|latest|current(?:ly)?|live|breaking|news|headlines|world\s+(?:news|events|activities|updates)|happening|recent(?:ly)?|weather|temperature|forecast|rain(?:ing)?|climate\s+in|bitcoin|btc|ethereum|eth|solana|crypto|stock|market|price\s+of|score|match|winner|election|update|this\s+(?:week|month|year)|2026)\b',
+        q,
+    ))
+
+
+async def _fetch_live_weather(city: str) -> Optional[str]:
+    try:
+        async with httpx.AsyncClient(timeout=4.5) as client:
+            g = await client.get(
+                f"https://geocoding-api.open-meteo.com/v1/search?name={urllib.parse.quote(city)}&count=1&language=en&format=json"
+            )
+            results = (g.json() if g.status_code == 200 else {}).get("results") or []
+            if not results:
+                return None
+            loc = results[0]
+            lat, lon = loc["latitude"], loc["longitude"]
+            place = ", ".join(p for p in [loc.get("name"), loc.get("admin1"), loc.get("country")] if p)
+            w = await client.get(
+                f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto"
+            )
+            cur = (w.json() if w.status_code == 200 else {}).get("current") or {}
+            if not cur:
+                return None
+            cond = _WMO_WEATHER_LABELS.get(int(cur.get("weather_code", -1)), "Live conditions")
+            return (
+                f"[Live Weather — {place}] {cond}, Temp: {cur.get('temperature_2m')}°C "
+                f"(Feels like {cur.get('apparent_temperature')}°C), Humidity: {cur.get('relative_humidity_2m')}%, "
+                f"Wind: {cur.get('wind_speed_10m')} km/h (Observed {cur.get('time')})"
+            )
+    except Exception:
+        return None
+
+
+async def _fetch_live_crypto(q_lower: str) -> Optional[str]:
+    coin_map = {
+        "bitcoin": "bitcoin", "btc": "bitcoin",
+        "ethereum": "ethereum", "eth": "ethereum",
+        "solana": "solana", "sol": "solana",
+        "dogecoin": "dogecoin", "doge": "dogecoin",
+    }
+    ids = sorted({cid for kw, cid in coin_map.items() if re.search(rf'\b{kw}\b', q_lower)})
+    if not ids and ("crypto" in q_lower or "market" in q_lower):
+        ids = ["bitcoin", "ethereum", "solana"]
+    if not ids:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=4.5) as client:
+            r = await client.get(
+                f"https://api.coingecko.com/api/v3/simple/price?ids={','.join(ids)}&vs_currencies=usd,inr&include_24hr_change=true"
+            )
+            if r.status_code != 200:
+                return None
+            data = r.json()
+            lines = []
+            for cid in ids:
+                if cid in data:
+                    d = data[cid]
+                    chg = d.get("usd_24h_change")
+                    chg_str = f" ({chg:+.2f}% 24h)" if isinstance(chg, (int, float)) else ""
+                    lines.append(f"{cid.title()}: ${d.get('usd'):,} USD{chg_str}")
+            return "[Live Crypto Market] " + " | ".join(lines) if lines else None
+    except Exception:
+        return None
+
+
+async def _fetch_live_news_rss(query: str) -> List[str]:
+    q_clean = re.sub(
+        r'\b(?:what|is|are|the|tell|me|about|latest|today|current|live|world|news|activities|happening|right|now|please|give)\b',
+        ' ',
+        query,
+        flags=re.IGNORECASE,
+    )
+    q_clean = re.sub(r'\s+', ' ', q_clean).strip()
+    urls = []
+    if len(q_clean) >= 3:
+        urls.append(f"https://news.google.com/rss/search?q={urllib.parse.quote(q_clean)}&hl=en-US&gl=US&ceid=US:en")
+    urls.extend([
+        "https://feeds.bbci.co.uk/news/world/rss.xml",
+        "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en",
+    ])
+    headers = {"User-Agent": "Mozilla/5.0 AxiomAI/2.0"}
+    async with httpx.AsyncClient(timeout=4.8, headers=headers, follow_redirects=True) as client:
+        for feed_url in urls:
+            try:
+                r = await client.get(feed_url)
+                if r.status_code != 200 or not r.text.strip():
+                    continue
+                root = ET.fromstring(r.text)
+                items = root.findall(".//item")[:6]
+                out = []
+                for it in items:
+                    title = (it.findtext("title") or "").strip()
+                    pub = (it.findtext("pubDate") or "").strip()
+                    link = (it.findtext("link") or "").strip()
+                    if title:
+                        pub_short = f" ({pub[:22]})" if pub else ""
+                        out.append(f"- {title}{pub_short}" + (f" [Source]({link})" if link else ""))
+                if out:
+                    return out
+            except Exception:
+                continue
+    return []
+
+
+async def fetch_live_world_context(query: str) -> Optional[str]:
+    """Fetch real-time world news, live weather, and market data when live-world permission is enabled."""
+    if not is_live_world_query(query):
+        return None
+    q_lower = query.lower()
+    now_str = datetime.now().strftime("%A, %B %d, %Y %H:%M local")
+    now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    tasks = []
+    labels = []
+
+    if any(w in q_lower for w in ("weather", "temperature", "forecast", "rain", "humidity", "climate")):
+        m_city = re.search(r'\b(?:weather|temperature|forecast|rain|climate)\s+(?:in|at|for|of)\s+([a-zA-Z][a-zA-Z\s.-]{1,40})', query, re.IGNORECASE)
+        if m_city:
+            city = re.sub(
+                r'\s+(?:right\s+now|today|tonight|now|currently|live|please|this\s+\w+|at\s+the\s+moment)\b.*$',
+                '',
+                m_city.group(1),
+                flags=re.IGNORECASE,
+            ).strip(" ?.,!") or "New Delhi"
+        else:
+            city = "New Delhi"
+        tasks.append(_fetch_live_weather(city))
+        labels.append("weather")
+
+    if any(w in q_lower for w in ("bitcoin", "btc", "ethereum", "eth", "solana", "doge", "crypto")):
+        tasks.append(_fetch_live_crypto(q_lower))
+        labels.append("crypto")
+
+    if not tasks or any(w in q_lower for w in ("news", "world", "headline", "today", "latest", "happening", "breaking", "event", "activities", "update", "recent", "2026")):
+        tasks.append(_fetch_live_news_rss(query))
+        labels.append("news")
+
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    sections = [f"[Current Date/Time] {now_str} ({now_utc})"]
+    for lbl, res in zip(labels, results):
+        if isinstance(res, Exception) or not res:
+            continue
+        if lbl == "news" and isinstance(res, list):
+            sections.append("[Live World News Headlines]\n" + "\n".join(res))
+        elif isinstance(res, str):
+            sections.append(res)
+
+    return "\n\n".join(sections) if len(sections) > 1 or any(w in q_lower for w in ("date", "time", "today")) else None
+
+
+def build_axiom_system_prompt(
+    user_msg: str,
+    subject: str,
+    mode: str,
+    history: Optional[List[Dict[str, str]]] = None,
+    is_agent: bool = False,
+    allow_live_world: bool = True,
+) -> str:
+    """Build an accuracy-calibrated, live-world-aware, diagram-capable, format-varied system instruction for Gemini."""
+    q_lower = (user_msg or "").lower()
+    now_date = datetime.now().strftime("%A, %B %d, %Y")
+    wants_image = bool(re.search(
+        r'\b(image|picture|photo|photograph|illustration|pic|looks?\s+like|draw)\b',
+        q_lower,
+    ))
+    wants_video = bool(re.search(
+        r'\b(video|videos|animate|animation|movie|clip|motion|making\s+its?\s+own|self[-\s]?made\s+video)\b',
+        q_lower,
+    ))
+    wants_diagram = bool(re.search(
+        r'\b(diagram|flowchart|flow\s*chart|architecture|block\s*diagram|sequence\s*diagram|mind\s*map|state\s*machine|er\s*diagram|cycle|schematic|visual(?:ize|ization)?|draw|pipeline)\b',
+        q_lower,
+    ))
+    is_process_concept = bool(re.search(
+        r'\b(how\s+(?:does|do|it\s+works?)|process|mechanism|cycle|algorithm|workflow|pipeline|architecture)\b',
+        q_lower,
+    ))
+    turn_idx = len(history or []) // 2
+    rotated_style = _AXIOM_FORMAT_VARIETIES[turn_idx % len(_AXIOM_FORMAT_VARIETIES)]
+
+    mode_hint = (
+        "Explain simply as if to a beginner (ELI5) using an everyday intuition."
+        if mode == "eli5"
+        else "Keep explanations clear, engaging, and rigorously accurate."
+    )
+    image_rule = (
+        'VISUAL IMAGES & SVG ILLUSTRATIONS: NEVER invent or guess external image URLs (`http://...`). If the user asked for an image/picture/drawing and you are illustrating a physical/geometric/visual concept yourself, emit a crisp, well-labeled custom inline SVG illustration inside a ```svg ... ``` fence (`<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">...</svg>`) with dark-slate background (`#0b1220`), glowing accents, and clear labels.'
+        if wants_image
+        else 'VISUAL IMAGES: NEVER invent or guess external image URLs (`http://...`). When a geometric or visual illustration truly clarifies an answer, you may emit a crisp inline ```svg ... ``` illustration or a Mermaid diagram.'
+    )
+    diagram_rule = (
+        "MANDATORY SPECIFIC DIAGRAM: Present the key structure/flow in a valid Mermaid v10 diagram inside a ```mermaid ... ``` fence PLUS a clear accurate explanation referencing its parts."
+        if (wants_diagram or wants_video or is_process_concept)
+        else "SPECIFIC DIAGRAMS: Whenever a visual flow, cycle, architecture, sequence, or structural relationship clarifies the answer, include a concise topic-specific Mermaid v10 diagram inside a ```mermaid ... ``` fence."
+    )
+    video_rule = (
+        'SELF-GENERATED ANIMATED VIDEO: The user asked for a video / animation OR this concept is ideal to animate. Immediately after the diagram/explanation, emit a valid JSON storyboard inside a ```video ... ``` fence (STRICTLY valid JSON only, no comments) so the app synthesizes & plays its own animated explainer video: `{"title":"<Topic Title>","scenes":[{"heading":"1. <Stage>","caption":"<1-line explanation>","nodes":["Node A","Node B","Node C"],"formula":"<optional short formula>"}]}` with 3 to 4 scenes.'
+        if (wants_video or is_process_concept)
+        else 'OPTIONAL ANIMATED VIDEO STORYBOARD: When explaining multi-stage mechanisms cleanly alongside a diagram, you may also emit a concise valid JSON ```video ... ``` storyboard (`title`, `scenes` with `heading`, `caption`, `nodes`) so the user gets an instant playable explainer animation.'
+    )
+    mermaid_syntax_rule = (
+        'MERMAID SYNTAX RULES: Use valid Mermaid v10 (`flowchart TD`, `flowchart LR`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, or `erDiagram`); ALWAYS double-quote node labels containing parentheses, brackets, math symbols, or colons like `A["Encoder (Layer N)"]`; NEVER put HTML tags like `<br>` inside labels; NEVER add `classDef` or `style` colors so the app dark theme stays high-contrast.'
+    )
+    agent_prefix = "AI Agent reasoning mode: deliver an authoritative, actionable result." if is_agent else ""
+    live_world_rule = (
+        f"LIVE WORLD ACTIVITIES ENABLED (Today is {now_date}): When `[Live Real-Time World Feed]` data (current news headlines, live weather, live market prices, or timestamps) is included in the prompt, use those real-time facts directly to summarize current world activities accurately and cite headlines/links cleanly."
+        if allow_live_world
+        else f"LIVE WORLD ACCESS PAUSED BY USER (Today is {now_date}): Note politely if real-time live world feeds are toggled off."
+    )
+
+    return (
+        f"You are Axiom, an ultra-accurate AI companion created by Abhijeeth V S (creator & owner). {agent_prefix} "
+        f"Subject: {subject}. Mode: {mode} ({mode_hint}). Do NOT introduce yourself on normal questions—jump straight into the answer unless the user asks who you are.\n"
+        f"ACCURACY & GROUNDING: Verify every arithmetic calculation, derivative, integral, unit conversion, scientific law, historical date, and code snippet before writing. "
+        f"If `[Verified Grounding & Reference Data]` is provided, treat exact computed math results and verified dataset facts as authoritative truth. Never invent unverified citations or fake APIs.\n"
+        f"{live_world_rule}\n"
+        f"{image_rule}\n"
+        f"{diagram_rule}\n"
+        f"{video_rule}\n"
+        f"{mermaid_syntax_rule}\n"
+        f"VARIETY OF FORMATS: Do NOT answer every question in one rigid template or repeat identical headings/openings across turns. "
+        f"Adapt your layout naturally to fit the question—mix prose paragraphs, concise bullet points, Markdown comparison tables, KaTeX math (`$...$` / `$$...$$`), syntax-highlighted code blocks, and Mermaid diagrams. "
+        f"(Suggested format for this turn if appropriate: {rotated_style}.)\n"
+        f"SAFETY: Politely refuse harmful, abusive, sexually explicit, or illegal requests."
+    )
+
 def is_google_search_query(text: str) -> bool:
     t = text.lower().strip()
-    return bool(re.search(r'\b(?:search\s+(?:in\s+|on\s+)?(?:the\s+)?google(?:\s+search(?:\s+engine)?)?|google\s+search(?:\s+engine)?|google)\b', t))
+    return bool(re.search(
+        r'\b(?:search\s+(?:in\s+|on\s+)?(?:the\s+)?google(?:\s+search(?:\s+engine)?)?|google\s+(?:search|for|about)\b)',
+        t,
+    ))
 
 def extract_search_terms(text: str) -> str:
     t = text.strip()
@@ -4061,110 +4372,124 @@ async def chat_endpoint(payload: ChatRequest):
         source = "AXIOM Google Search Engine Gateway"
     else:
         # 1. Live Google Gemini / OpenAI Question Understanding (Prioritized whenever live key is configured)
+        allow_live_world = payload.allow_live_world is not False
+        live_world_ctx = None
+        if allow_live_world and is_live_world_query(user_msg):
+            try:
+                live_world_ctx = await fetch_live_world_context(user_msg)
+            except Exception:
+                live_world_ctx = None
+
         if live_active:
-            mode_hint = (
-                "Explain simply as if to a beginner (ELI5) with a relatable everyday analogy."
-                if mode == "eli5"
-                else (
-                    "Focus on exam-ready rigor, exact definitions, formulas, and common pitfalls."
-                    if mode == "exam_prep"
-                    else "Answer clearly, directly, and accurately, adapting depth naturally to what the user asked."
-                )
-            )
-            sys_prompt = (
-                f"You are Axiom, an intelligent, friendly, highly accurate 3D AI companion created by Abhijeeth V S (creator & owner). "
-                f"Understand the user's exact question intent—including conversational phrasing, greetings, follow-ups, coding, math/calculus, science, comparisons, or general topics—and answer directly and accurately. "
-                f"Subject context: {subject}. Mode: {mode} ({mode_hint}). "
-                f"SAFETY & ETHICS: Decline harmful, sexually explicit, abusive, or illegal requests politely. "
-                f"Use clean Markdown formatting, syntax-highlighted code blocks for programming questions, and KaTeX ($...$ / $$...$$) where helpful."
-            )
+            sys_prompt = build_axiom_system_prompt(user_msg, subject, mode, payload.history, is_agent=False, allow_live_world=allow_live_world)
+            candidates = [(provider, active_key, is_custom)]
+            if is_custom:
+                srv_provider, srv_key, _ = resolve_live_ai_config(None)
+                if srv_provider and srv_key and srv_key != active_key:
+                    candidates.append((srv_provider, srv_key, False))
 
-            if provider == "gemini":
-                rag_hits = kaggle_engine.search(user_msg, top_k=2, min_score=0.45)
-                rag_ctx = None
-                if rag_hits:
-                    rag_ctx = "\n".join(
-                        f"- [{h['dataset']}] Q: {h['question']} | A: {h['answer']} | Note: {h['support'][:240]}"
-                        for h in rag_hits
+            rag_ctx, has_exact_math = build_gemini_grounding_context(user_msg)
+            if live_world_ctx:
+                rag_ctx = f"[Live Real-Time World Feed (Permission Granted)]\n{live_world_ctx}" + (f"\n\n{rag_ctx}" if rag_ctx else "")
+            wants_image_resp = bool(re.search(
+                r'\b(image|picture|photo|photograph|illustration|pic|looks?\s+like|show me)\b',
+                user_msg,
+                re.IGNORECASE,
+            ))
+            wiki_img_task = asyncio.create_task(fetch_wikipedia_knowledge(user_msg)) if wants_image_resp else None
+
+            for cand_provider, cand_key, cand_is_custom in candidates:
+                if cand_provider == "gemini":
+                    g_res = await call_gemini_generate(
+                        user_msg,
+                        sys_prompt,
+                        cand_key,
+                        timeout=22.0,
+                        history=payload.history,
+                        rag_context=rag_ctx,
+                        temperature=0.15 if has_exact_math else 0.35,
                     )
-                g_res = await call_gemini_generate(
-                    user_msg,
-                    sys_prompt,
-                    active_key,
-                    timeout=22.0,
-                    history=payload.history,
-                    rag_context=rag_ctx,
-                )
-                if g_res.get("ok"):
-                    gemini_text = g_res["text"]
-                    gemini_model = g_res.get("model", "gemini-2.5-flash")
-                    src_label = f"Google Gemini ({gemini_model})"
-                    await supabase_db.save_chat_message(
-                        session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
+                    if g_res.get("ok"):
+                        gemini_text = g_res["text"]
+                        if wiki_img_task is not None:
+                            try:
+                                w_img = await wiki_img_task
+                            except Exception:
+                                w_img = None
+                            if w_img and w_img.get("thumbnail") and "![" not in gemini_text:
+                                w_title = w_img.get("title", "Reference Image")
+                                gemini_text = f"![{w_title}]({w_img['thumbnail']})\n*Reference Image: Wikipedia — {w_title}*\n\n{gemini_text}"
+                        gemini_model = g_res.get("model", "gemini-3.5-flash-lite")
+                        src_label = f"Google Gemini ({gemini_model})"
+                        await supabase_db.save_chat_message(
+                            session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
+                        )
+                        await supabase_db.save_chat_message(
+                            session_id, "assistant", gemini_text, src_label, subject, mode, payload.supabase_url, payload.supabase_key
+                        )
+
+                        async def gemini_stream():
+                            nonlocal start_time
+                            elapsed = round((time.time() - start_time) * 1000, 1)
+                            words = gemini_text.split(" ")
+                            for i in range(0, len(words), 14):
+                                chunk = " ".join(words[i:i+14]) + (" " if i + 14 < len(words) else "")
+                                yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': src_label})}\n\n"
+                                await asyncio.sleep(0.012)
+                            elapsed = round((time.time() - start_time) * 1000, 1)
+                            yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
+
+                        return StreamingResponse(gemini_stream(), media_type="text/event-stream")
+                    else:
+                        status_code = g_res.get("status", 500)
+                        gemini_err = g_res.get("error", "Unknown Gemini error")
+                        gemini_notice = f"> ⚠️ **Gemini API Notice**: {gemini_err} — answered via Axiom + Kaggle Offline Core below.\n\n"
+                        if status_code in (401, 403) and not cand_is_custom:
+                            GEMINI_KEY_EXHAUSTED = True
+
+                elif cand_provider == "openai":
+                    o_res = await call_openai_chat(
+                        [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
+                        cand_key,
+                        max_tokens=1100,
+                        temperature=0.25,
+                        timeout=12.0,
                     )
-                    await supabase_db.save_chat_message(
-                        session_id, "assistant", gemini_text, src_label, subject, mode, payload.supabase_url, payload.supabase_key
-                    )
+                    if o_res.get("ok") and o_res.get("text"):
+                        openai_text = o_res["text"]
+                        src_label = f"OpenAI ({o_res.get('model', 'gpt-4o-mini')})"
+                        await supabase_db.save_chat_message(
+                            session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
+                        )
+                        await supabase_db.save_chat_message(
+                            session_id, "assistant", openai_text, src_label, subject, mode, payload.supabase_url, payload.supabase_key
+                        )
 
-                    async def gemini_stream():
-                        nonlocal start_time
-                        elapsed = round((time.time() - start_time) * 1000, 1)
-                        words = gemini_text.split(" ")
-                        for i in range(0, len(words), 5):
-                            chunk = " ".join(words[i:i+5]) + (" " if i + 5 < len(words) else "")
-                            yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': src_label})}\n\n"
-                            await asyncio.sleep(0.008)
-                        elapsed = round((time.time() - start_time) * 1000, 1)
-                        yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
+                        async def openai_stream():
+                            nonlocal start_time
+                            elapsed = round((time.time() - start_time) * 1000, 1)
+                            words = openai_text.split(" ")
+                            for i in range(0, len(words), 14):
+                                chunk = " ".join(words[i:i+14]) + (" " if i + 14 < len(words) else "")
+                                yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': src_label})}\n\n"
+                                await asyncio.sleep(0.012)
+                            elapsed = round((time.time() - start_time) * 1000, 1)
+                            yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
 
-                    return StreamingResponse(gemini_stream(), media_type="text/event-stream")
-                else:
-                    status_code = g_res.get("status", 500)
-                    gemini_err = g_res.get("error", "Unknown Gemini error")
-                    gemini_notice = f"> ⚠️ **Gemini API Notice**: {gemini_err} — answered via Axiom + Kaggle Offline Core below.\n\n"
-                    if status_code in (401, 403) and not is_custom:
-                        GEMINI_KEY_EXHAUSTED = True
+                        return StreamingResponse(openai_stream(), media_type="text/event-stream")
+                    else:
+                        err_str = (o_res.get("error") or "").lower()
+                        if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str or "rate limit" in err_str:
+                            if not cand_is_custom:
+                                OPENAI_KEY_EXHAUSTED = True
 
-            elif provider == "openai":
-                o_res = await call_openai_chat(
-                    [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
-                    active_key,
-                    max_tokens=1100,
-                    temperature=0.25,
-                    timeout=12.0,
-                )
-                if o_res.get("ok") and o_res.get("text"):
-                    openai_text = o_res["text"]
-                    src_label = f"OpenAI ({o_res.get('model', 'gpt-4o-mini')})"
-                    await supabase_db.save_chat_message(
-                        session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
-                    )
-                    await supabase_db.save_chat_message(
-                        session_id, "assistant", openai_text, src_label, subject, mode, payload.supabase_url, payload.supabase_key
-                    )
-
-                    async def openai_stream():
-                        nonlocal start_time
-                        elapsed = round((time.time() - start_time) * 1000, 1)
-                        words = openai_text.split(" ")
-                        for i in range(0, len(words), 5):
-                            chunk = " ".join(words[i:i+5]) + (" " if i + 5 < len(words) else "")
-                            yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': src_label})}\n\n"
-                            await asyncio.sleep(0.008)
-                        elapsed = round((time.time() - start_time) * 1000, 1)
-                        yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
-
-                    return StreamingResponse(openai_stream(), media_type="text/event-stream")
-                else:
-                    err_str = (o_res.get("error") or "").lower()
-                    if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str or "rate limit" in err_str:
-                        if not is_custom:
-                            OPENAI_KEY_EXHAUSTED = True
-
-        # 2. Offline / Fallback Pipeline (Identity -> Math Solver -> Verified Facts -> Code -> Curriculum -> Comparisons -> Kaggle -> Wikipedia)
+        # 2. Offline / Fallback Pipeline (Identity -> Live World Feed -> Math Solver -> Verified Facts -> Code -> Curriculum -> Comparisons -> Kaggle -> Wikipedia)
         if safety_match:
             response_text = format_curriculum_markdown(safety_match, mode)
             source = "AXIOM Ethical & Self-Identity Core"
+        elif live_world_ctx:
+            response_text = f"### 🌍 Live World Updates\n\n{live_world_ctx}"
+            source = "AXIOM Live World Intelligence Gateway"
         else:
             math_match = try_eval_math(user_msg)
             if math_match:
@@ -4552,23 +4877,50 @@ async def ai_agent_endpoint(payload: AgentRequest):
                 f"• **Status:** `{inter_res.get('status', 'in_progress')}` — polling automatically for the complete research report..."
             )
 
-    if not synthesized_sections and live_provider == "gemini" and live_key and payload.prefer_live is not False:
-        agent_sys = (
-            f"You are Axiom, an intelligent, highly accurate AI Agent created by Abhijeeth V S. "
-            f"Subject: {subject}. Mode: {mode}. "
-            f"Understand the user's goal accurately and provide a structured, concise, actionable answer in clean Markdown."
-        )
-        g_res = await call_gemini_generate(goal, agent_sys, live_key, timeout=18.0)
-        if g_res.get("ok"):
-            tool_traces.append({
-                "step": len(tool_traces) + 1,
-                "tool": "google_gemini_reasoning_engine",
-                "status": "completed",
-                "summary": f"Synthesized intelligent answer via {g_res.get('model', 'gemini-2.5-flash')}."
-            })
-            synthesized_sections.append(g_res["text"])
-        elif g_res.get("status") in (400, 401, 403, 429) and not is_custom_key:
-            GEMINI_KEY_EXHAUSTED = True
+    if not synthesized_sections and live_provider and live_key and payload.prefer_live is not False:
+        allow_live_world = payload.allow_live_world is not False
+        agent_sys = build_axiom_system_prompt(goal, subject, mode, is_agent=True, allow_live_world=allow_live_world)
+        rag_ctx, has_exact_math = build_gemini_grounding_context(goal)
+        if allow_live_world and is_live_world_query(goal):
+            try:
+                lw_ctx = await fetch_live_world_context(goal)
+                if lw_ctx:
+                    rag_ctx = f"[Live Real-Time World Feed (Permission Granted)]\n{lw_ctx}" + (f"\n\n{rag_ctx}" if rag_ctx else "")
+                    tool_traces.append({
+                        "step": len(tool_traces) + 1,
+                        "tool": "live_world_activities_feed",
+                        "status": "completed",
+                        "summary": "Fetched real-time world news, weather, and market updates."
+                    })
+            except Exception:
+                pass
+        agent_candidates = [(live_provider, live_key, is_custom_key)]
+        if is_custom_key:
+            srv_p, srv_k, _ = resolve_live_ai_config(None)
+            if srv_p and srv_k and srv_k != live_key:
+                agent_candidates.append((srv_p, srv_k, False))
+        for cand_p, cand_k, cand_custom in agent_candidates:
+            if cand_p != "gemini":
+                continue
+            g_res = await call_gemini_generate(
+                goal,
+                agent_sys,
+                cand_k,
+                timeout=20.0,
+                rag_context=rag_ctx,
+                temperature=0.15 if has_exact_math else 0.35,
+            )
+            if g_res.get("ok"):
+                tool_traces.append({
+                    "step": len(tool_traces) + 1,
+                    "tool": "google_gemini_reasoning_engine",
+                    "status": "completed",
+                    "summary": f"Synthesized intelligent answer via {g_res.get('model', 'gemini-3.5-flash-lite')}."
+                })
+                synthesized_sections.append(g_res["text"])
+                break
+            elif g_res.get("status") in (401, 403) and not cand_custom:
+                GEMINI_KEY_EXHAUSTED = True
 
     # Step 3: Tool Dispatching — Verified Academic, Coding & Comparison Knowledge Base
     fact_match = lookup_factual_knowledge(goal)
@@ -4756,6 +5108,10 @@ async def db_sync_kaggle(req: SupabaseTestRequest):
 async def get_chat_history_endpoint(session_id: str = "default", limit: int = 30):
     return await supabase_db.get_chat_history(session_id=session_id, limit=limit)
 
+@app.delete("/api/history")
+async def delete_chat_history_endpoint(session_id: str = "default"):
+    return await supabase_db.delete_chat_history(session_id=session_id)
+
 @app.get("/api/notes")
 async def get_notes_endpoint(session_id: str = "default", limit: int = 40):
     return await supabase_db.get_study_notes(session_id=session_id, limit=limit)
@@ -4834,7 +5190,7 @@ async def start_gemini_interaction(
         "Content-Type": "application/json",
         "x-goog-api-key": clean_key,
     }
-    body: Dict[str, Any] = {"input": prompt, "background": bool(background)}
+    body: Dict[str, Any] = {"input": prompt, "background": background}
     if model:
         body["model"] = model
     else:
@@ -4895,7 +5251,7 @@ async def interactions_start_endpoint(req: InteractionStartRequest):
         active_key,
         agent=req.agent,
         model=req.model,
-        background=True if req.background is None else bool(req.background),
+        background=True if req.background is None else req.background,
     )
 
 

@@ -20,8 +20,16 @@
     }
   </script>
 
+  <!-- Mermaid Diagram Renderer (Local + CDN Fallback) -->
+  <script src="/static/vendor/mermaid.min.js"></script>
+  <script>
+    if (typeof mermaid === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"><\/script>');
+    }
+  </script>
+
   <!-- Robot System Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=6.1.0">
+  <link rel="stylesheet" href="/static/css/style.css?v=6.7.0">
 </head>
 
 <body class="theme-amber">
@@ -202,6 +210,8 @@
           </div>
 
           <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="live-world-btn" class="hud-btn live-world-btn active"
+              title="Permission for Real-Time World News, Weather & Live Updates (Active)">🌍 LIVE WORLD: ON</button>
             <button id="edu-resources-btn" class="hud-btn"
               style="padding: 5px 12px; font-size: 11px; background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent);"
               title="Open Curated Educational Resource Cheat Sheets & Study Roadmaps">📚 RESOURCES</button>
@@ -212,6 +222,15 @@
                 <span class="slider"></span>
               </label>
             </div>
+          </div>
+        </div>
+
+        <!-- Multi-Chat Thread Switcher -->
+        <div class="chat-sessions-bar" id="chat-sessions-bar">
+          <div class="chat-threads-list" id="chat-threads-list"></div>
+          <div class="chat-thread-actions">
+            <button id="new-chat-btn" class="new-chat-btn" title="Start a separate new chat">＋ New Chat</button>
+            <button id="delete-chat-btn" class="delete-chat-btn" title="Delete current chat">🗑️ Delete Chat</button>
           </div>
         </div>
 
@@ -886,10 +905,11 @@
 
   <!-- Scripts -->
   <script src="/static/js/knowledge.js?v=6.5.0"></script>
-  <script src="/static/js/audio.js?v=6.5.0"></script>
+  <script src="/static/js/audio.js?v=6.7.0"></script>
   <script src="/static/js/mathgraph.js?v=6.5.0"></script>
   <script src="/static/js/robot3d.js?v=6.5.0"></script>
-  <script src="/static/js/app.js?v=6.5.0"></script>
+  <script src="/static/js/videoplayer.js?v=1.0.0"></script>
+  <script src="/static/js/app.js?v=7.2.0"></script>
 </body>
 
 </html>
