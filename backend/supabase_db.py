@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -316,9 +317,10 @@ class SupabaseDatabase:
         if not tokens:
             return []
         try:
+            q_tok = urllib.parse.quote(tokens[0], safe="")
             async with httpx.AsyncClient(timeout=4.0) as client:
                 resp = await client.get(
-                    f"{url}/rest/v1/kaggle_knowledge?question=ilike.*{tokens[0]}*&limit={limit}",
+                    f"{url}/rest/v1/kaggle_knowledge?or=(question.ilike.*{q_tok}*,answer.ilike.*{q_tok}*)&limit={limit}",
                     headers=self._headers(key),
                 )
                 if resp.status_code == 200:
@@ -326,6 +328,18 @@ class SupabaseDatabase:
         except Exception:
             pass
         return []
+
+    async def delete_study_note(
+        self,
+        note_id: int,
+        session_id: str = "default",
+        supabase_url: Optional[str] = None,
+        supabase_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        with sqlite3.connect(self.sqlite_path) as conn:
+            conn.execute("DELETE FROM study_notes WHERE id = ? AND session_id = ?", (note_id, session_id or "default"))
+            conn.commit()
+        return {"ok": True, "deleted_id": note_id}
 
     def local_counts(self) -> Dict[str, int]:
         with sqlite3.connect(self.sqlite_path) as conn:
