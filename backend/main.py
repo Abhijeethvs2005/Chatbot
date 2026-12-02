@@ -545,6 +545,42 @@ def try_eval_math(query: str) -> Optional[Dict[str, Any]]:
                 "confidence": "100% Deterministic Calculus Standard"
             }
 
+    # 1B. Composite Chain Rule Derivatives: e.g. "derivative of sin(x^2 + 3x)", "d/dx(cos(2x))", "derivative of ln(x^2+1)"
+    m_chain_diff = re.search(r'(?:derivative of|d/dx\s*\(?)\s*(sin|cos|tan|ln|e\^)\s*\(\s*([0-9xX\^\+\-\s\.\*]+?)\s*\)', raw_lower)
+    if m_chain_diff:
+        outer_fn = m_chain_diff.group(1).lower()
+        inner_u = m_chain_diff.group(2).strip()
+        if any(ch.isdigit() or ch in "xX" for ch in inner_u):
+            du = differentiate_polynomial(inner_u)
+            outer_map = {
+                "sin": (f"\\sin({inner_u})", f"\\cos({inner_u})"),
+                "cos": (f"\\cos({inner_u})", f"-\\sin({inner_u})"),
+                "tan": (f"\\tan({inner_u})", f"\\sec^2({inner_u})"),
+                "ln": (f"\\ln({inner_u})", f"\\frac{{1}}{{{inner_u}}}"),
+                "e^": (f"e^{{{inner_u}}}", f"e^{{{inner_u}}}"),
+            }
+            orig_tex, outer_tex = outer_map[outer_fn]
+            du_tex = f"({du})" if ("+" in du or "-" in du or " " in du) else du
+            final_tex = f"-({du})\\sin({inner_u})" if outer_fn == "cos" else (
+                f"\\frac{{{du}}}{{{inner_u}}}" if outer_fn == "ln" else f"{du_tex} \\cdot {outer_tex}"
+            )
+            return {
+                "title": f"Calculus Chain Rule: d/dx [{orig_tex}]",
+                "core": f"Applying the **Chain Rule** to $${orig_tex}$$ gives **$${final_tex}$$**.",
+                "formulas": [
+                    r"\frac{d}{dx}[f(g(x))] = f'(g(x)) \cdot g'(x) \quad \text{(Chain Rule)}",
+                    f"\\frac{{d}}{{dx}}[{orig_tex}] = {final_tex}"
+                ],
+                "steps": [
+                    f"1. **Identify Outer & Inner Functions**: Outer = $${outer_fn}(u)$$, Inner = $$u = {inner_u}$$.",
+                    f"2. **Differentiate Both**: Outer derivative = $${outer_tex}$$; Inner derivative = $$u' = {du}$$.",
+                    f"3. **Multiply via Chain Rule**: $${final_tex}$$."
+                ],
+                "analogy": "Like nested gears: spinning x turns the inner expression u at speed u', which in turn drives the outer function.",
+                "pitfalls": "Never forget to multiply by the derivative of the inner expression u'!",
+                "confidence": "100% Deterministic Calculus Standard"
+            }
+
     # 2. Transcendental Integrals: e.g. "integral of sin(x)", "integral of e^x", "integral of 1/x"
     m_trans_integ = re.search(r'(?:integral of|integrate)\s*(sin|cos|e\^x|1/x)\s*(?:\(?\s*x\s*\)?)?', raw_lower)
     if m_trans_integ:
@@ -884,7 +920,7 @@ def try_eval_math(query: str) -> Optional[Dict[str, Any]]:
 
     # 13. Quadratic Equation Solver: e.g. "x^2 - 5x + 6 = 0", "x^2 - 9 = 0", "2x^2 + 4x = 0"
     m_quad = re.search(r'(?:solve\s+)?([+-]?\s*\d*(?:\.\d+)?)\s*x\^2(?:\s*([+-]\s*\d*(?:\.\d+)?)\s*x)?(?:\s*([+-]\s*\d*(?:\.\d+)?))?\s*(?:=\s*0)?', raw_lower)
-    if m_quad and ("x^2" in raw_lower or "x^ 2" in raw_lower):
+    if m_quad and ("x^2" in raw_lower or "x^ 2" in raw_lower) and not re.search(r'\b(?:derivative|integral|integrate|d/dx|sin|cos|tan|ln|log)\b', raw_lower):
         try:
             a_str = (m_quad.group(1) or "1").replace(" ", "")
             a = float(a_str) if a_str not in ["", "+", "-"] else float(a_str + "1")
