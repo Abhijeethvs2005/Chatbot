@@ -677,7 +677,7 @@ def try_eval_math(query: str) -> Optional[Dict[str, Any]]:
         num = float(m_root.group(2) if is_cube else m_root.group(1))
         if is_cube:
             ans = num ** (1.0 / 3.0)
-            ans_fmt = int(round(ans)) if abs(ans - round(ans)) < 1e-6 else round(ans, 4)
+            ans_fmt = round(ans) if abs(ans - round(ans)) < 1e-6 else round(ans, 4)
             return {
                 "title": f"Cube Root: ∛{num}",
                 "core": f"The cube root of $${num}$$ is **{ans_fmt}** (since $${ans_fmt}^3 = {num}$$).",
@@ -800,7 +800,7 @@ def try_eval_math(query: str) -> Optional[Dict[str, Any]]:
                 else:
                     val = math.tan(rad_val)
 
-                val_fmt = int(round(val)) if abs(val - round(val)) < 1e-6 else round(val, 4)
+                val_fmt = round(val) if abs(val - round(val)) < 1e-6 else round(val, 4)
                 return {
                     "title": f"Trigonometry: {fn}({arg_str})",
                     "core": f"**{fn}({arg_str}) = {val_fmt}**.",
@@ -835,7 +835,7 @@ def try_eval_math(query: str) -> Optional[Dict[str, Any]]:
                 res = math.log10(num)
                 base_str = "10"
 
-            r_fmt = int(round(res)) if abs(res - round(res)) < 1e-6 else round(res, 4)
+            r_fmt = round(res) if abs(res - round(res)) < 1e-6 else round(res, 4)
             return {
                 "title": f"Logarithm: {fn}({arg})",
                 "core": f"**{fn}({arg}) = {r_fmt}** (since $${base_str}^{{{r_fmt}}} = {arg}$$).",
