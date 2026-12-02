@@ -7,7 +7,7 @@ import ast
 import operator
 import asyncio
 import urllib.parse
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Callable, Type
 from pathlib import Path
 
 import httpx
@@ -328,48 +328,43 @@ async def test_key_endpoint(req: KeyTestRequest):
     return {"valid": False, "provider": "openai", "error": err_msg[:140]}
 
 # Safe Mathematical Arithmetic & Algebra Evaluator
-SAFE_OPS = {
+_BIN_OPS: Dict[Type[ast.operator], Callable[[float, float], float]] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
     ast.Pow: operator.pow,
-    ast.USub: operator.neg,
-    ast.UAdd: operator.pos,
-    ast.Mod: operator.mod
+    ast.Mod: operator.mod,
 }
+
+_UNARY_OPS: Dict[Type[ast.unaryop], Callable[[float], float]] = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+
+def _eval_node(node: ast.AST) -> float:
+    """Recursively evaluate an arithmetic AST node without ast.Num or unsafe eval."""
+    if isinstance(node, ast.Expression):
+        return _eval_node(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return float(node.value)
+    if isinstance(node, ast.BinOp):
+        op_fn = _BIN_OPS.get(type(node.op))
+        if op_fn is None:
+            raise ValueError(f"Unsupported binary operator: {type(node.op).__name__}")
+        return op_fn(_eval_node(node.left), _eval_node(node.right))
+    if isinstance(node, ast.UnaryOp):
+        op_fn = _UNARY_OPS.get(type(node.op))
+        if op_fn is None:
+            raise ValueError(f"Unsupported unary operator: {type(node.op).__name__}")
+        return op_fn(_eval_node(node.operand))
+    raise ValueError(f"Unsupported AST node: {type(node).__name__}")
 
 def safe_eval_expr(expr: str) -> float:
     """Safely evaluate an arithmetic expression using AST parsing without arbitrary code execution."""
     clean_expr = expr.replace('^', '**').replace('x', '*').replace('X', '*')
     parsed = ast.parse(clean_expr, mode='eval')
-    
-    def _eval(node):
-        if isinstance(node, ast.Expression):
-            return _eval(node.body)
-        elif isinstance(node, ast.Constant):
-            if isinstance(node.value, (int, float)):
-                return node.value
-            raise ValueError(f"Unsupported constant: {node.value}")
-        elif hasattr(ast, 'Num') and isinstance(node, ast.Num):
-            return node.n
-        elif isinstance(node, ast.BinOp):
-            left = _eval(node.left)
-            right = _eval(node.right)
-            op_type = type(node.op)
-            if op_type in SAFE_OPS:
-                return SAFE_OPS[op_type](left, right)
-            raise ValueError(f"Unsupported binary operator: {op_type}")
-        elif isinstance(node, ast.UnaryOp):
-            operand = _eval(node.operand)
-            op_type = type(node.op)
-            if op_type in SAFE_OPS:
-                return SAFE_OPS[op_type](operand)
-            raise ValueError(f"Unsupported unary operator: {op_type}")
-        else:
-            raise ValueError(f"Unsupported AST node: {type(node)}")
-
-    return _eval(parsed)
+    return _eval_node(parsed)
 
 # In-memory LRU Wikipedia fact cache
 WIKI_CACHE: Dict[str, Dict[str, str]] = {}
