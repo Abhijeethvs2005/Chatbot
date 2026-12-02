@@ -1,0 +1,10 @@
+{
+  "venvPath": "/Users/abhijeethvs/Desktop/Chatbot",
+  "venv": ".venv",
+  "pythonVersion": "3.9",
+  "extraPaths": [
+    ".",
+    "backend"
+  ],
+  "reportMissingImports": "warning"
+}

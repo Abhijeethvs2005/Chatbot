@@ -1,0 +1,7 @@
+{
+  "python.defaultInterpreterPath": "/Users/abhijeethvs/Desktop/Chatbot/.venv/bin/python",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}",
+    "${workspaceFolder}/backend"
+  ]
+}

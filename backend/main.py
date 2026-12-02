@@ -264,6 +264,37 @@ async def call_gemini_generate(
 
     return {"ok": False, "error": last_err, "status": last_status}
 
+async def call_openai_chat(
+    messages: List[Dict[str, Any]],
+    api_key: str,
+    model: Optional[str] = None,
+    max_tokens: int = 1100,
+    temperature: float = 0.25,
+    timeout: float = 15.0,
+) -> Dict[str, Any]:
+    """Call OpenAI Chat Completions REST API directly via httpx without requiring the openai SDK package."""
+    clean_key = _clean_secret(api_key)
+    mdl = model or os.getenv("CHAT_MODEL", "gpt-4o-mini")
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {clean_key}"},
+                json={"model": mdl, "messages": messages, "max_tokens": max_tokens, "temperature": temperature},
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                return {"ok": True, "text": text.strip(), "model": mdl}
+            err_msg = ""
+            try:
+                err_msg = ((resp.json().get("error") or {}).get("message")) or f"HTTP {resp.status_code}"
+            except Exception:
+                err_msg = f"HTTP {resp.status_code}"
+            return {"ok": False, "error": err_msg, "status": resp.status_code}
+    except Exception as e:
+        return {"ok": False, "error": str(e), "status": 502}
+
 @app.post("/api/test-key")
 async def test_key_endpoint(req: KeyTestRequest):
     global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
@@ -287,21 +318,14 @@ async def test_key_endpoint(req: KeyTestRequest):
             }
         return {"valid": False, "provider": "gemini", "error": res.get("error", "Gemini validation failed.")}
 
-    try:
-        from openai import AsyncOpenAI
-        client = AsyncOpenAI(api_key=key, timeout=4.0, max_retries=0)
-        await client.chat.completions.create(
-            model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
-            messages=[{"role": "user", "content": "ping"}],
-            max_tokens=3
-        )
+    res = await call_openai_chat([{"role": "user", "content": "ping"}], key, max_tokens=3, timeout=6.0)
+    if res.get("ok"):
         OPENAI_KEY_EXHAUSTED = False
         return {"valid": True, "provider": "openai", "message": "✓ OpenAI API Key is valid and active with available credits!"}
-    except Exception as e:
-        err_msg = str(e)
-        if "insufficient_quota" in err_msg or "credit_balance_exhausted" in err_msg:
-            return {"valid": False, "provider": "openai", "error": "Quota exhausted / No credits remaining on this OpenAI account."}
-        return {"valid": False, "provider": "openai", "error": err_msg[:140]}
+    err_msg = res.get("error", "OpenAI validation failed.")
+    if "insufficient_quota" in err_msg.lower() or "credit_balance_exhausted" in err_msg.lower():
+        return {"valid": False, "provider": "openai", "error": "Quota exhausted / No credits remaining on this OpenAI account."}
+    return {"valid": False, "provider": "openai", "error": err_msg[:140]}
 
 # Safe Mathematical Arithmetic & Algebra Evaluator
 SAFE_OPS = {
@@ -4086,30 +4110,37 @@ async def chat_endpoint(payload: ChatRequest):
                         GEMINI_KEY_EXHAUSTED = True
 
             elif provider == "openai":
-                try:
-                    from openai import AsyncOpenAI
-                    client = AsyncOpenAI(api_key=active_key, timeout=8.0, max_retries=0)
-                    stream = await client.chat.completions.create(
-                        model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
-                        messages=[{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
-                        stream=True,
-                        max_tokens=1100,
-                        temperature=0.25
+                o_res = await call_openai_chat(
+                    [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
+                    active_key,
+                    max_tokens=1100,
+                    temperature=0.25,
+                    timeout=12.0,
+                )
+                if o_res.get("ok") and o_res.get("text"):
+                    openai_text = o_res["text"]
+                    src_label = f"OpenAI ({o_res.get('model', 'gpt-4o-mini')})"
+                    await supabase_db.save_chat_message(
+                        session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
+                    )
+                    await supabase_db.save_chat_message(
+                        session_id, "assistant", openai_text, src_label, subject, mode, payload.supabase_url, payload.supabase_key
                     )
 
                     async def openai_stream():
                         nonlocal start_time
-                        async for chunk in stream:
-                            delta = chunk.choices[0].delta.content if chunk.choices and chunk.choices[0].delta else None
-                            if delta:
-                                elapsed = round((time.time() - start_time) * 1000, 1)
-                                yield f"data: {json.dumps({'chunk': delta, 'latency_ms': elapsed, 'source': 'OpenAI GPT-4o Mini Stream'})}\n\n"
+                        elapsed = round((time.time() - start_time) * 1000, 1)
+                        words = openai_text.split(" ")
+                        for i in range(0, len(words), 5):
+                            chunk = " ".join(words[i:i+5]) + (" " if i + 5 < len(words) else "")
+                            yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': src_label})}\n\n"
+                            await asyncio.sleep(0.008)
                         elapsed = round((time.time() - start_time) * 1000, 1)
                         yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
 
                     return StreamingResponse(openai_stream(), media_type="text/event-stream")
-                except Exception as e:
-                    err_str = str(e).lower()
+                else:
+                    err_str = (o_res.get("error") or "").lower()
                     if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str or "rate limit" in err_str:
                         if not is_custom:
                             OPENAI_KEY_EXHAUSTED = True
@@ -4311,41 +4342,37 @@ async def scan_question_endpoint(req: ScanQuestionRequest):
             GEMINI_KEY_EXHAUSTED = True
 
     if provider == "openai" and active_key and req.image_base64:
-        try:
-            from openai import AsyncOpenAI
-            client = AsyncOpenAI(api_key=active_key, timeout=12.0, max_retries=1)
-            raw_b64 = req.image_base64
-            if "," in raw_b64:
-                raw_b64 = raw_b64.split(",", 1)[1]
-
-            response = await client.chat.completions.create(
-                model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": vision_prompt},
-                            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{raw_b64}"}}
-                        ]
-                    }
-                ],
-                max_tokens=1500,
-                temperature=0.2
-            )
-            ans = response.choices[0].message.content
+        raw_b64 = req.image_base64
+        if "," in raw_b64:
+            raw_b64 = raw_b64.split(",", 1)[1]
+        o_vis = await call_openai_chat(
+            [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": vision_prompt},
+                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{raw_b64}"}},
+                    ],
+                }
+            ],
+            active_key,
+            max_tokens=1500,
+            temperature=0.2,
+            timeout=15.0,
+        )
+        if o_vis.get("ok") and o_vis.get("text"):
             elapsed = round((time.time() - start_time) * 1000, 1)
             return {
                 "success": True,
-                "solution": ans,
+                "solution": o_vis["text"],
                 "latency_ms": elapsed,
                 "source": "Axiom Optical Vision Core (GPT-4o Mini)"
             }
-        except Exception as e:
-            print(f"[Scan-Vision Error] {e}")
-            err_str = str(e).lower()
-            if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str:
-                if not is_custom:
-                    OPENAI_KEY_EXHAUSTED = True
+        err_str = (o_vis.get("error") or "").lower()
+        print(f"[Scan-Vision Error] {o_vis.get('error')}")
+        if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str:
+            if not is_custom:
+                OPENAI_KEY_EXHAUSTED = True
 
     # 2. Local Fallback / Curriculum / Math Solver Engine
     user_q = (req.question_text or "").strip()
