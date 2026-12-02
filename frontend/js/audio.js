@@ -62,6 +62,11 @@ class AudioEngine {
     }
   }
 
+  getAudioContext() {
+    this.ensureContext();
+    return this.audioCtx;
+  }
+
   toggleSound() {
     this.soundEnabled = !this.soundEnabled;
     return this.soundEnabled;
@@ -544,7 +549,7 @@ class AudioEngine {
     return this.voiceRate;
   }
 
-  formatSpeechForHumanCadence(text) {
+  formatSpeechForHumanCadence(text, maxWords = 32) {
     if (!text) return "";
     let s = text
       .replace(/<[^>]+>/g, " ") // Strip any HTML tags
@@ -585,37 +590,62 @@ class AudioEngine {
       .replace(/\s+/g, " ")
       .trim();
 
-    // Keep voice concise and punchy: speak at most the primary 1-2 core sentences (max ~32 words)
-    // Avoid reading out formulas, code blocks, or full lists so the robot never drones on
-    const sentences = s.match(/[^.!?]+[.!?]+/g);
-    if (sentences && sentences.length > 0) {
-      const shortSummary = sentences.slice(0, 2).join(" ");
-      const words = shortSummary.split(/\s+/);
-      if (words.length > 32) {
-        s = words.slice(0, 30).join(" ") + ".";
+    if (maxWords && maxWords <= 40) {
+      // Keep auto-speak concise and punchy (~1-2 core sentences)
+      const sentences = s.match(/[^.!?]+[.!?]+/g);
+      if (sentences && sentences.length > 0) {
+        const shortSummary = sentences.slice(0, 2).join(" ");
+        const words = shortSummary.split(/\s+/);
+        s = words.length > maxWords ? words.slice(0, maxWords - 2).join(" ") + "." : shortSummary;
       } else {
-        s = shortSummary;
+        const words = s.split(/\s+/);
+        if (words.length > maxWords) s = words.slice(0, maxWords - 2).join(" ") + ".";
       }
-    } else {
+    } else if (maxWords) {
       const words = s.split(/\s+/);
-      if (words.length > 32) {
-        s = words.slice(0, 30).join(" ") + ".";
+      if (words.length > maxWords) {
+        s = words.slice(0, maxWords).join(" ") + ".";
       }
     }
     return s;
   }
 
-  speak(text, onStart, onEnd) {
-    if (!this.voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) {
+  stopSpeaking() {
+    if (this.pendingSpeakTimeout) {
+      clearTimeout(this.pendingSpeakTimeout);
+      this.pendingSpeakTimeout = null;
+    }
+    if (this.speechKeepAlive) {
+      clearInterval(this.speechKeepAlive);
+      this.speechKeepAlive = null;
+    }
+    this.isSpeaking = false;
+    this.currentUtterance = null;
+    try {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (e) {}
+    this.notifyWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+  }
+
+  speak(text, onStart, onEnd, options = {}) {
+    const forceSpeak = !!(options && options.force);
+    const maxWords = (options && typeof options.maxWords === "number") ? options.maxWords : (forceSpeak ? 180 : 32);
+    if ((!this.voiceEnabled && !forceSpeak) || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      if (forceSpeak && onEnd) onEnd();
       return;
     }
 
-    const cleanText = this.formatSpeechForHumanCadence(text);
-    if (!cleanText) return;
+    const cleanText = this.formatSpeechForHumanCadence(text, maxWords);
+    if (!cleanText) {
+      if (onEnd) onEnd();
+      return;
+    }
 
-    // Prevent rapid duplicate speech triggers from repeating or colliding (e.g. "Hello" firing twice)
+    // Prevent accidental duplicate auto-speak triggers (manual forceSpeak always plays)
     const nowMs = Date.now();
-    if (cleanText.toLowerCase() === this._lastSpokenText.toLowerCase() && (nowMs - this._lastSpokenTime < 1200)) {
+    if (!forceSpeak && cleanText.toLowerCase() === this._lastSpokenText.toLowerCase() && (nowMs - this._lastSpokenTime < 1200)) {
       return;
     }
     this._lastSpokenText = cleanText;
