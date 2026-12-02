@@ -2055,6 +2055,39 @@ document.addEventListener("DOMContentLoaded", () => {
     return state.agentMode;
   }
 
+  async function pollDeepResearchInteraction(interactionId, botMsgEl) {
+    const outEl = botMsgEl?.querySelector(".agent-final-output");
+    if (!outEl) return;
+    const headers = {};
+    if (customApiKey && customApiKey.startsWith("AIza")) {
+      headers["x-goog-api-key"] = customApiKey;
+    }
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await new Promise((r) => setTimeout(r, attempt === 0 ? 3000 : 5000));
+      try {
+        const res = await fetch(`/api/interactions/${encodeURIComponent(interactionId)}`, { headers });
+        const data = await res.json();
+        if (!data.ok) {
+          outEl.innerHTML = markedParse(`> ⚠️ Deep Research polling stopped: ${data.error || "Unknown error"}`);
+          return;
+        }
+        const st = String(data.status || "").toLowerCase();
+        if (st === "completed" || st === "succeeded" || data.text) {
+          outEl.innerHTML = markedParse(data.text || "Deep Research completed.");
+          MathGrapher.renderMath(outEl);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+          return;
+        }
+        if (st === "failed" || st === "cancelled") {
+          outEl.innerHTML = markedParse(`> ⚠️ Deep Research interaction ended with status: \`${data.status}\`.`);
+          return;
+        }
+      } catch (e) {
+        console.warn("Deep Research poll retry:", e);
+      }
+    }
+  }
+
   async function executeAutonomousAgent(goal) {
     if (robot) {
       robot.setExpression("thinking");
@@ -2128,6 +2161,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (matchedTopic && matchedTopic.quiz) {
               setTimeout(() => openQuizModal(matchedTopic), 900);
             }
+          } else if (act.type === "poll_interaction" && act.interaction_id) {
+            pollDeepResearchInteraction(act.interaction_id, botMsgEl);
           }
         }
       }
@@ -2181,8 +2216,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // Check if Autonomous AI Agent Mode is active or requested in prompt
-    const isAgentIntent = state.agentMode || /^(?:ai\s+)?agent\b/i.test(text) || /\b(?:ai\s+agent|autonomous\s+agent)\b/i.test(text);
+    // Check if Autonomous AI Agent Mode or Gemini Deep Research is active or requested in prompt
+    const isAgentIntent = state.agentMode || /^(?:ai\s+)?agent\b/i.test(text) || /\b(?:ai\s+agent|autonomous\s+agent|deep\s+research)\b/i.test(text);
     if (isAgentIntent) {
       await executeAutonomousAgent(text);
       return;
