@@ -143,7 +143,7 @@ def detect_key_provider(key: str) -> Optional[str]:
     k = _clean_secret(key)
     if not k:
         return None
-    if k.startswith("AIza") and "Your" not in k:
+    if (k.startswith("AIza") or (k.startswith("AQ.") and len(k) > 20)) and "Your" not in k and "actual" not in k.lower():
         return "gemini"
     if k.startswith("sk-") and not k.startswith("sk-proj-Your"):
         return "openai"
@@ -182,12 +182,12 @@ async def call_gemini_generate(
     if env_model:
         models.append(env_model)
     for fallback_m in (
+        "gemini-3.5-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-3.8-flash",
+        "gemini-flash-latest",
         "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
         "gemini-2.0-flash",
-        "gemini-2.0-flash-lite",
-        "gemini-1.5-flash",
-        "gemini-1.5-pro",
     ):
         if fallback_m not in models:
             models.append(fallback_m)
@@ -218,9 +218,9 @@ async def call_gemini_generate(
 
     last_err = "Unknown Gemini error"
     last_status = 502
-    async with httpx.AsyncClient(timeout=timeout) as client:
+    async with httpx.AsyncClient(timeout=min(timeout, 12.0)) as client:
         for model_name in models:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={urllib.parse.quote(clean_key, safe='')}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             gen_cfg: Dict[str, Any] = {"temperature": 0.25, "maxOutputTokens": 4096}
             if "2.5" in model_name:
                 gen_cfg["thinkingConfig"] = {"thinkingBudget": 512}
@@ -230,10 +230,18 @@ async def call_gemini_generate(
                 body["systemInstruction"] = {"parts": [{"text": system_prompt}]}
 
             try:
-                resp = await client.post(url, headers={"Content-Type": "application/json"}, json=body)
+                resp = await client.post(
+                    url,
+                    headers={"Content-Type": "application/json", "X-goog-api-key": clean_key},
+                    json=body,
+                )
                 if resp.status_code == 400 and "thinking" in resp.text.lower() and "thinkingConfig" in gen_cfg:
                     body["generationConfig"].pop("thinkingConfig", None)
-                    resp = await client.post(url, headers={"Content-Type": "application/json"}, json=body)
+                    resp = await client.post(
+                        url,
+                        headers={"Content-Type": "application/json", "X-goog-api-key": clean_key},
+                        json=body,
+                    )
             except Exception as req_err:
                 last_err = f"Network error reaching Gemini: {req_err}"
                 last_status = 504
@@ -265,7 +273,7 @@ async def call_gemini_generate(
             err_msg = (err_json.get("error", {}) or {}).get("message") or f"HTTP {resp.status_code}"
             last_err = err_msg
             last_status = resp.status_code
-            if resp.status_code in (404, 429):
+            if resp.status_code in (404, 429, 500, 502, 503, 504):
                 continue
             return {"ok": False, "error": err_msg, "status": resp.status_code}
 
@@ -310,7 +318,7 @@ async def test_key_endpoint(req: KeyTestRequest):
     if not provider:
         return {
             "valid": False,
-            "error": "Invalid API key format. Paste a Google Gemini key (starts with 'AIza') or OpenAI key (starts with 'sk-')."
+            "error": "Invalid API key format. Paste a Google Gemini key (starts with 'AIza' or 'AQ.') or OpenAI key (starts with 'sk-')."
         }
 
     if provider == "gemini":
@@ -4114,7 +4122,7 @@ async def chat_endpoint(payload: ChatRequest):
                     status_code = g_res.get("status", 500)
                     gemini_err = g_res.get("error", "Unknown Gemini error")
                     gemini_notice = f"> ⚠️ **Gemini API Notice**: {gemini_err} — answered via Axiom + Kaggle Offline Core below.\n\n"
-                    if status_code in (400, 401, 403, 429) and not is_custom:
+                    if status_code in (401, 403) and not is_custom:
                         GEMINI_KEY_EXHAUSTED = True
 
             elif provider == "openai":
