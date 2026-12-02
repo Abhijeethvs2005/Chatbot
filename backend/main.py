@@ -4756,9 +4756,9 @@ async def favicon():
 @app.get("/api/health")
 async def health_check():
     env_gemini = _clean_secret(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY"))
-    has_gemini = bool(detect_key_provider(env_gemini) == "gemini" and not GEMINI_KEY_EXHAUSTED)
+    has_gemini = detect_key_provider(env_gemini) == "gemini" and not GEMINI_KEY_EXHAUSTED
     env_openai = _clean_secret(os.getenv("OPENAI_API_KEY"))
-    has_openai = bool(detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED)
+    has_openai = detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED
     active_provider, _, _ = resolve_live_ai_config(None)
     return {
         "status": "operational",
@@ -4768,13 +4768,12 @@ async def health_check():
         "version": "6.2.0",
         "gemini_configured": has_gemini,
         "openai_configured": has_openai,
-        "live_ai_configured": bool(has_gemini or has_openai),
+        "live_ai_configured": has_gemini or has_openai,
         "active_provider": active_provider,
         "supabase_configured": supabase_db.is_configured(),
         "database_backend": "supabase" if supabase_db.is_configured() else "sqlite_local",
         "kaggle_records": len(kaggle_engine.records),
         "kaggle_datasets": kaggle_engine.dataset_counts,
-        "active_provider": active_provider,
         "features": [
             "Voice-Controlled Operation via Wake Command 'Hey Axiom' (Speech-to-Text & Spoken TTS Output)",
             "NOVA-X Gen-2 Cybernetic Humanoid Android Chassis with Aerodynamic Ceramic Armor & Quantum Arc Reactor",
