@@ -497,10 +497,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const camCommandBtn = document.getElementById("cam-command-btn");
-  const camLegsBtn = document.getElementById("cam-legs-btn");
   const camOrbitBtn = document.getElementById("cam-orbit-btn");
-  const toggleGridBtn = document.getElementById("toggle-grid-btn");
-  const frameThemeBtn = document.getElementById("frame-theme-btn");
 
   if (camCommandBtn) {
     camCommandBtn.addEventListener("click", () => {
@@ -516,21 +513,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (camLegsBtn) {
-    camLegsBtn.addEventListener("click", () => {
-      if (robot) {
-        if (robot.isOrbiting) robot.toggleOrbit();
-        robot.setCameraView("legs");
-      }
-      if (camOrbitBtn) {
-        camOrbitBtn.classList.remove("active");
-        camOrbitBtn.innerHTML = "🔄 ORBIT";
-      }
-      window.AudioEngine.playHydraulicClick();
-    });
-  }
-
-
   if (camOrbitBtn) {
     camOrbitBtn.addEventListener("click", () => {
       if (robot) {
@@ -539,23 +521,6 @@ document.addEventListener("DOMContentLoaded", () => {
         camOrbitBtn.innerHTML = isOrbiting ? "⏹️ STOP" : "🔄 ORBIT";
       }
       window.AudioEngine.playHydraulicClick();
-    });
-  }
-
-  if (toggleGridBtn) {
-    toggleGridBtn.addEventListener("click", () => {
-      if (robot) {
-        const isVisible = robot.toggleHoloStage();
-        toggleGridBtn.classList.toggle("active", isVisible);
-      }
-      window.AudioEngine.playClick();
-    });
-  }
-
-  if (frameThemeBtn) {
-    frameThemeBtn.addEventListener("click", () => {
-      const nextIdx = (currentThemeIdx + 1) % THEME_KEYS.length;
-      applyTheme(THEME_KEYS[nextIdx]);
     });
   }
 
@@ -1177,13 +1142,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const waveBtn = document.getElementById("wave-btn");
-  if (waveBtn) {
-    waveBtn.addEventListener("click", () => {
-      if (robot) robot.doAction("hello");
-    });
-  }
-
   // Update UI stats
   updateStats();
   renderNotesList();
@@ -1591,8 +1549,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 6. THEMES & STAGE
     if (/\b(?:next theme|change theme|switch theme)\b/i.test(text)) {
-      const btn = document.getElementById("frame-theme-btn");
-      if (btn) btn.click();
+      const pills = Array.from(document.querySelectorAll(".theme-pill"));
+      if (pills.length) {
+        const activeIdx = pills.findIndex((p) => p.classList.contains("active"));
+        const nextPill = pills[(activeIdx + 1) % pills.length];
+        if (nextPill) nextPill.click();
+      }
       return { label: "Next Theme", spoken: "", feedback: "🎨 Theme: Cycled" };
     }
 

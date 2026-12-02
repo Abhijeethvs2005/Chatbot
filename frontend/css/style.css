@@ -775,7 +775,9 @@ body.theme-matrix .robot-hud-stage {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.3) transparent;
 }
 
 .subject-pill {
@@ -1167,10 +1169,12 @@ input:checked + .slider:before { transform: translateX(16px); }
 
 /* Quick Prompts Bar */
 .quick-prompts-row {
-  padding: 6px 18px;
+  padding: 6px 18px 8px;
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.3) transparent;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 

@@ -14,7 +14,7 @@ import httpx
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
@@ -2560,6 +2560,24 @@ ACADEMIC_REPOSITORY = {
         "pitfalls": "Temperatures in thermodynamic efficiency formulas MUST always be evaluated in absolute Kelvin (K = °C + 273.15), never Celsius!",
         "confidence": "99.9% Thermodynamics Standard"
     },
+    "quantum_entanglement": {
+        "title": "Quantum Physics: Quantum Entanglement & Non-Locality",
+        "keywords": ["quantum entanglement", "entanglement", "entangled", "epr paradox", "bell state", "bell inequality", "spooky action"],
+        "core": "Quantum entanglement is a physical phenomenon where two or more quantum particles share an inseparable joint quantum state such that measuring one instantaneously determines the correlated state of the other, regardless of distance.",
+        "formulas": [
+            r"|\Phi^+\rangle = \frac{1}{\sqrt{2}}\left(|0\rangle_A |0\rangle_B + |1\rangle_A |1\rangle_B\right) \quad \text{(Maximally Entangled Bell State)}",
+            r"|S| \le 2 \text{ (Classical Bell Limit)} \quad \text{vs.} \quad |S| = 2\sqrt{2} \approx 2.828 \text{ (Tsirelson Quantum Bound)}"
+        ],
+        "steps": [
+            "1. **Shared Wavefunction**: Entangled particles cannot be written as separate individual states ($|\\psi_{AB}\\rangle \\neq |\\psi_A\\rangle \\otimes |\\psi_B\\rangle$); they form a single correlated quantum system.",
+            "2. **Instantaneous Correlation**: Measuring qubit $A$ in state $|0\\rangle$ immediately projects qubit $B$ into $|0\\rangle$, even across light-years.",
+            "3. **No Faster-Than-Light Signaling**: Individual measurement outcomes remain random (50/50), so no controllable classical message travels faster than light ($c$).",
+            "4. **Applications**: Powers Quantum Key Distribution (QKD/BB84), Quantum Teleportation, and quantum error correction."
+        ],
+        "analogy": "A pair of magic gloves placed in two identical sealed boxes shipped to Earth and Mars: opening one box and finding a right-hand glove instantly tells you Mars holds the left-hand glove—except in quantum physics, neither glove had a definite handedness until one box was opened!",
+        "pitfalls": "Entanglement does NOT allow faster-than-light communication (No-Communication Theorem); you still need a classical channel to compare measurement bases or complete quantum teleportation.",
+        "confidence": "100% Quantum Information Science Standard"
+    },
     "quantum_mechanics": {
         "title": "Quantum Mechanics: Wave-Particle Duality & Uncertainty",
         "keywords": ["quantum", "quantum mechanics", "schrodinger", "heisenberg", "uncertainty principle", "photon", "wave particle duality"],
@@ -3216,6 +3234,14 @@ async def fetch_wikipedia_knowledge(query: str) -> Optional[Dict[str, str]]:
 def match_curriculum(query: str) -> Optional[Dict[str, Any]]:
     """Match query against verified curriculum repository using word-boundary and specificity scoring."""
     q = query.lower().strip()
+    is_comparison = bool(re.search(r'\b(?:difference between|compare|contrast|vs\.?|versus)\b', q))
+    is_coding_impl = bool(re.search(
+        r'\b(?:write|implement|code|program|create)\b.*\b(?:fibonacci|factorial|palindrome|prime|sort|reverse|anagram|fizzbuzz|tree|graph|linked list|stack|queue|two sum|function)\b',
+        q,
+    ))
+    if is_coding_impl:
+        return None
+
     best_match = None
     best_score = 0
 
@@ -3223,6 +3249,8 @@ def match_curriculum(query: str) -> Optional[Dict[str, Any]]:
         score = 0
         title_lower = data.get("title", "").lower()
         clean_key = key.replace("_", " ")
+        if is_comparison and not any(w in title_lower for w in ("vs", "versus", "comparison")):
+            continue
 
         # Exact phrase / full key check
         if clean_key == q:
@@ -3436,6 +3464,263 @@ CONCEPT_SYNTHESIS_CATALOG: Dict[str, Dict[str, Any]] = {
         "pitfalls": "Spending 80% of your time explaining the situation and company background rather than detailing YOUR personal actions and quantifiable results!"
     }
 }
+
+COMPARISON_KNOWLEDGE_DB: Dict[tuple, Dict[str, Any]] = {
+    ("ram", "rom"): {
+        "title": "Computer Architecture: RAM vs. ROM",
+        "summary": "**RAM (Random Access Memory)** is fast, volatile working memory for currently running programs and data, whereas **ROM (Read-Only Memory)** is non-volatile firmware storage that retains startup instructions (BIOS/UEFI) permanently even when power is off.",
+        "rows": [
+            ("Volatility", "Volatile (erased when power is turned off)", "Non-volatile (retains data permanently without power)"),
+            ("Read / Write", "Supports both rapid high-speed Read and Write", "Primarily Read-Only (or rewritten slowly via special flashing)"),
+            ("Primary Use", "Active OS, running apps, browser tabs, variables", "Bootloader, BIOS/UEFI firmware, embedded device firmware"),
+            ("Speed & Capacity", "Very fast (tens of GB/s), larger capacity (8 GB–128+ GB)", "Slower than RAM, smaller capacity (a few MB for firmware)"),
+        ],
+        "analogy": "RAM is your physical study desk where you spread out open notebooks while working; ROM is a sealed laminated instruction manual bolted to the wall that tells you how to turn on the lights every morning.",
+    },
+    ("tcp", "udp"): {
+        "title": "Computer Networking: TCP vs. UDP",
+        "summary": "**TCP (Transmission Control Protocol)** guarantees reliable, ordered, error-checked byte delivery using a 3-way handshake, while **UDP (User Datagram Protocol)** sends connectionless datagrams with minimal overhead for maximum speed.",
+        "rows": [
+            ("Connection", "Connection-oriented (SYN -> SYN-ACK -> ACK handshake)", "Connectionless (no handshake)"),
+            ("Reliability", "Guaranteed delivery, retransmissions, sequence ordering", "Best-effort only; packets can drop or arrive out of order"),
+            ("Header Overhead", "20–60 bytes + flow & congestion control", "Fixed 8-byte lightweight header"),
+            ("Best For", "Web browsing (HTTP/HTTPS), APIs, SSH, Email, File Transfer", "Live video/voice calls, online gaming, DNS queries"),
+        ],
+        "analogy": "TCP is tracked registered mail requiring a signature receipt; UDP is live radio broadcast—zero delay, even if one syllable drops.",
+    },
+    ("http", "https"): {
+        "title": "Web Protocols: HTTP vs. HTTPS",
+        "summary": "**HTTP** transmits web data in plaintext over TCP port 80, whereas **HTTPS** wraps HTTP inside **TLS/SSL cryptographic encryption** (usually TCP port 443) to guarantee confidentiality, integrity, and server authentication.",
+        "rows": [
+            ("Encryption", "None (plaintext readable on public Wi-Fi/routers)", "End-to-end TLS encryption between browser and server"),
+            ("Default Port", "Port 80", "Port 443"),
+            ("Authentication", "No digital certificate verification", "Verified X.509 SSL/TLS certificate chain"),
+            ("Integrity", "Vulnerable to tampering/injection in transit", "Cryptographic MAC/AEAD rejects modified packets"),
+        ],
+        "analogy": "HTTP is mailing an open postcard everyone along the postal route can read; HTTPS is sending a locked titanium briefcase only the intended recipient can open.",
+    },
+    ("stack", "queue"): {
+        "title": "Data Structures: Stack vs. Queue",
+        "summary": "Both Stack and Queue are linear abstract data types, differing in removal order: a **Stack** is **LIFO (Last-In, First-Out)** while a **Queue** is **FIFO (First-In, First-Out)**.",
+        "rows": [
+            ("Ordering Rule", "LIFO — newest item added is removed first", "FIFO — oldest item added is removed first"),
+            ("Core Operations", "`push()` & `pop()` happen at one end (`top`)", "`enqueue()` at `rear`, `dequeue()` at `front`"),
+            ("Time Complexity", "$O(1)$ push, pop, peek", "$O(1)$ enqueue, dequeue (circular buffer / linked list)"),
+            ("Classic Uses", "Function call stack, Undo/Redo, DFS, bracket matching", "Task scheduling, printer spoolers, BFS, message brokers"),
+        ],
+        "analogy": "A Stack is a pile of dinner plates (you take from the top); a Queue is a ticket counter line (first person in line gets served first).",
+    },
+    ("bfs", "dfs"): {
+        "title": "Graph Algorithms: BFS vs. DFS",
+        "summary": "**Breadth-First Search (BFS)** explores a graph level-by-level outward from the source using a **Queue**, guaranteeing shortest path lengths on unweighted graphs; **Depth-First Search (DFS)** plunges deeply along each branch before backtracking using a **Stack/recursion**.",
+        "rows": [
+            ("Data Structure", "Queue (FIFO)", "Stack / Call Stack (LIFO)"),
+            ("Shortest Path", "Guaranteed minimum edge count in unweighted graphs", "Not guaranteed to find the shortest path first"),
+            ("Memory Usage", "$O(V)$ — can be wide on branching graphs", "$O(H)$ proportional to tree depth/height $H$"),
+            ("Best For", "Shortest unweighted paths, peer-to-peer crawling, level order", "Cycle detection, topological sort, maze/puzzle backtracking"),
+        ],
+        "analogy": "BFS is ripples expanding outward across a pond in concentric rings; DFS is exploring a maze by following one hallway all the way to a dead end before turning back.",
+    },
+    ("process", "thread"): {
+        "title": "Operating Systems: Process vs. Thread",
+        "summary": "A **Process** is an independent program execution instance with its own isolated virtual address space, whereas a **Thread** is the smallest unit of CPU scheduling running *inside* a process and sharing the parent process's heap memory and file descriptors.",
+        "rows": [
+            ("Memory Isolation", "Isolated virtual memory per process", "Threads inside the same process share heap, globals & files"),
+            ("Context Switch Cost", "Heavyweight (TLB flush, address space switch)", "Lightweight (only registers, program counter & thread stack)"),
+            ("Communication", "Requires IPC (pipes, sockets, shared memory)", "Direct in-memory communication (needs mutex/locks for safety)"),
+            ("Fault Tolerance", "One process crashing rarely crashes another", "An unhandled crash in one thread kills the whole process"),
+        ],
+        "analogy": "Each Process is a separate locked house with its own kitchen; Threads are multiple chefs working side-by-side inside the same kitchen sharing the fridge.",
+    },
+    ("sql", "nosql"): {
+        "title": "Databases: SQL (Relational) vs. NoSQL",
+        "summary": "**SQL databases** (PostgreSQL, MySQL) store structured relational tables with strict schemas and ACID transactions, while **NoSQL databases** (MongoDB, Redis, Cassandra) use flexible document/key-value/wide-column models built for horizontal sharding and rapid schema evolution.",
+        "rows": [
+            ("Data Model", "Normalized tables (rows & foreign-key columns)", "JSON documents, key-value pairs, wide columns, or graphs"),
+            ("Schema", "Fixed schema-on-write; enforces types & constraints", "Dynamic / flexible schema"),
+            ("Transactions", "Strong ACID guarantees and complex `JOIN` queries", "Often eventual consistency (BASE), though modern ones add ACID"),
+            ("Scaling Pattern", "Primarily vertical scaling + read replicas", "Native horizontal sharding across distributed nodes"),
+        ],
+        "analogy": "SQL is an organized accounting ledger with strict columns; NoSQL is a labeled filing cabinet of JSON folders where each record can carry custom fields.",
+    },
+    ("mitosis", "meiosis"): {
+        "title": "Cell Biology: Mitosis vs. Meiosis",
+        "summary": "**Mitosis** produces **2 genetically identical diploid ($2n$) body cells** for growth and tissue repair in one division, whereas **Meiosis** produces **4 genetically unique haploid ($n$) gametes** (sperm/egg) across two divisions for sexual reproduction.",
+        "rows": [
+            ("Divisions", "1 nuclear division", "2 consecutive divisions (Meiosis I & Meiosis II)"),
+            ("Daughter Cells", "2 identical diploid ($2n$) somatic cells", "4 genetically distinct haploid ($n$) gametes"),
+            ("Crossing Over", "Does not normally occur", "Occurs in Prophase I, shuffling genetic alleles"),
+            ("Purpose", "Growth, healing, asexual reproduction", "Sexual reproduction & genetic diversity"),
+        ],
+        "analogy": "Mitosis is photocopying a full two-volume encyclopedia set; Meiosis shuffles pages from two sets to deal four unique half-volume starter packs.",
+    },
+    ("dna", "rna"): {
+        "title": "Molecular Biology: DNA vs. RNA",
+        "summary": "**DNA** is a double-stranded molecule storing long-term genetic blueprints using **Deoxyribose** sugar and **Thymine (T)**, whereas **RNA** is predominantly single-stranded, uses **Ribose** sugar and **Uracil (U)**, and executes protein synthesis and gene regulation.",
+        "rows": [
+            ("Strands", "Double-stranded helix (2 complementary chains)", "Usually single-stranded (mRNA, tRNA, rRNA)"),
+            ("Pentose Sugar", "Deoxyribose (lacks 2'-OH, more stable)", "Ribose (has reactive 2'-OH group)"),
+            ("Nitrogenous Bases", "A, T (Thymine), C, G", "A, U (Uracil), C, G"),
+            ("Role", "Master archival genome inside nucleus", "Messenger copy, amino-acid adapter & catalytic machinery"),
+        ],
+        "analogy": "DNA is the permanent master blueprint kept in a fireproof vault; RNA is the working job-site photocopy sent out to build proteins.",
+    },
+    ("speed", "velocity"): {
+        "title": "Classical Mechanics: Speed vs. Velocity",
+        "summary": "**Speed** is a scalar quantity measuring how fast distance is covered regardless of direction ($v = d/t$), whereas **Velocity** is a vector specifying both speed and direction of displacement ($\\vec{v} = \\Delta\\vec{x}/\\Delta t$).",
+        "rows": [
+            ("Quantity Type", "Scalar (magnitude only, always $\\ge 0$)", "Vector (magnitude + direction, can be negative or zero)"),
+            ("Formula", "Average Speed $= \\text{Total Distance} / \\text{Time}$", "Average Velocity $= \\text{Net Displacement} / \\text{Time}$"),
+            ("Round-Trip Example", "100 m track lap in 20 s -> Speed = $5\\text{ m/s}$", "Start and end at same spot -> Net Velocity = $0\\text{ m/s}$"),
+        ],
+        "analogy": "Your car's speedometer shows Speed (60 km/h); your GPS navigation readout ('60 km/h North-East') describes Velocity.",
+    },
+    ("mass", "weight"): {
+        "title": "Physics: Mass vs. Weight",
+        "summary": "**Mass** measures the invariant amount of matter / inertia in an object (in **kg**), whereas **Weight** is the gravitational force pulling on that mass ($W = m \\cdot g$, in **Newtons**), which changes depending on local gravity.",
+        "rows": [
+            ("Definition", "Measure of inertia / quantity of matter ($m$)", "Gravitational force vector ($W = mg$)"),
+            ("SI Unit", "Kilogram (kg)", "Newton (N)"),
+            ("On the Moon", "Unchanged (e.g., $60\\text{ kg}$ remains $60\\text{ kg}$)", "Drops to ~1/6th ($\\approx 97\\text{ N}$ vs $588\\text{ N}$ on Earth)"),
+        ],
+        "analogy": "Mass is how hard an object is to push sideways even floating in zero-gravity space; Weight is how hard a planet's gravity pulls it downward onto a scale.",
+    },
+}
+
+
+def extract_comparison_terms(query: str) -> Optional[tuple]:
+    """Extract clean (term_a, term_b) from comparison queries."""
+    q = re.sub(r'^(?:please\s+)?(?:can you\s+|could you\s+|explain\s+|tell me\s+)?(?:what\s+(?:is|are)\s+)?(?:the\s+)?', '', query.strip(), flags=re.IGNORECASE)
+    patterns = [
+        r'(?:main\s+|key\s+)?differences?\s+between\s+(.+?)\s+and\s+(.+)',
+        r'(?:compare|contrast)\s+(.+?)\s+(?:and|with|to|vs\.?|versus)\s+(.+)',
+        r'^(.+?)\s+(?:vs\.?|versus)\s+(.+)',
+    ]
+    for pat in patterns:
+        m = re.match(pat, q, flags=re.IGNORECASE)
+        if m:
+            a = re.sub(r'^(?:a|an|the)\s+', '', m.group(1).strip(" ?.") , flags=re.IGNORECASE)
+            b = re.sub(r'^(?:a|an|the)\s+', '', m.group(2).strip(" ?.") , flags=re.IGNORECASE)
+            if a and b:
+                return (a, b)
+    return None
+
+
+async def resolve_smart_comparison(query: str) -> Optional[str]:
+    """Resolve comparison queries cleanly via verified comparison matrix or dual Wikipedia lookup."""
+    terms = extract_comparison_terms(query)
+    if not terms:
+        return None
+    a_raw, b_raw = terms
+    a_norm, b_norm = a_raw.lower().strip(), b_raw.lower().strip()
+
+    for (k1, k2), item in COMPARISON_KNOWLEDGE_DB.items():
+        if (k1 == a_norm and k2 == b_norm) or (k2 == a_norm and k1 == b_norm) or (
+            re.search(rf'\b{re.escape(k1)}\b', a_norm) and re.search(rf'\b{re.escape(k2)}\b', b_norm)
+        ) or (
+            re.search(rf'\b{re.escape(k2)}\b', a_norm) and re.search(rf'\b{re.escape(k1)}\b', b_norm)
+        ):
+            bullets = "\n".join(f"• **{dim}**: *{k1.upper()}*: {v1} | *{k2.upper()}*: {v2}" for dim, v1, v2 in item["rows"])
+            return f"""### {item['title']}
+
+{item['summary']}
+
+{bullets}
+
+💡 **Intuitive Analogy:** {item['analogy']}""".strip()
+
+    wiki_a, wiki_b = await asyncio.gather(
+        fetch_wikipedia_knowledge(a_raw),
+        fetch_wikipedia_knowledge(b_raw),
+    )
+    if wiki_a or wiki_b:
+        sections = [f"### Comparison: {a_raw.title()} vs. {b_raw.title()}"]
+        for label, w in ((a_raw.title(), wiki_a), (b_raw.title(), wiki_b)):
+            if w:
+                sentences = re.split(r'(?<=[.!?])\s+', w["extract"])
+                concise = " ".join(sentences[:3])
+                sections.append(f"• **{w['title']}**: {concise}")
+            else:
+                sections.append(f"• **{label}**: Live encyclopedic summary unavailable offline.")
+        google_url = f"https://www.google.com/search?q={urllib.parse.quote_plus(f'{a_raw} vs {b_raw}')}"
+        sections.append(f"🌐 **Deep Dive Reference:** [Compare {a_raw} vs {b_raw} on Google]({google_url})")
+        return "\n\n".join(sections)
+    return None
+
+
+CODE_ALGORITHM_DB: List[Dict[str, Any]] = [
+    {
+        "keys": ["fibonacci"],
+        "title": "Fibonacci Sequence Implementation",
+        "summary": "Computes the $n$-th Fibonacci number ($F_0 = 0, F_1 = 1, F_n = F_{n-1} + F_{n-2}$) cleanly in **$O(n)$ time and $O(1)$ space** iteratively without exponential recomputation.",
+        "python": "def fibonacci(n: int) -> int:\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\n# Example: first 8 numbers -> [0, 1, 1, 2, 3, 5, 8, 13]\nprint([fibonacci(i) for i in range(8)])",
+        "js": "function fibonacci(n) {\n  if (n < 0) throw new Error('n must be non-negative');\n  let a = 0, b = 1;\n  for (let i = 0; i < n; i++) [a, b] = [b, a + b];\n  return a;\n}",
+        "complexity": "Iterative: Time $O(n)$, Space $O(1)$ vs Naive Recursion: Time $O(2^n)$, Space $O(n)$.",
+    },
+    {
+        "keys": ["factorial"],
+        "title": "Factorial ($n!$) Implementation",
+        "summary": "Computes $n! = n \\times (n-1) \\times \\dots \\times 1$ cleanly in $O(n)$ time and $O(1)$ space without hitting Python's recursion limit for large $n$.",
+        "python": "def factorial(n: int) -> int:\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result\n\nprint(factorial(5))  # 120",
+        "js": "function factorial(n) {\n  if (n < 0) throw new Error('n must be non-negative');\n  let res = 1;\n  for (let i = 2; i <= n; i++) res *= i;\n  return res;\n}",
+        "complexity": "Time $O(n)$, Auxiliary Space $O(1)$.",
+    },
+    {
+        "keys": ["palindrome"],
+        "title": "Palindrome Checker (Two-Pointer $O(n)$)",
+        "summary": "Checks whether a string reads identically forward and backward (ignoring case and non-alphanumeric characters) in linear time.",
+        "python": "def is_palindrome(s: str) -> bool:\n    cleaned = [ch.lower() for ch in s if ch.isalnum()]\n    left, right = 0, len(cleaned) - 1\n    while left < right:\n        if cleaned[left] != cleaned[right]:\n            return False\n        left += 1\n        right -= 1\n    return True",
+        "js": "function isPalindrome(s) {\n  const cleaned = s.toLowerCase().replace(/[^a-z0-9]/g, '');\n  let l = 0, r = cleaned.length - 1;\n  while (l < r) if (cleaned[l++] !== cleaned[r--]) return false;\n  return true;\n}",
+        "complexity": "Time $O(n)$, Space $O(n)$ (or $O(1)$ space on raw string without cleaning).",
+    },
+    {
+        "keys": ["prime", "is_prime"],
+        "title": "Prime Number Check ($O(\\sqrt{n})$)",
+        "summary": "Determines primality by testing divisors only up to $\\lfloor\\sqrt{n}\\rfloor$ using the $6k \\pm 1$ optimization.",
+        "python": "def is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    if n in (2, 3):\n        return True\n    if n % 2 == 0 or n % 3 == 0:\n        return False\n    i = 5\n    while i * i <= n:\n        if n % i == 0 or n % (i + 2) == 0:\n            return False\n        i += 6\n    return True",
+        "js": "function isPrime(n) {\n  if (n < 2) return false;\n  if (n === 2 || n === 3) return true;\n  if (n % 2 === 0 || n % 3 === 0) return false;\n  for (let i = 5; i * i <= n; i += 6) {\n    if (n % i === 0 || n % (i + 2) === 0) return false;\n  }\n  return true;\n}",
+        "complexity": "Time $O(\\sqrt{n})$, Space $O(1)$.",
+    },
+    {
+        "keys": ["merge sort", "mergesort"],
+        "title": "Merge Sort ($O(n \\log n)$ Stable Divide & Conquer)",
+        "summary": "Splits an array recursively in halves and merges two sorted halves in linear time, guaranteeing worst-case $O(n \\log n)$ runtime.",
+        "python": "def merge_sort(arr: list) -> list:\n    if len(arr) <= 1:\n        return arr\n    mid = len(arr) // 2\n    left = merge_sort(arr[:mid])\n    right = merge_sort(arr[mid:])\n    merged, i, j = [], 0, 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            merged.append(left[i]); i += 1\n        else:\n            merged.append(right[j]); j += 1\n    return merged + left[i:] + right[j:]",
+        "js": "function mergeSort(arr) {\n  if (arr.length <= 1) return arr;\n  const mid = Math.floor(arr.length / 2);\n  const L = mergeSort(arr.slice(0, mid)), R = mergeSort(arr.slice(mid));\n  const out = []; let i = 0, j = 0;\n  while (i < L.length && j < R.length) out.push(L[i] <= R[j] ? L[i++] : R[j++]);\n  return out.concat(L.slice(i), R.slice(j));\n}",
+        "complexity": "Best / Average / Worst Time: $O(n \\log n)$, Space: $O(n)$, Stable.",
+    },
+    {
+        "keys": ["two sum", "two-sum"],
+        "title": "Two Sum (Hash Map $O(n)$)",
+        "summary": "Finds indices of two numbers adding up to `target` in a single linear pass by storing each seen value's index in a hash table.",
+        "python": "def two_sum(nums: list[int], target: int) -> list[int]:\n    seen = {}\n    for i, num in enumerate(nums):\n        need = target - num\n        if need in seen:\n            return [seen[need], i]\n        seen[num] = i\n    return []",
+        "js": "function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}",
+        "complexity": "Time $O(n)$, Space $O(n)$.",
+    },
+]
+
+
+def match_coding_algorithm(query: str) -> Optional[str]:
+    """Return clean working algorithm implementation if query requests a classic programming task."""
+    q = query.lower().strip()
+    if not re.search(r'\b(?:write|implement|code|program|function|def|script|create|how to write|algorithm|python|javascript|js|c\+\+|java)\b', q):
+        return None
+    lang = "js" if any(w in q for w in ("javascript", "js", "node")) else "python"
+    lang_label = "javascript" if lang == "js" else "python"
+    for item in CODE_ALGORITHM_DB:
+        if any(re.search(rf'\b{re.escape(k)}\b', q) for k in item["keys"]):
+            code_snippet = item.get(lang) or item["python"]
+            return f"""### {item['title']} ({lang_label.title()})
+
+{item['summary']}
+
+```{lang_label}
+{code_snippet}
+```
+
+• **Complexity:** {item['complexity']}""".strip()
+    return None
+
 
 def synthesize_rich_response(query: str, subject: str, mode: str) -> str:
     """Generate simple, accurate educational explanation for any concept."""
@@ -3699,37 +3984,47 @@ async def chat_endpoint(payload: ChatRequest):
                 response_text = format_curriculum_markdown(fact_match, mode)
                 source = "NOVA-AI v2.0 Verified Facts Engine (100% Accuracy)"
             else:
-                # 4. Local Academic Curriculum Knowledge Base (<1ms)
-                matched = match_curriculum(user_msg)
-                if matched:
-                    response_text = format_curriculum_markdown(matched, mode)
-                    source = "NOVA-AI v2.0 Academic Core (<1ms Verified)"
+                # 4. Coding Implementation Solver & Local Academic Curriculum Knowledge Base
+                code_ans = match_coding_algorithm(user_msg)
+                if code_ans:
+                    response_text = code_ans
+                    source = "NOVA-AI v2.0 Code & Algorithm Engine"
                 else:
-                    # 4B. Dictionary & Lexicon Engine
-                    if is_oed_overview_query(user_msg):
-                        response_text = get_oed_overview_markdown(mode)
-                        source = "NOVA-AI v2.0 Lexicon Intelligence"
-                    elif is_word_of_the_day_query(user_msg):
-                        response_text = get_word_of_the_day_markdown()
-                        source = "NOVA-AI v2.0 Word of the Day Core"
+                    matched = match_curriculum(user_msg)
+                    if matched:
+                        response_text = format_curriculum_markdown(matched, mode)
+                        source = "NOVA-AI v2.0 Academic Core (<1ms Verified)"
                     else:
-                        dict_word = extract_dictionary_word(user_msg, subject)
-                        if dict_word:
-                            dict_entry = await fetch_oxford_dictionary_entry(dict_word)
-                            if dict_entry:
-                                response_text = format_oxford_markdown(dict_entry, user_msg, mode)
-                                source = "NOVA-AI v2.0 Lexicon Intelligence"
-
-                    # 5. Live Encyclopedic Factual Knowledge Retrieval via Wikipedia
-                    if not response_text:
-                        wiki_data = await fetch_wikipedia_knowledge(user_msg)
-                        if wiki_data:
-                            response_text = format_wiki_markdown(wiki_data, user_msg, mode)
-                            source = "NOVA-AI v2.0 Encyclopedic Core (Wikipedia)"
+                        # 4B. Smart Concept Comparison Engine (e.g. RAM vs ROM, SQL vs NoSQL)
+                        comp_ans = await resolve_smart_comparison(user_msg)
+                        if comp_ans:
+                            response_text = comp_ans
+                            source = "NOVA-AI v2.0 Comparative Reasoning Engine"
+                        # 4C. Dictionary & Lexicon Engine
+                        elif is_oed_overview_query(user_msg):
+                            response_text = get_oed_overview_markdown(mode)
+                            source = "NOVA-AI v2.0 Lexicon Intelligence"
+                        elif is_word_of_the_day_query(user_msg):
+                            response_text = get_word_of_the_day_markdown()
+                            source = "NOVA-AI v2.0 Word of the Day Core"
                         else:
-                            # 6. Dynamic Domain Reasoning Fallback
-                            response_text = synthesize_rich_response(user_msg, subject, mode)
-                            source = "NOVA-AI v2.0 Dynamic Reasoning Engine"
+                            dict_word = extract_dictionary_word(user_msg, subject)
+                            if dict_word:
+                                dict_entry = await fetch_oxford_dictionary_entry(dict_word)
+                                if dict_entry:
+                                    response_text = format_oxford_markdown(dict_entry, user_msg, mode)
+                                    source = "NOVA-AI v2.0 Lexicon Intelligence"
+
+                        # 5. Live Encyclopedic Factual Knowledge Retrieval via Wikipedia
+                        if not response_text:
+                            wiki_data = await fetch_wikipedia_knowledge(user_msg)
+                            if wiki_data:
+                                response_text = format_wiki_markdown(wiki_data, user_msg, mode)
+                                source = "NOVA-AI v2.0 Encyclopedic Core (Wikipedia)"
+                            else:
+                                # 6. Dynamic Domain Reasoning Fallback
+                                response_text = synthesize_rich_response(user_msg, subject, mode)
+                                source = "NOVA-AI v2.0 Dynamic Reasoning Engine"
 
     # Streaming Response generator for smooth, high-speed delivery
     async def fast_stream():
@@ -4055,8 +4350,9 @@ async def ai_agent_endpoint(payload: AgentRequest):
         elif g_res.get("status") in (400, 401, 403, 429) and not is_custom_key:
             GEMINI_KEY_EXHAUSTED = True
 
-    # Step 3: Tool Dispatching — Verified Academic & Science Knowledge Base
+    # Step 3: Tool Dispatching — Verified Academic, Coding & Comparison Knowledge Base
     fact_match = lookup_factual_knowledge(goal)
+    code_match = match_coding_algorithm(goal)
     curriculum_match = match_curriculum(goal)
 
     if not synthesized_sections and fact_match:
@@ -4067,6 +4363,14 @@ async def ai_agent_endpoint(payload: AgentRequest):
             "summary": f"Retrieved verified facts: {fact_match['title']}"
         })
         synthesized_sections.append(format_curriculum_markdown(fact_match, mode))
+    elif not synthesized_sections and code_match:
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "algorithm_code_engine",
+            "status": "completed",
+            "summary": "Generated verified algorithm implementation & Big-O analysis."
+        })
+        synthesized_sections.append(code_match)
     elif not synthesized_sections and curriculum_match:
         tool_traces.append({
             "step": len(tool_traces) + 1,
@@ -4075,6 +4379,17 @@ async def ai_agent_endpoint(payload: AgentRequest):
             "summary": f"Retrieved academic module: {curriculum_match['title']}"
         })
         synthesized_sections.append(format_curriculum_markdown(curriculum_match, mode))
+
+    if not synthesized_sections:
+        comp_match = await resolve_smart_comparison(goal)
+        if comp_match:
+            tool_traces.append({
+                "step": len(tool_traces) + 1,
+                "tool": "comparative_reasoning_engine",
+                "status": "completed",
+                "summary": "Evaluated structured side-by-side comparison."
+            })
+            synthesized_sections.append(comp_match)
 
     # Step 4: Live Encyclopedic Research (Wikipedia REST API)
     if not synthesized_sections or any(w in goal_lower for w in ["research", "search", "explain", "what is", "who is", "how", "why", "science", "learn", "agent"]):
@@ -4198,6 +4513,10 @@ async def ai_agent_endpoint(payload: AgentRequest):
         "final_answer": final_answer,
         "latency_ms": elapsed
     }
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return Response(status_code=204)
 
 @app.get("/health")
 @app.get("/api/health")
