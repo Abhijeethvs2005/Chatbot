@@ -68,6 +68,7 @@ class ChatRequest(BaseModel):
     subject: Optional[str] = "General"
     mode: Optional[str] = "standard"  # standard, eli5, exam_prep, step_by_step
     api_key: Optional[str] = None
+    prefer_live: Optional[bool] = True
     stream: Optional[bool] = True
 
 class QuizRequest(BaseModel):
@@ -89,29 +90,142 @@ class AgentRequest(BaseModel):
     subject: Optional[str] = "General"
     mode: Optional[str] = "standard"
     api_key: Optional[str] = None
+    prefer_live: Optional[bool] = True
+
+# Live AI Key state tracking
+OPENAI_KEY_EXHAUSTED: bool = True
+GEMINI_KEY_EXHAUSTED: bool = False
+
+def detect_key_provider(key: str) -> Optional[str]:
+    k = (key or "").strip()
+    if not k:
+        return None
+    if k.startswith("AIza") and "Your" not in k:
+        return "gemini"
+    if k.startswith("sk-") and not k.startswith("sk-proj-Your"):
+        return "openai"
+    return None
+
+def resolve_live_ai_config(custom_key: Optional[str] = None):
+    """Resolve active (provider, api_key, is_custom) prioritizing Gemini or custom user key."""
+    ck = (custom_key or "").strip()
+    c_provider = detect_key_provider(ck)
+    if c_provider:
+        return (c_provider, ck, True)
+
+    env_gemini = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    if detect_key_provider(env_gemini) == "gemini" and not GEMINI_KEY_EXHAUSTED:
+        return ("gemini", env_gemini, False)
+
+    env_openai = (os.getenv("OPENAI_API_KEY") or "").strip()
+    if detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED:
+        return ("openai", env_openai, False)
+
+    return (None, None, False)
+
+async def call_gemini_generate(
+    user_prompt: str,
+    system_prompt: str,
+    api_key: str,
+    image_base64: Optional[str] = None,
+    timeout: float = 18.0,
+) -> Dict[str, Any]:
+    """Call Google Gemini generateContent REST API cleanly with fallback model list."""
+    models = []
+    env_model = (os.getenv("GEMINI_MODEL") or "").strip()
+    if env_model:
+        models.append(env_model)
+    for fallback_m in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
+        if fallback_m not in models:
+            models.append(fallback_m)
+
+    parts: List[Dict[str, Any]] = [{"text": user_prompt}]
+    if image_base64:
+        mime_type = "image/jpeg"
+        raw_b64 = image_base64.strip()
+        if raw_b64.startswith("data:") and ";base64," in raw_b64:
+            header, raw_b64 = raw_b64.split(";base64,", 1)
+            mime_type = header.replace("data:", "").strip() or "image/jpeg"
+        parts.append({"inline_data": {"mime_type": mime_type, "data": raw_b64}})
+
+    body: Dict[str, Any] = {
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"temperature": 0.25, "maxOutputTokens": 1400},
+    }
+    if system_prompt:
+        body["systemInstruction"] = {"parts": [{"text": system_prompt}]}
+
+    last_err = "Unknown Gemini error"
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        for model_name in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            resp = await client.post(
+                url,
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                json=body,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                candidates = data.get("candidates") or []
+                if candidates:
+                    c_parts = candidates[0].get("content", {}).get("parts", [])
+                    text = "".join(p.get("text", "") for p in c_parts if isinstance(p, dict)).strip()
+                    if text:
+                        return {"ok": True, "text": text, "model": model_name}
+                last_err = "Gemini returned an empty response."
+                return {"ok": False, "error": last_err, "status": 502}
+
+            err_json = {}
+            try:
+                err_json = resp.json()
+            except Exception:
+                pass
+            err_msg = (err_json.get("error", {}) or {}).get("message") or f"HTTP {resp.status_code}"
+            last_err = err_msg
+            if resp.status_code == 404:
+                continue
+            return {"ok": False, "error": err_msg, "status": resp.status_code}
+
+    return {"ok": False, "error": last_err, "status": 404}
 
 @app.post("/api/test-key")
 async def test_key_endpoint(req: KeyTestRequest):
-    global OPENAI_KEY_EXHAUSTED
+    global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
     key = req.api_key.strip()
-    if not key or not key.startswith("sk-"):
-        return {"valid": False, "error": "Invalid API key format. Key must start with 'sk-'."}
-    
+    provider = detect_key_provider(key)
+    if not provider:
+        return {
+            "valid": False,
+            "error": "Invalid API key format. Paste a Google Gemini key (starts with 'AIza') or OpenAI key (starts with 'sk-')."
+        }
+
+    if provider == "gemini":
+        res = await call_gemini_generate("Reply with OK.", "", key, timeout=10.0)
+        if res.get("ok"):
+            GEMINI_KEY_EXHAUSTED = False
+            return {
+                "valid": True,
+                "provider": "gemini",
+                "model": res.get("model"),
+                "message": f"✓ Gemini API Key is valid and active ({res.get('model')})!"
+            }
+        return {"valid": False, "provider": "gemini", "error": res.get("error", "Gemini validation failed.")}
+
     try:
         from openai import AsyncOpenAI
-        client = AsyncOpenAI(api_key=key, timeout=3.0, max_retries=0)
+        client = AsyncOpenAI(api_key=key, timeout=4.0, max_retries=0)
         await client.chat.completions.create(
             model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
             messages=[{"role": "user", "content": "ping"}],
             max_tokens=3
         )
         OPENAI_KEY_EXHAUSTED = False
-        return {"valid": True, "message": "✓ Key is valid and active with available credits!"}
+        return {"valid": True, "provider": "openai", "message": "✓ OpenAI API Key is valid and active with available credits!"}
     except Exception as e:
         err_msg = str(e)
         if "insufficient_quota" in err_msg or "credit_balance_exhausted" in err_msg:
-            return {"valid": False, "error": "Quota exhausted / No credits remaining on this OpenAI account."}
-        return {"valid": False, "error": err_msg[:120]}
+            return {"valid": False, "provider": "openai", "error": "Quota exhausted / No credits remaining on this OpenAI account."}
+        return {"valid": False, "provider": "openai", "error": err_msg[:140]}
 
 # Safe Mathematical Arithmetic & Algebra Evaluator
 SAFE_OPS = {
@@ -159,9 +273,6 @@ def safe_eval_expr(expr: str) -> float:
 
 # In-memory LRU Wikipedia fact cache
 WIKI_CACHE: Dict[str, Dict[str, str]] = {}
-
-# System OpenAI API Key status tracking
-OPENAI_KEY_EXHAUSTED: bool = True
 
 
 def differentiate_polynomial(expr: str) -> str:
@@ -2997,7 +3108,7 @@ WIKI_DISALLOWED_KEYWORDS = {
 }
 
 def clean_search_query(q: str) -> str:
-    """Clean query for high-precision encyclopedic search, using semantic remapping for natural language questions."""
+    """Clean query for high-precision encyclopedic search, extracting true topic intent from conversational questions."""
     q_lower = q.lower().strip()
 
     # 1. Semantic Question Remapping
@@ -3005,12 +3116,13 @@ def clean_search_query(q: str) -> str:
         if re.search(pattern, q_lower):
             return target_topic
 
-    # 2. General Query Cleaning
+    # 2. Strip polite conversational wrappers iteratively so nested phrasing is understood
+    s = re.sub(r'^(?:hey|hi|hello|please|kindly|can you|could you|would you|tell me|explain to me|i want to know|i need to know)\s+', '', q.strip(), flags=re.IGNORECASE)
     s = re.sub(
-        r'^(who\s+(?:wrote|invented|discovered|painted|composed|directed|created|built|founded|developed|authored)|what\s+is|what\s+are|who\s+was|who\s+is|who\s+were|who\s+are|where\s+is|when\s+was|why\s+is|why\s+do|why\s+does|explain|tell\s+me\s+about|how\s+does|how\s+do|how\s+to|define|solve|what\s+does|describe|can\s+you\s+tell\s+me\s+about|history\s+of|meaning\s+of)\s+',
-        '', q, flags=re.IGNORECASE
+        r'^(?:who\s+(?:wrote|invented|discovered|painted|composed|directed|created|built|founded|developed|authored)|what\s+is|what\s+are|who\s+was|who\s+is|who\s+were|who\s+are|where\s+is|when\s+was|why\s+is|why\s+do|why\s+does|explain|tell\s+me\s+about|how\s+does|how\s+do|how\s+to|define|solve|what\s+does|describe|history\s+of|meaning\s+of)\s+',
+        '', s, flags=re.IGNORECASE
     )
-    s = re.sub(r'\s+(work|function|operate|mean|look like|occur|happen|stay in the air)\??$', '', s, flags=re.IGNORECASE)
+    s = re.sub(r'\s+(?:work|works|function|operate|mean|used for|good for|important|look like|occur|happen|stay in the air)\??$', '', s, flags=re.IGNORECASE)
     s = re.sub(r'^(a|an|the)\s+', '', s, flags=re.IGNORECASE)
     return s.strip(" ?.")
 
@@ -3478,7 +3590,7 @@ async def generate_google_search_response(query: str, mode: str = "standard") ->
 
 @app.post("/api/chat")
 async def chat_endpoint(payload: ChatRequest):
-    global OPENAI_KEY_EXHAUSTED
+    global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
     start_time = time.time()
     raw_user_msg = payload.message.strip()
     mode = payload.mode or "standard"
@@ -3503,78 +3615,97 @@ async def chat_endpoint(payload: ChatRequest):
         response_text = await generate_google_search_response(search_terms, mode)
         source = "AXIOM Google Search Engine Gateway"
     else:
-        # 1. Math, Physics & Word Problem Analytical Solver (Deterministic 100% - Sub-millisecond)
+        # 1. Exact Mathematical Computation & Symbolic Derivation (Deterministic 100%)
         math_match = try_eval_math(user_msg)
         if math_match:
             response_text = format_curriculum_markdown(math_match, mode)
             source = "NOVA-AI v2.0 Math & Physics Solver (Deterministic 100%)"
         else:
-            # 2. Direct Factual Intelligence & Q&A (<1ms)
+            # 2. Live Google Gemini / OpenAI Question Understanding (Prioritized when key is configured)
+            provider, active_key, is_custom = resolve_live_ai_config(payload.api_key)
+            if provider and active_key and payload.prefer_live is not False:
+                mode_hint = (
+                    "Explain simply as if to a beginner (ELI5) with a relatable everyday analogy."
+                    if mode == "eli5"
+                    else (
+                        "Focus on exam-ready rigor, exact definitions, formulas, and common pitfalls."
+                        if mode == "exam_prep"
+                        else "Answer clearly, directly, and accurately, adapting depth naturally to what the user asked."
+                    )
+                )
+                sys_prompt = (
+                    f"You are Axiom, an intelligent, friendly, highly accurate 3D AI companion created by Abhijeeth V S. "
+                    f"Understand the user's exact question intent—including conversational phrasing, follow-ups, code, math, science, or general topics—and answer it directly and accurately. "
+                    f"Subject context: {subject}. Mode: {mode} ({mode_hint}). "
+                    f"SAFETY & ETHICS: Decline harmful, sexually explicit, abusive, or illegal requests politely. "
+                    f"Use clean Markdown formatting, syntax-highlighted code blocks for programming questions, and KaTeX ($...$ / $$...$$) where helpful."
+                )
+
+                if provider == "gemini":
+                    g_res = await call_gemini_generate(user_msg, sys_prompt, active_key, timeout=18.0)
+                    if g_res.get("ok"):
+                        gemini_text = g_res["text"]
+                        gemini_model = g_res.get("model", "gemini-2.5-flash")
+
+                        async def gemini_stream():
+                            nonlocal start_time
+                            elapsed = round((time.time() - start_time) * 1000, 1)
+                            words = gemini_text.split(" ")
+                            for i in range(0, len(words), 5):
+                                chunk = " ".join(words[i:i+5]) + (" " if i + 5 < len(words) else "")
+                                yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': f'Google Gemini ({gemini_model})'})}\n\n"
+                                await asyncio.sleep(0.008)
+                            elapsed = round((time.time() - start_time) * 1000, 1)
+                            yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
+
+                        return StreamingResponse(gemini_stream(), media_type="text/event-stream")
+                    else:
+                        status_code = g_res.get("status", 500)
+                        if status_code in (400, 401, 403, 429) and not is_custom:
+                            GEMINI_KEY_EXHAUSTED = True
+
+                elif provider == "openai":
+                    try:
+                        from openai import AsyncOpenAI
+                        client = AsyncOpenAI(api_key=active_key, timeout=8.0, max_retries=0)
+                        stream = await client.chat.completions.create(
+                            model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
+                            messages=[{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
+                            stream=True,
+                            max_tokens=1100,
+                            temperature=0.25
+                        )
+
+                        async def openai_stream():
+                            nonlocal start_time
+                            async for chunk in stream:
+                                delta = chunk.choices[0].delta.content if chunk.choices and chunk.choices[0].delta else None
+                                if delta:
+                                    elapsed = round((time.time() - start_time) * 1000, 1)
+                                    yield f"data: {json.dumps({'chunk': delta, 'latency_ms': elapsed, 'source': 'OpenAI GPT-4o Mini Stream'})}\n\n"
+                            elapsed = round((time.time() - start_time) * 1000, 1)
+                            yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
+
+                        return StreamingResponse(openai_stream(), media_type="text/event-stream")
+                    except Exception as e:
+                        err_str = str(e).lower()
+                        if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str or "rate limit" in err_str:
+                            if not is_custom:
+                                OPENAI_KEY_EXHAUSTED = True
+
+            # 3. Direct Factual Intelligence & Q&A (<1ms)
             fact_match = lookup_factual_knowledge(user_msg)
             if fact_match:
                 response_text = format_curriculum_markdown(fact_match, mode)
                 source = "NOVA-AI v2.0 Verified Facts Engine (100% Accuracy)"
             else:
-                # 3. Local Academic Curriculum Knowledge Base (<1ms)
+                # 4. Local Academic Curriculum Knowledge Base (<1ms)
                 matched = match_curriculum(user_msg)
                 if matched:
                     response_text = format_curriculum_markdown(matched, mode)
                     source = "NOVA-AI v2.0 Academic Core (<1ms Verified)"
                 else:
-                    # 4. Check for OpenAI API Key (Custom user key or active server key)
-                    custom_key = (payload.api_key or "").strip()
-                    server_key = os.getenv("OPENAI_API_KEY", "").strip()
-                    is_custom = bool(custom_key and custom_key.startswith("sk-") and not custom_key.startswith("sk-proj-Your"))
-                    use_openai = False
-                    active_key = None
-
-                    if is_custom:
-                        use_openai = True
-                        active_key = custom_key
-                    elif server_key and server_key.startswith("sk-") and not server_key.startswith("sk-proj-Your") and not OPENAI_KEY_EXHAUSTED:
-                        use_openai = True
-                        active_key = server_key
-
-                    if use_openai and active_key:
-                        try:
-                            from openai import AsyncOpenAI
-                            # Strict 2.5s timeout and 0 retries to prevent blocking UI if quota exhausted
-                            client = AsyncOpenAI(api_key=active_key, timeout=2.5, max_retries=0)
-                            sys_prompt = (
-                                f"You are Axiom, an ultra-fast, friendly, highly accurate voice-controlled 3D AI companion created by Abhijeeth. "
-                                f"Your voice wake command is 'Hey Axiom'. "
-                                f"Subject: {subject}. Mode: {mode}. "
-                                f"SAFETY & ETHICS: You must NEVER answer inappropriate, sexually explicit, abusive, profane, illegal, or harmful requests. "
-                                f"If faced with such requests, politely decline by stating your identity as AXIOM and your commitment to safe, respectful dialogue. "
-                                f"Format answers with: 1. Core summary, 2. Step-by-step breakdown with KaTeX math ($...$), 3. Intuitive analogy, 4. Exam pitfall."
-                            )
-                            stream = await client.chat.completions.create(
-                                model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
-                                messages=[{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
-                                stream=True,
-                                max_tokens=900,
-                                temperature=0.2
-                            )
-                            
-                            async def openai_stream():
-                                nonlocal start_time
-                                async for chunk in stream:
-                                    delta = chunk.choices[0].delta.content if chunk.choices and chunk.choices[0].delta else None
-                                    if delta:
-                                        elapsed = round((time.time() - start_time) * 1000, 1)
-                                        yield f"data: {json.dumps({'chunk': delta, 'latency_ms': elapsed, 'source': 'GPT-4o Mini Stream'})}\n\n"
-                                elapsed = round((time.time() - start_time) * 1000, 1)
-                                yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
-                            
-                            return StreamingResponse(openai_stream(), media_type="text/event-stream")
-                        except Exception as e:
-                            err_str = str(e).lower()
-                            if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str or "rate limit" in err_str:
-                                if not is_custom:
-                                    OPENAI_KEY_EXHAUSTED = True
-
-                # 4B. Dictionary & Lexicon Engine (Historical & Academic Standards)
-                if not response_text:
+                    # 4B. Dictionary & Lexicon Engine
                     if is_oed_overview_query(user_msg):
                         response_text = get_oed_overview_markdown(mode)
                         source = "NOVA-AI v2.0 Lexicon Intelligence"
@@ -3589,16 +3720,16 @@ async def chat_endpoint(payload: ChatRequest):
                                 response_text = format_oxford_markdown(dict_entry, user_msg, mode)
                                 source = "NOVA-AI v2.0 Lexicon Intelligence"
 
-                # 5. Live Encyclopedic Factual Knowledge Retrieval via Wikipedia (Free, Fast, Factual)
-                if not response_text:
-                    wiki_data = await fetch_wikipedia_knowledge(user_msg)
-                    if wiki_data:
-                        response_text = format_wiki_markdown(wiki_data, user_msg, mode)
-                        source = "NOVA-AI v2.0 Encyclopedic Core (Wikipedia Academic Repository)"
-                    else:
-                        # 6. High-Precision Domain Synthesis
-                        response_text = synthesize_rich_response(user_msg, subject, mode)
-                        source = "NOVA-AI v2.0 Dynamic Reasoning Engine"
+                    # 5. Live Encyclopedic Factual Knowledge Retrieval via Wikipedia
+                    if not response_text:
+                        wiki_data = await fetch_wikipedia_knowledge(user_msg)
+                        if wiki_data:
+                            response_text = format_wiki_markdown(wiki_data, user_msg, mode)
+                            source = "NOVA-AI v2.0 Encyclopedic Core (Wikipedia)"
+                        else:
+                            # 6. Dynamic Domain Reasoning Fallback
+                            response_text = synthesize_rich_response(user_msg, subject, mode)
+                            source = "NOVA-AI v2.0 Dynamic Reasoning Engine"
 
     # Streaming Response generator for smooth, high-speed delivery
     async def fast_stream():
@@ -3696,39 +3827,45 @@ async def get_quiz(topic: str = "general"):
 
 @app.post("/api/scan-question")
 async def scan_question_endpoint(req: ScanQuestionRequest):
-    global OPENAI_KEY_EXHAUSTED
+    global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
     start_time = time.time()
-    
-    # 1. Try OpenAI GPT-4o-mini Vision if key is available
-    custom_key = (req.api_key or "").strip()
-    server_key = os.getenv("OPENAI_API_KEY", "").strip()
-    is_custom = bool(custom_key and custom_key.startswith("sk-") and not custom_key.startswith("sk-proj-Your"))
-    use_openai = False
-    active_key = None
 
-    if is_custom:
-        use_openai = True
-        active_key = custom_key
-    elif server_key and server_key.startswith("sk-") and not server_key.startswith("sk-proj-Your") and not OPENAI_KEY_EXHAUSTED:
-        use_openai = True
-        active_key = server_key
+    provider, active_key, is_custom = resolve_live_ai_config(req.api_key)
+    vision_prompt = (
+        "You are Axiom, an expert AI tutor with 100% precision. "
+        "1. Carefully understand or transcribe the exact question, problem statement, or formula visible in this image/text.\n"
+        "2. Provide a rigorous, crystal-clear step-by-step solution formatted with KaTeX ($...$ for inline, $$...$$ for display equations).\n"
+        "3. Explain the core underlying principle with an intuitive analogy and quick verification check."
+    )
 
-    if use_openai and active_key and req.image_base64:
+    if provider == "gemini" and active_key and (req.image_base64 or req.question_text):
+        q_text = f"{vision_prompt}\n\nQuestion context: {req.question_text}" if req.question_text else vision_prompt
+        g_res = await call_gemini_generate(
+            q_text,
+            "You solve academic, math, coding, and science questions accurately step by step.",
+            active_key,
+            image_base64=req.image_base64,
+            timeout=20.0,
+        )
+        if g_res.get("ok"):
+            elapsed = round((time.time() - start_time) * 1000, 1)
+            return {
+                "success": True,
+                "solution": g_res["text"],
+                "latency_ms": elapsed,
+                "source": f"Axiom Optical Vision Core ({g_res.get('model', 'gemini-2.5-flash')})"
+            }
+        elif g_res.get("status") in (400, 401, 403, 429) and not is_custom:
+            GEMINI_KEY_EXHAUSTED = True
+
+    if provider == "openai" and active_key and req.image_base64:
         try:
             from openai import AsyncOpenAI
             client = AsyncOpenAI(api_key=active_key, timeout=12.0, max_retries=1)
             raw_b64 = req.image_base64
             if "," in raw_b64:
                 raw_b64 = raw_b64.split(",", 1)[1]
-            
-            vision_prompt = (
-                "You are Axiom, an expert AI tutor with 100% precision. "
-                "1. Transcribe the exact question, problem statement, or mathematical formula visible in this image.\n"
-                "2. Provide a rigorous, step-by-step solution formatted with KaTeX ($...$ for inline, $$...$$ for display equations).\n"
-                "3. Explain the core underlying principle clearly with an intuitive student analogy.\n"
-                "4. Add a quick verification check confirming the answer."
-            )
-            
+
             response = await client.chat.completions.create(
                 model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
                 messages=[
@@ -3847,6 +3984,7 @@ async def oxford_explore_endpoint():
 @app.post("/api/agent")
 async def ai_agent_endpoint(payload: AgentRequest):
     """Autonomous AI Agent endpoint capable of multi-step planning, tool execution, and 3D avatar orchestration."""
+    global GEMINI_KEY_EXHAUSTED
     start_time = time.time()
     goal = payload.goal.strip()
     mode = payload.mode or "standard"
@@ -3897,11 +4035,31 @@ async def ai_agent_endpoint(payload: AgentRequest):
         })
         synthesized_sections.append(format_curriculum_markdown(math_match, mode))
 
+    # Step 2.5: Live Google Gemini Agent Reasoning (when Gemini API key is active)
+    live_provider, live_key, is_custom_key = resolve_live_ai_config(payload.api_key)
+    if not synthesized_sections and live_provider == "gemini" and live_key and payload.prefer_live is not False:
+        agent_sys = (
+            f"You are Axiom, an intelligent, highly accurate AI Agent created by Abhijeeth V S. "
+            f"Subject: {subject}. Mode: {mode}. "
+            f"Understand the user's goal accurately and provide a structured, concise, actionable answer in clean Markdown."
+        )
+        g_res = await call_gemini_generate(goal, agent_sys, live_key, timeout=18.0)
+        if g_res.get("ok"):
+            tool_traces.append({
+                "step": len(tool_traces) + 1,
+                "tool": "google_gemini_reasoning_engine",
+                "status": "completed",
+                "summary": f"Synthesized intelligent answer via {g_res.get('model', 'gemini-2.5-flash')}."
+            })
+            synthesized_sections.append(g_res["text"])
+        elif g_res.get("status") in (400, 401, 403, 429) and not is_custom_key:
+            GEMINI_KEY_EXHAUSTED = True
+
     # Step 3: Tool Dispatching — Verified Academic & Science Knowledge Base
     fact_match = lookup_factual_knowledge(goal)
     curriculum_match = match_curriculum(goal)
 
-    if fact_match:
+    if not synthesized_sections and fact_match:
         tool_traces.append({
             "step": len(tool_traces) + 1,
             "tool": "factual_intelligence_db",
@@ -3909,7 +4067,7 @@ async def ai_agent_endpoint(payload: AgentRequest):
             "summary": f"Retrieved verified facts: {fact_match['title']}"
         })
         synthesized_sections.append(format_curriculum_markdown(fact_match, mode))
-    elif curriculum_match:
+    elif not synthesized_sections and curriculum_match:
         tool_traces.append({
             "step": len(tool_traces) + 1,
             "tool": "academic_curriculum_core",
@@ -4044,15 +4202,21 @@ async def ai_agent_endpoint(payload: AgentRequest):
 @app.get("/health")
 @app.get("/api/health")
 async def health_check():
-    api_key = os.getenv("OPENAI_API_KEY", "")
-    has_key = bool(api_key and api_key.startswith("sk-") and not api_key.startswith("sk-proj-Your") and not OPENAI_KEY_EXHAUSTED)
+    env_gemini = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    has_gemini = bool(detect_key_provider(env_gemini) == "gemini" and not GEMINI_KEY_EXHAUSTED)
+    env_openai = (os.getenv("OPENAI_API_KEY") or "").strip()
+    has_openai = bool(detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED)
+    active_provider, _, _ = resolve_live_ai_config(None)
     return {
         "status": "operational",
         "name": "Axiom",
         "creator": "Abhijeeth V S",
         "owner": "Abhijeeth V S",
         "version": "6.1.0",
-        "openai_configured": has_key,
+        "gemini_configured": has_gemini,
+        "openai_configured": has_openai,
+        "live_ai_configured": bool(has_gemini or has_openai),
+        "active_provider": active_provider,
         "features": [
             "Voice-Controlled Operation via Wake Command 'Hey Axiom' (Speech-to-Text & Spoken TTS Output)",
             "NOVA-X Gen-2 Cybernetic Humanoid Android Chassis with Aerodynamic Ceramic Armor & Quantum Arc Reactor",

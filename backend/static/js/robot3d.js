@@ -1210,10 +1210,12 @@ class Robot3D {
         // High cheekbones & subtle sub-malar face cut
         const cheekbone = 0.026 * gauss(ax - 0.195, vy + 0.008, 0.088, 0.050);
         const cheekHollow = -0.013 * gauss(ax - 0.180, vy + 0.115, 0.068, 0.065);
-        // Seamless integrated male nose (crisp dorsal bridge, defined tip lobule, alar wings)
+        // Seamless integrated male nose (crisp dorsal bridge, defined tip, alar wings, columella & nostril pockets)
         const noseBridge = 0.062 * gauss(vx, vy - 0.050, 0.023, 0.064);
         const noseTip = 0.106 * gauss(vx, vy + 0.028, 0.027, 0.025);
         const noseWings = 0.045 * gauss(ax - 0.030, vy + 0.036, 0.019, 0.015);
+        const columella = 0.016 * gauss(vx, vy + 0.044, 0.007, 0.014);
+        const nostrilPocket = -0.026 * gauss(ax - 0.018, vy + 0.048, 0.008, 0.007);
         // Perioral convex dental muzzle + philtrum groove + recessed oral socket
         const muzzle = 0.020 * gauss(vx, vy + 0.148, 0.115, 0.072);
         const philtrum = -0.012 * gauss(vx, vy + 0.088, 0.013, 0.024);
@@ -1224,8 +1226,8 @@ class Robot3D {
 
         const dz = frontWeight * (
           brow + eyeSocket + temple + cheekbone + cheekHollow +
-          noseBridge + noseTip + noseWings + muzzle + philtrum +
-          mouthSocket + chinCrease + chinShape
+          noseBridge + noseTip + noseWings + columella + nostrilPocket +
+          muzzle + philtrum + mouthSocket + chinCrease + chinShape
         );
         vz += dz;
       }
@@ -1240,11 +1242,13 @@ class Robot3D {
     const headMesh = new THREE.Mesh(headGeo, this.matFaceSkin);
     this.headGroup.add(headMesh);
 
-    // Subtle dark nostril openings strictly tucked underneath the sculpted nose tip
-    [-0.017, 0.017].forEach((nx) => {
-      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.0082, 10, 10), this.matOralCavity);
-      nostril.scale.set(1.0, 0.52, 1.35);
-      nostril.position.set(nx, -0.044, 0.436);
+    // Sculpted dark nostril openings visibly seated inside inferior nasal pockets
+    [-0.018, 0.018].forEach((nx) => {
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.0074, 12, 10), this.matOralCavity);
+      nostril.scale.set(1.12, 0.50, 1.25);
+      nostril.rotation.x = 0.34;
+      nostril.rotation.z = nx < 0 ? 0.22 : -0.22;
+      nostril.position.set(nx, -0.049, 0.486);
       this.headGroup.add(nostril);
     });
 
@@ -1810,10 +1814,10 @@ class Robot3D {
     cornea.rotation.x = Math.PI / 2;
     eyeGroup.add(cornea);
 
-    // ── 4. SCULPTED WRAPPING UPPER & LOWER EYELIDS ───────────────────────
+    // ── 4. SCULPTED WRAPPING UPPER & LOWER EYELIDS (Normal relaxed human aperture) ──
     const upperLidGeo = new THREE.SphereGeometry(0.0568, 30, 18, 0, Math.PI * 2, 0, Math.PI * 0.48);
     const eyelid = new THREE.Mesh(upperLidGeo, this.matSkin);
-    eyelid.rotation.x = -Math.PI * 0.44;
+    eyelid.rotation.x = -0.22; // Calm resting eyelid draping lightly across upper 15% of iris
     eyeGroup.add(eyelid);
 
     const buildLashArc = (pts, rad) => this._buildTaperedRibbon(pts, rad * 0.45, rad, rad * 0.40, 1.25, 14, 6);
@@ -1821,13 +1825,13 @@ class Robot3D {
     const upperLidRim = new THREE.Mesh(
       this._buildTaperedRibbon(
         [
-          [isLeft ? 0.044 : -0.044, -0.003, 0.034],
-          [isLeft ? 0.022 : -0.022, 0.017, 0.051],
-          [0.0, 0.021, 0.054],
-          [isLeft ? -0.024 : 0.024, 0.017, 0.050],
+          [isLeft ? 0.044 : -0.044, -0.002, 0.034],
+          [isLeft ? 0.022 : -0.022, 0.014, 0.051],
+          [0.0, 0.0175, 0.0545],
+          [isLeft ? -0.024 : 0.024, 0.014, 0.050],
           [isLeft ? -0.046 : 0.046, 0.002, 0.032]
         ],
-        0.003, 0.0045, 0.0025, 1.35, 16, 6
+        0.0028, 0.0042, 0.0025, 1.30, 16, 6
       ),
       this.matSkin
     );
@@ -1837,35 +1841,35 @@ class Robot3D {
       buildLashArc(
         [
           [isLeft ? 0.042 : -0.042, -0.002, 0.036],
-          [isLeft ? 0.020 : -0.020, 0.015, 0.0525],
-          [0.0, 0.019, 0.0555],
-          [isLeft ? -0.022 : 0.022, 0.015, 0.0515],
+          [isLeft ? 0.020 : -0.020, 0.0125, 0.0525],
+          [0.0, 0.0155, 0.0558],
+          [isLeft ? -0.022 : 0.022, 0.0125, 0.0515],
           [isLeft ? -0.045 : 0.045, 0.002, 0.034]
         ],
-        0.0024
+        0.0023
       ),
       this.matEyelash
     );
     eyeGroup.add(upperLashLine);
 
     const lowerLidCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0558, 26, 12, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.24),
+      new THREE.SphereGeometry(0.0558, 26, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.24),
       this.matSkin
     );
     lowerLidCap.scale.set(1.01, 1.0, 1.02);
-    lowerLidCap.rotation.x = 0.12;
+    lowerLidCap.rotation.x = 0.05;
     eyeGroup.add(lowerLidCap);
 
     const lowerLidRim = new THREE.Mesh(
       this._buildTaperedRibbon(
         [
-          [isLeft ? 0.043 : -0.043, -0.003, 0.036],
-          [isLeft ? 0.019 : -0.019, -0.015, 0.051],
-          [0.0, -0.017, 0.054],
-          [isLeft ? -0.022 : 0.022, -0.014, 0.050],
+          [isLeft ? 0.043 : -0.043, -0.002, 0.036],
+          [isLeft ? 0.019 : -0.019, -0.0115, 0.051],
+          [0.0, -0.013, 0.054],
+          [isLeft ? -0.022 : 0.022, -0.011, 0.050],
           [isLeft ? -0.044 : 0.044, -0.001, 0.034]
         ],
-        0.0036, 0.0056, 0.0032, 1.35, 14, 6
+        0.0032, 0.0046, 0.0028, 1.30, 14, 6
       ),
       this.matSkin
     );
@@ -4432,7 +4436,7 @@ class Robot3D {
     return this.doAction("dance", onComplete, 12.0, { silent: true });
   }
   hello(onComplete, options = {}) {
-    return this.doAction("hello", onComplete, 4.8, options);
+    return this.doAction("hello", onComplete, 2.6, options);
   }
 
   bye(onComplete, options = {}) {
@@ -4789,20 +4793,23 @@ class Robot3D {
         this.rightEye.userData.gazeGroup.position.y = gy;
       }
 
-      // Smooth Natural Eyelid Blinking & Expressive Squinting
+      // Smooth Natural Eyelid Blinking & Calm Human Drape (rotation.x < 0 lifts lid slightly, > 0 closes down over iris)
       const blinkCycle = (time % 3.8);
-      let lidOpen = 0.88; // Natural resting human eyelid drape covering top 15% of iris
+      let blinkOpen = 1.0;
       if (blinkCycle < 0.14) {
         const t = blinkCycle / 0.14;
-        lidOpen = 0.88 * (1.0 - Math.sin(t * Math.PI));
+        blinkOpen = Math.max(0.0, 1.0 - Math.sin(t * Math.PI));
       }
+      let openAngle = -0.22; // Calm resting drape slightly grazing top ~15% of iris
       if (this.expression === "happy") {
-        lidOpen = 0.62; // Warm smiling squint
+        openAngle = -0.10; // Warm smiling squint
       } else if (this.expression === "surprised") {
-        lidOpen = 1.05; // Wide focused gaze
+        openAngle = -0.34; // Wide attentive gaze
+      } else if (this.expression === "thinking") {
+        openAngle = -0.17;
       }
 
-      const lidAngle = -Math.PI * 0.5 * Math.max(0, Math.min(1.2, lidOpen));
+      const lidAngle = openAngle * blinkOpen + 0.34 * (1.0 - blinkOpen);
       if (this.leftEye.userData.eyelid) this.leftEye.userData.eyelid.rotation.x = lidAngle;
       if (this.rightEye.userData.eyelid) this.rightEye.userData.eyelid.rotation.x = lidAngle;
 
@@ -5143,18 +5150,17 @@ class Robot3D {
 
       if (this.currentAction === "hello") {
         this.actionTimer += delta;
-        // Single C2-Continuous Silky Humanoid Welcome (4.8s total, zero joint snaps or repeats):
-        // Quintic smootherstep (6u^5 - 15u^4 + 10u^3) ensures zero velocity & acceleration at start/end.
+        // Normal Human-Speed Friendly Greeting Wave (2.6s total, C2 smooth ease-in/out & 2 natural waves):
         const smootherstep = (a, b, x) => {
           const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
           return u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
         };
         const t = this.actionTimer;
-        const tTotal = 4.8;
-        const lift = smootherstep(0.0, 1.4, t) * (1.0 - smootherstep(3.4, tTotal, t));
-        const waveU = Math.max(0, Math.min(1, (t - 1.1) / 2.6));
+        const tTotal = 2.6;
+        const lift = smootherstep(0.0, 0.55, t) * (1.0 - smootherstep(2.05, tTotal, t));
+        const waveU = Math.max(0, Math.min(1, (t - 0.45) / 1.65));
         const waveWin = Math.sin(waveU * Math.PI);
-        const wave = Math.sin(waveU * Math.PI * 2.0) * 0.24 * waveWin * waveWin;
+        const wave = Math.sin(waveU * Math.PI * 4.0) * 0.26 * waveWin;
 
         targetRight.upper = {
           x: 0.25 + (0.40 - 0.25) * lift,
@@ -5164,7 +5170,7 @@ class Robot3D {
         targetRight.fore = {
           x: -1.05 + (-0.42 - -1.05) * lift,
           y: 0.08 * lift,
-          z: 1.72 * lift + wave * 0.12
+          z: 1.72 * lift + wave * 0.14
         };
         targetRight.hand = {
           x: -0.25 + (0.14 - -0.25) * lift,
@@ -5173,7 +5179,7 @@ class Robot3D {
         };
         rightFingersTarget = 0.18 * (1.0 - lift) + -0.02 * lift;
 
-        // Blend Left Arm smoothly by the exact same lift envelope (no abrupt t=0 or endAction snap!)
+        // Blend Left Arm smoothly by the exact same lift envelope
         targetLeft.upper = {
           x: 0.25 + breathe * (1.0 - lift) + (0.18 - 0.25) * lift,
           y: 0.0,
@@ -5302,32 +5308,23 @@ class Robot3D {
         targetLeft.hand = { x: -0.10, y: -0.30, z: 0.0 };
       } else if (this.currentAction === "salute") {
         this.actionTimer += delta;
-        // Step-by-Step Salute:
-        // Step 1 (0.0s - 0.5s): Right arm raises, elbow flaring naturally outward, hand moving to outer right ear
-        // Step 2 (0.5s - 2.4s): Holds crisp rigid salute with fingertips touching the right ear on the outside of the cranium
-        // Step 3 (2.4s - 3.0s): Snaps hand cleanly down to attention at the side
+        // Crisp Salute Strictly Outside Right Ear/Temple (Tip at x=0.290, y=0.870, z=0.123 vs Ear x=0.264 — zero head clipping!)
         if (this.actionTimer < 2.4) {
-          // Right arm kinematics: fingertips touch outer right ear helix without clipping into the skull
-          targetRight.upper = { x: -0.30, y: -0.05, z: 2.14 };
-          targetRight.fore = { x: -2.20, y: -0.15, z: 1.10 };
-          targetRight.hand = { x: 0.00, y: 0.15, z: 0.40 }; // fingertips touch right ear directly outside cranium
-          rightFingersTarget = 0.0; // Pinned straight fingers touching outer ear
+          targetRight.upper = { x: -0.50, y: -0.50, z: 1.63 };
+          targetRight.fore = { x: -1.90, y: 0.0, z: 0.85 };
+          targetRight.hand = { x: 0.05, y: 0.25, z: 0.10 };
+          rightFingersTarget = 0.0; // Pinned straight fingers holding crisp salute near outer ear
 
-          targetLeft.upper = { x: 0.0, y: 0.0, z: -0.05 }; // Left arm pinned flush to side
-          targetLeft.fore = { x: 0.0, y: 0.0, z: 0.0 };
-          targetLeft.hand = { x: 0.0, y: 0.0, z: 0.0 };
-          leftFingersTarget = 0.0;
+          targetLeft.upper = { x: 0.08, y: 0.0, z: -0.10 };
+          targetLeft.fore = { x: -0.35, y: 0.0, z: 0.0 };
+          targetLeft.hand = { x: -0.05, y: 0.15, z: 0.0 };
+          leftFingersTarget = 0.12;
 
           targetHead.x = 0.02;
           targetHead.y = 0.0;
           targetHead.z = 0.0;
         } else {
-          // Step 3: Snap cleanly down to attention
-          targetRight.upper = { x: 0.0, y: 0.0, z: 0.05 };
-          targetRight.fore = { x: 0.0, y: 0.0, z: 0.0 };
-          targetRight.hand = { x: 0.0, y: 0.0, z: 0.0 };
-          rightFingersTarget = 0.0;
-
+          // Smooth return down to resting posture
           if (this.actionTimer > 3.0) {
             this.endAction();
           }

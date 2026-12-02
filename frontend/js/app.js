@@ -93,6 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let customApiKey = localStorage.getItem("abhi_api_key") || "";
   let preferLiveAI = localStorage.getItem("abhi_prefer_live") !== "false";
   let serverHasOpenAI = false;
+  let serverHasGemini = false;
 
   if (customApiKeyInput && customApiKey) {
     customApiKeyInput.value = customApiKey;
@@ -106,18 +107,25 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateEngineUI() {
-    const activeKey = customApiKey || (serverHasOpenAI ? "server-key" : "");
-    if (activeKey) {
+    const isGeminiCustom = customApiKey && customApiKey.startsWith("AIza");
+    const isOpenAICustom = customApiKey && customApiKey.startsWith("sk-");
+    const activeProvider = isGeminiCustom
+      ? "gemini"
+      : (isOpenAICustom ? "openai" : (serverHasGemini ? "gemini" : (serverHasOpenAI ? "openai" : "")));
+
+    if (activeProvider) {
       if (apiStatusDot) {
         apiStatusDot.style.background = "#22c55e";
         apiStatusDot.style.boxShadow = "0 0 6px #22c55e";
       }
       if (engineStatusBox) {
         engineStatusIcon.textContent = "🟢";
-        engineStatusTitle.textContent = "Live OpenAI AI Engine Active (GPT-4o Mini)";
-        engineStatusDesc.textContent = customApiKey 
-          ? "Connected via custom browser key. Live unrestricted reasoning active."
-          : "Connected via backend environment key. Live unrestricted reasoning active.";
+        engineStatusTitle.textContent = activeProvider === "gemini"
+          ? "Live Google Gemini AI Engine Active (Gemini 2.5 Flash)"
+          : "Live OpenAI AI Engine Active (GPT-4o Mini)";
+        engineStatusDesc.textContent = customApiKey
+          ? "Connected via custom browser API key. Live unrestricted question understanding active."
+          : "Connected via backend environment API key. Live unrestricted question understanding active.";
         engineStatusBox.style.background = "rgba(34, 197, 94, 0.08)";
         engineStatusBox.style.borderColor = "rgba(34, 197, 94, 0.25)";
         engineStatusBox.style.color = "#4ade80";
@@ -130,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (engineStatusBox) {
         engineStatusIcon.textContent = "⚡";
         engineStatusTitle.textContent = "Sub-10ms Offline Academic & Math Engine Active";
-        engineStatusDesc.textContent = "Instant curriculum solver with zero latency. Add an OpenAI key below to enable live unrestricted AI generation.";
+        engineStatusDesc.textContent = "Instant curriculum solver with zero latency. Paste a Google Gemini key (AIza...) below for live AI understanding.";
         engineStatusBox.style.background = "rgba(56, 189, 248, 0.08)";
         engineStatusBox.style.borderColor = "rgba(56, 189, 248, 0.25)";
         engineStatusBox.style.color = "#38bdf8";
@@ -142,9 +150,8 @@ document.addEventListener("DOMContentLoaded", () => {
   fetch("/api/health")
     .then((r) => r.json())
     .then((data) => {
-      if (data.openai_configured) {
-        serverHasOpenAI = true;
-      }
+      if (data.gemini_configured) serverHasGemini = true;
+      if (data.openai_configured) serverHasOpenAI = true;
       updateEngineUI();
     })
     .catch(() => {
@@ -172,7 +179,8 @@ document.addEventListener("DOMContentLoaded", () => {
       customApiKey = val;
       localStorage.setItem("abhi_api_key", val);
       updateEngineUI();
-      alert(val ? "✓ OpenAI API Key saved! Live AI Mode is now active." : "API Key cleared. Reverted to Sub-10ms Offline Engine.");
+      const label = val.startsWith("AIza") ? "Google Gemini" : "OpenAI";
+      alert(val ? `✓ ${label} API Key saved! Live AI Mode is now active.` : "API Key cleared. Reverted to Sub-10ms Offline Engine.");
       settingsModal.classList.remove("open");
       window.AudioEngine.playClick();
     });
@@ -205,17 +213,18 @@ document.addEventListener("DOMContentLoaded", () => {
           keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
           keyTestFeedback.style.color = "#f87171";
-          keyTestFeedback.textContent = "Please enter an OpenAI API key (starts with 'sk-') to test.";
+          keyTestFeedback.textContent = "Please enter a Google Gemini key (starts with 'AIza') or OpenAI key ('sk-') to test.";
         }
         return;
       }
 
+      const providerLabel = val.startsWith("AIza") ? "Google Gemini" : "OpenAI";
       if (keyTestFeedback) {
         keyTestFeedback.style.display = "block";
         keyTestFeedback.style.background = "rgba(56, 189, 248, 0.1)";
         keyTestFeedback.style.border = "1px solid rgba(56, 189, 248, 0.3)";
         keyTestFeedback.style.color = "#38bdf8";
-        keyTestFeedback.textContent = "⏳ Testing API key with OpenAI servers...";
+        keyTestFeedback.textContent = `⏳ Testing API key with ${providerLabel} servers...`;
       }
 
       try {
@@ -238,33 +247,42 @@ document.addEventListener("DOMContentLoaded", () => {
           keyTestFeedback.textContent = "❌ " + (data.error || "Failed to validate key.");
         }
       } catch (err) {
-        // Fallback: test directly via browser CORS
+        // Fallback: test directly via browser CORS (supports both Gemini & OpenAI)
         try {
-          const directRes = await fetch("https://api.openai.com/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${val}`
-            },
-            body: JSON.stringify({
-              model: "gpt-4o-mini",
-              messages: [{ role: "user", content: "ping" }],
-              max_tokens: 2
-            })
-          });
+          let directRes;
+          if (val.startsWith("AIza")) {
+            directRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": val },
+              body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with OK." }] }] })
+            });
+          } else {
+            directRes = await fetch("https://api.openai.com/v1/chat/completions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${val}`
+              },
+              body: JSON.stringify({
+                model: "gpt-4o-mini",
+                messages: [{ role: "user", content: "ping" }],
+                max_tokens: 2
+              })
+            });
+          }
 
           if (directRes.ok) {
             keyTestFeedback.style.background = "rgba(34, 197, 94, 0.15)";
             keyTestFeedback.style.border = "1px solid rgba(34, 197, 94, 0.3)";
             keyTestFeedback.style.color = "#4ade80";
-            keyTestFeedback.textContent = "✓ Key is valid and active! Live OpenAI direct answers ready.";
+            keyTestFeedback.textContent = `✓ ${providerLabel} API Key is valid and active!`;
           } else {
             const errJson = await directRes.json().catch(() => ({}));
             const msg = errJson?.error?.message || `HTTP ${directRes.status}`;
             keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
             keyTestFeedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
             keyTestFeedback.style.color = "#f87171";
-            keyTestFeedback.textContent = "❌ OpenAI Error: " + msg;
+            keyTestFeedback.textContent = `❌ ${providerLabel} Error: ${msg}`;
           }
         } catch (directErr) {
           keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
@@ -575,17 +593,21 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Apply optional URL deep-link (?outfit=tuxedo&view=eyes) cleanly
+  // Apply optional URL deep-link (?outfit=tuxedo&view=eyes&action=salute) cleanly
   try {
     const params = new URLSearchParams(window.location.search);
     const reqOutfit = params.get("outfit");
     const reqView = params.get("view");
+    const reqAction = params.get("action");
     if (reqOutfit && robot) {
       const applied = robot.setOutfit(reqOutfit, false);
       syncOutfitUI(applied);
     }
     if (reqView && robot) {
       robot.setCameraView(reqView, true);
+    }
+    if (reqAction && robot && typeof robot.doAction === "function") {
+      robot.doAction(reqAction, null, null, { silent: true });
     }
   } catch (e) {
     // Ignore malformed query string
@@ -1965,7 +1987,8 @@ document.addEventListener("DOMContentLoaded", () => {
           goal: goal,
           subject: state.subject,
           mode: state.mode,
-          api_key: customApiKey || null
+          api_key: customApiKey || null,
+          prefer_live: preferLiveAI
         })
       });
 
@@ -2089,7 +2112,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const startTime = performance.now();
 
     // Check if live AI is configured & preferred
-    const hasLiveKey = !!customApiKey || serverHasOpenAI;
+    const hasLiveKey = !!customApiKey || serverHasGemini || serverHasOpenAI;
     const shouldBypassLocal = hasLiveKey && preferLiveAI;
 
     // STEP 0: Safety & Ethical Moderation Guardrail (Intercepts inappropriate queries & handles self-identity)
@@ -2187,6 +2210,7 @@ document.addEventListener("DOMContentLoaded", () => {
           subject: state.subject,
           mode: state.mode,
           api_key: customApiKey,
+          prefer_live: preferLiveAI,
           stream: true
         })
       });
@@ -2269,6 +2293,20 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (err) {
       console.warn("Backend API not reachable, evaluating standalone fallback options:", err);
 
+      // If user configured a Gemini API key, call Gemini REST directly from the browser
+      if (customApiKey && customApiKey.startsWith("AIza")) {
+        try {
+          const directGeminiOk = await callDirectFromGemini(text, customApiKey, state.subject, state.mode, startTime);
+          if (directGeminiOk) {
+            updateNeuralWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+            addXP(10);
+            return;
+          }
+        } catch (geminiErr) {
+          console.warn("Direct Gemini call failed:", geminiErr);
+        }
+      }
+
       // If user configured their custom OpenAI API key, stream directly from OpenAI via CORS!
       if (customApiKey && customApiKey.startsWith("sk-")) {
         try {
@@ -2313,7 +2351,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       let noticeHeader = "";
       if (customApiKey) {
-        noticeHeader = `> ⚠️ **Notice**: Local Python server is offline and direct OpenAI request encountered a quota/network issue. Falling back to the Autonomous Offline Reasoning Engine.\n\n`;
+        noticeHeader = `> ⚠️ **Notice**: Local Python server is offline and direct AI API request encountered a quota/network issue. Falling back to the Autonomous Offline Reasoning Engine.\n\n`;
       }
 
       // Infer subject domain dynamically
@@ -2353,6 +2391,51 @@ Always double check starting assumptions, sign conventions, and ensure units are
       });
       addXP(10);
     }
+  }
+
+  // Direct client-side call to Google Gemini API when running standalone without backend
+  async function callDirectFromGemini(userMsg, key, subject, mode, startTime) {
+    const modeHint =
+      mode === "eli5"
+        ? "Explain simply as if to a beginner (ELI5) with an intuitive everyday analogy."
+        : mode === "exam_prep"
+        ? "Provide exam-ready rigor, exact definitions, formulas, and common pitfalls."
+        : "Answer clearly, directly, and accurately, adapting depth naturally to what the user asked.";
+    const sysPrompt = `You are Axiom, an intelligent, friendly, highly accurate 3D AI companion created by Abhijeeth V S. Understand the user's exact question intent and answer accurately. Subject: ${subject}. Mode: ${mode} (${modeHint}). Use clean Markdown, code blocks, and KaTeX ($...$) where helpful.`;
+
+    const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+    for (const modelName of models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userMsg }] }],
+          generationConfig: { temperature: 0.25, maxOutputTokens: 1400 }
+        })
+      });
+      if (res.status === 404) continue;
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const fullText = parts.map((p) => p?.text || "").join("").trim();
+      if (!fullText) continue;
+
+      const elapsed = Math.round((performance.now() - startTime) * 10) / 10;
+      updateLatencyBadge(elapsed, `Google Gemini (${modelName})`);
+      const botMsgElement = appendMessage("bot", "");
+      const contentDiv = botMsgElement.querySelector(".message-content");
+      contentDiv.innerHTML = markedParse(fullText);
+      MathGrapher.renderMath(contentDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      if (robot) robot.setExpression("idle");
+      return true;
+    }
+    return false;
   }
 
   // Direct client-side streaming from OpenAI API (CORS supported)
