@@ -3653,10 +3653,13 @@ function findAcademicTopic(query) {
   }
 
   // 4. High-Precision Conceptual Curriculum Match (Word-boundary & Multi-token Scoring)
-  // Prevents false partial hits from hijacking factual queries meant for the backend Search Engine!
+  // Prevents false partial hits from hijacking factual, coding, or comparison queries meant for the backend!
   const isEquationOrProblem = /[=0-9]/.test(q) && (/[+\-*/^]/.test(q) || /\b(solve|calculate|evaluate|derivative|integral|area|hypotenuse|speed|force|work|voltage|current)\b/i.test(q));
+  const isCodingTask = /\b(write|implement|code|program|create)\b.*\b(fibonacci|factorial|palindrome|prime|sort|reverse|anagram|fizzbuzz|tree|graph|linked list|stack|queue|two sum|function)\b/i.test(q);
+  const isComparisonQuery = /\b(difference between|compare|contrast|vs\.?|versus)\b/i.test(q);
+  const hasSpecificQuantumSubtopic = /\bquantum\s+(entanglement|teleportation|computing|tunneling|field|chromodynamics)\b/i.test(q);
 
-  if (!isEquationOrProblem) {
+  if (!isEquationOrProblem && !isCodingTask) {
     const STOPWORDS = new Set(["what", "is", "the", "how", "why", "does", "can", "you", "tell", "about", "who", "was", "are", "and", "for", "with", "from", "that", "this", "system", "explain", "give", "me", "a", "an", "of", "in", "learn", "some"]);
     let bestMatch = null;
     let highestScore = 0;
@@ -3664,8 +3667,10 @@ function findAcademicTopic(query) {
     const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     for (const topic of ACADEMIC_TOPICS) {
-      let score = 0;
       const titleLower = topic.title.toLowerCase();
+      if (isComparisonQuery && !/\b(vs|versus|compare|difference)\b/i.test(titleLower)) continue;
+      if (hasSpecificQuantumSubtopic && titleLower.includes("wave-particle")) continue;
+      let score = 0;
       if (q.length > 4 && titleLower === q) score += 20;
 
       for (const kw of topic.keywords) {
