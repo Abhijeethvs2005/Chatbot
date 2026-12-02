@@ -118,6 +118,7 @@ document.addEventListener("DOMContentLoaded", () => {
     preferLiveAiCheckbox.addEventListener("change", () => {
       preferLiveAI = preferLiveAiCheckbox.checked;
       localStorage.setItem("abhi_prefer_live", preferLiveAI ? "true" : "false");
+      updateEngineUI();
     });
   }
 
@@ -187,9 +188,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateEngineUI() {
     const isGeminiCustom = customApiKey && customApiKey.startsWith("AIza");
     const isOpenAICustom = customApiKey && customApiKey.startsWith("sk-");
-    const activeProvider = isGeminiCustom
-      ? "gemini"
-      : (isOpenAICustom ? "openai" : (serverHasGemini ? "gemini" : (serverHasOpenAI ? "openai" : "")));
+    const activeProvider = preferLiveAI
+      ? (isGeminiCustom ? "gemini" : (isOpenAICustom ? "openai" : (serverHasGemini ? "gemini" : (serverHasOpenAI ? "openai" : ""))))
+      : "";
 
     if (activeProvider) {
       if (apiStatusDot) {
@@ -216,7 +217,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (engineStatusBox) {
         engineStatusIcon.textContent = "⚡";
         engineStatusTitle.textContent = "Sub-10ms Offline Academic & Math Engine Active";
-        engineStatusDesc.textContent = "Instant curriculum solver with zero latency. Paste a Google Gemini key (AIza...) below for live AI understanding.";
+        engineStatusDesc.textContent = (customApiKey || serverHasGemini || serverHasOpenAI)
+          ? "Live AI routing is paused while the checkbox below is unchecked. Offline curriculum & Kaggle datasets active."
+          : "Instant curriculum + Kaggle dataset solver. Paste a Google Gemini key (AIza...) below for live AI understanding.";
         engineStatusBox.style.background = "rgba(56, 189, 248, 0.08)";
         engineStatusBox.style.borderColor = "rgba(56, 189, 248, 0.25)";
         engineStatusBox.style.color = "#38bdf8";
@@ -281,7 +284,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       updateEngineUI();
       const label = val.startsWith("AIza") ? "Google Gemini" : "OpenAI";
-      alert(val ? `✓ ${label} API Key saved! Live AI Mode is now active.` : "API Key cleared. Reverted to Sub-10ms Offline Engine.");
+      if (keyTestFeedback) {
+        keyTestFeedback.style.display = "block";
+        keyTestFeedback.style.background = val ? "rgba(34, 197, 94, 0.15)" : "rgba(100, 116, 139, 0.15)";
+        keyTestFeedback.style.border = val ? "1px solid rgba(34, 197, 94, 0.3)" : "1px solid rgba(100, 116, 139, 0.3)";
+        keyTestFeedback.style.color = val ? "#4ade80" : "#94a3b8";
+        keyTestFeedback.textContent = val ? `✓ ${label} API Key saved! Live AI Mode is active.` : "API Key cleared. Offline + Kaggle Engine active.";
+      }
       settingsModal.classList.remove("open");
       window.AudioEngine.playClick();
     });
@@ -298,9 +307,8 @@ document.addEventListener("DOMContentLoaded", () => {
         keyTestFeedback.style.background = "rgba(100, 116, 139, 0.15)";
         keyTestFeedback.style.border = "1px solid rgba(100, 116, 139, 0.3)";
         keyTestFeedback.style.color = "#94a3b8";
-        keyTestFeedback.textContent = "Key removed. System returned to Sub-10ms Offline Academic Engine.";
+        keyTestFeedback.textContent = "Key removed. System returned to Sub-10ms Offline + Kaggle Engine.";
       }
-      alert("API Key removed. Reverted to Sub-10ms Offline Engine.");
       window.AudioEngine.playClick();
     });
   }
@@ -359,11 +367,14 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
           let directRes;
           if (val.startsWith("AIza")) {
-            directRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "x-goog-api-key": val },
-              body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with OK." }] }] })
-            });
+            for (const mName of ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]) {
+              directRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(val)}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with OK." }] }] })
+              });
+              if (directRes.status !== 404) break;
+            }
           } else {
             directRes = await fetch("https://api.openai.com/v1/chat/completions", {
               method: "POST",
@@ -379,11 +390,17 @@ document.addEventListener("DOMContentLoaded", () => {
             });
           }
 
-          if (directRes.ok) {
+          if (directRes && directRes.ok) {
+            customApiKey = val;
+            localStorage.setItem("abhi_api_key", val);
+            preferLiveAI = true;
+            localStorage.setItem("abhi_prefer_live", "true");
+            if (preferLiveAiCheckbox) preferLiveAiCheckbox.checked = true;
+            updateEngineUI();
             keyTestFeedback.style.background = "rgba(34, 197, 94, 0.15)";
             keyTestFeedback.style.border = "1px solid rgba(34, 197, 94, 0.3)";
             keyTestFeedback.style.color = "#4ade80";
-            keyTestFeedback.textContent = `✓ ${providerLabel} API Key is valid and active!`;
+            keyTestFeedback.textContent = `✓ ${providerLabel} API Key is valid and active! (Auto-saved)`;
           } else {
             const errJson = await directRes.json().catch(() => ({}));
             const msg = errJson?.error?.message || `HTTP ${directRes.status}`;
@@ -2185,9 +2202,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const hasLiveKey = !!customApiKey || serverHasGemini || serverHasOpenAI;
     const shouldBypassLocal = hasLiveKey && preferLiveAI;
 
-    // STEP 0: Safety & Ethical Moderation Guardrail (Intercepts inappropriate queries & handles self-identity)
+    // STEP 0: Ethical Safety Guardrail (always active) & Self-Identity (offline/preferred)
     const clientSafety = window.checkClientSafetyAndIdentity ? window.checkClientSafetyAndIdentity(text) : null;
-    if (clientSafety) {
+    if (clientSafety && (!shouldBypassLocal || clientSafety.isRestricted)) {
       const elapsed = Math.round((performance.now() - startTime) * 10) / 10;
       updateLatencyBadge(elapsed, clientSafety.isRestricted ? "AXIOM Ethical Safety Guardrail Active" : "AXIOM Self-Identity Core");
       const formattedHtml = formatAcademicTopic(clientSafety, state.mode);
@@ -2788,18 +2805,31 @@ Always double check starting assumptions, sign conventions, and ensure units are
     });
   }
 
-  // 15. Notes Drawer Controller
+  // 15. Notes Drawer Controller (synced with Supabase / SQLite)
   function saveNote(title, content) {
-    state.savedNotes.push({
+    const newNote = {
       id: Date.now(),
       title: title || "Study Note",
       subject: state.subject,
       date: new Date().toLocaleDateString(),
       content: content
-    });
+    };
+    state.savedNotes.push(newNote);
     localStorage.setItem("nova_notes", JSON.stringify(state.savedNotes));
     renderNotesList();
     window.AudioEngine.playClick();
+    fetch("/api/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: newNote.title,
+        content: newNote.content,
+        subject: state.subject,
+        session_id: "default",
+        supabase_url: supabaseUrl || null,
+        supabase_key: supabaseKey || null
+      })
+    }).catch(() => {});
   }
 
   function renderNotesList() {

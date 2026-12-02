@@ -467,8 +467,8 @@ def try_eval_math(query: str) -> Optional[Dict[str, Any]]:
     nl_clean = re.sub(r'\bdivided by\b', '/', nl_clean)
     nl_clean = re.sub(r'\bover\b', '/', nl_clean)
 
-    # 1. Transcendental Derivatives: e.g. "derivative of sin(x)", "d/dx(cos(x))", "derivative of e^x", "derivative of ln(x)"
-    m_trans_diff = re.search(r'(?:derivative of|d/dx\s*\(?)\s*(sin|cos|tan|e\^x|ln|log)\s*(?:\(?\s*x\s*\)?)?', raw_lower)
+    # 1. Pure Transcendental Derivatives: only exact sin(x), cos(x), tan(x), e^x, ln(x), log(x) (never hijack composite Chain Rule args like sin(x^2))
+    m_trans_diff = re.search(r'(?:derivative of|d/dx\s*\(?)\s*(sin|cos|tan|e\^x|ln|log)\s*(?:\(\s*x\s*\)|\bx\b)?\s*\??$', raw_lower)
     if m_trans_diff:
         fn = m_trans_diff.group(1).lower()
         if fn == "sin":
@@ -3965,11 +3965,15 @@ async def chat_endpoint(payload: ChatRequest):
     gemini_notice = ""
     session_id = (payload.session_id or "default").strip() or "default"
 
-    # 0. Safety Guardrail, Direct Call ("Axiom") & Self-Identity Architecture (Deterministic <0.1ms)
+    # Check configured live provider early so live Gemini handles math word problems, Chain Rule calculus, & general Q&A directly
+    provider, active_key, is_custom = resolve_live_ai_config(payload.api_key)
+    live_active = bool(provider and active_key and payload.prefer_live is not False)
+
+    # 0. Safety Guardrail (Always enforce restricted ethical guardrails first)
     safety_match = check_safety_and_self_identity(raw_user_msg)
     user_msg = strip_axiom_wake_prefix(raw_user_msg)
 
-    if safety_match:
+    if safety_match and safety_match.get("isRestricted"):
         response_text = format_curriculum_markdown(safety_match, mode)
         source = "AXIOM Ethical & Self-Identity Core"
     elif is_google_search_query(user_msg):
@@ -3978,161 +3982,158 @@ async def chat_endpoint(payload: ChatRequest):
         response_text = await generate_google_search_response(search_terms, mode)
         source = "AXIOM Google Search Engine Gateway"
     else:
-        # 1. Exact Mathematical Computation & Symbolic Derivation (Deterministic 100%)
-        math_match = try_eval_math(user_msg)
-        if math_match:
-            response_text = format_curriculum_markdown(math_match, mode)
-            source = "NOVA-AI v2.0 Math & Physics Solver (Deterministic 100%)"
-        else:
-            # 2. Live Google Gemini / OpenAI Question Understanding (Prioritized when key is configured)
-            provider, active_key, is_custom = resolve_live_ai_config(payload.api_key)
-            if provider and active_key and payload.prefer_live is not False:
-                mode_hint = (
-                    "Explain simply as if to a beginner (ELI5) with a relatable everyday analogy."
-                    if mode == "eli5"
-                    else (
-                        "Focus on exam-ready rigor, exact definitions, formulas, and common pitfalls."
-                        if mode == "exam_prep"
-                        else "Answer clearly, directly, and accurately, adapting depth naturally to what the user asked."
-                    )
+        # 1. Live Google Gemini / OpenAI Question Understanding (Prioritized whenever live key is configured)
+        if live_active:
+            mode_hint = (
+                "Explain simply as if to a beginner (ELI5) with a relatable everyday analogy."
+                if mode == "eli5"
+                else (
+                    "Focus on exam-ready rigor, exact definitions, formulas, and common pitfalls."
+                    if mode == "exam_prep"
+                    else "Answer clearly, directly, and accurately, adapting depth naturally to what the user asked."
                 )
-                sys_prompt = (
-                    f"You are Axiom, an intelligent, friendly, highly accurate 3D AI companion created by Abhijeeth V S. "
-                    f"Understand the user's exact question intent—including conversational phrasing, follow-ups, code, math, science, or general topics—and answer it directly and accurately. "
-                    f"Subject context: {subject}. Mode: {mode} ({mode_hint}). "
-                    f"SAFETY & ETHICS: Decline harmful, sexually explicit, abusive, or illegal requests politely. "
-                    f"Use clean Markdown formatting, syntax-highlighted code blocks for programming questions, and KaTeX ($...$ / $$...$$) where helpful."
-                )
+            )
+            sys_prompt = (
+                f"You are Axiom, an intelligent, friendly, highly accurate 3D AI companion created by Abhijeeth V S (creator & owner). "
+                f"Understand the user's exact question intent—including conversational phrasing, greetings, follow-ups, coding, math/calculus, science, comparisons, or general topics—and answer directly and accurately. "
+                f"Subject context: {subject}. Mode: {mode} ({mode_hint}). "
+                f"SAFETY & ETHICS: Decline harmful, sexually explicit, abusive, or illegal requests politely. "
+                f"Use clean Markdown formatting, syntax-highlighted code blocks for programming questions, and KaTeX ($...$ / $$...$$) where helpful."
+            )
 
-                if provider == "gemini":
-                    rag_hits = kaggle_engine.search(user_msg, top_k=2, min_score=0.45)
-                    rag_ctx = None
-                    if rag_hits:
-                        rag_ctx = "\n".join(
-                            f"- [{h['dataset']}] Q: {h['question']} | A: {h['answer']} | Note: {h['support'][:240]}"
-                            for h in rag_hits
-                        )
-                    g_res = await call_gemini_generate(
-                        user_msg,
-                        sys_prompt,
-                        active_key,
-                        timeout=22.0,
-                        history=payload.history,
-                        rag_context=rag_ctx,
+            if provider == "gemini":
+                rag_hits = kaggle_engine.search(user_msg, top_k=2, min_score=0.45)
+                rag_ctx = None
+                if rag_hits:
+                    rag_ctx = "\n".join(
+                        f"- [{h['dataset']}] Q: {h['question']} | A: {h['answer']} | Note: {h['support'][:240]}"
+                        for h in rag_hits
                     )
-                    if g_res.get("ok"):
-                        gemini_text = g_res["text"]
-                        gemini_model = g_res.get("model", "gemini-2.5-flash")
-                        src_label = f"Google Gemini ({gemini_model})"
-                        await supabase_db.save_chat_message(
-                            session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
-                        )
-                        await supabase_db.save_chat_message(
-                            session_id, "assistant", gemini_text, src_label, subject, mode, payload.supabase_url, payload.supabase_key
-                        )
+                g_res = await call_gemini_generate(
+                    user_msg,
+                    sys_prompt,
+                    active_key,
+                    timeout=22.0,
+                    history=payload.history,
+                    rag_context=rag_ctx,
+                )
+                if g_res.get("ok"):
+                    gemini_text = g_res["text"]
+                    gemini_model = g_res.get("model", "gemini-2.5-flash")
+                    src_label = f"Google Gemini ({gemini_model})"
+                    await supabase_db.save_chat_message(
+                        session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
+                    )
+                    await supabase_db.save_chat_message(
+                        session_id, "assistant", gemini_text, src_label, subject, mode, payload.supabase_url, payload.supabase_key
+                    )
 
-                        async def gemini_stream():
-                            nonlocal start_time
-                            elapsed = round((time.time() - start_time) * 1000, 1)
-                            words = gemini_text.split(" ")
-                            for i in range(0, len(words), 5):
-                                chunk = " ".join(words[i:i+5]) + (" " if i + 5 < len(words) else "")
-                                yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': src_label})}\n\n"
-                                await asyncio.sleep(0.008)
-                            elapsed = round((time.time() - start_time) * 1000, 1)
-                            yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
+                    async def gemini_stream():
+                        nonlocal start_time
+                        elapsed = round((time.time() - start_time) * 1000, 1)
+                        words = gemini_text.split(" ")
+                        for i in range(0, len(words), 5):
+                            chunk = " ".join(words[i:i+5]) + (" " if i + 5 < len(words) else "")
+                            yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': src_label})}\n\n"
+                            await asyncio.sleep(0.008)
+                        elapsed = round((time.time() - start_time) * 1000, 1)
+                        yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
 
-                        return StreamingResponse(gemini_stream(), media_type="text/event-stream")
-                    else:
-                        status_code = g_res.get("status", 500)
-                        gemini_err = g_res.get("error", "Unknown Gemini error")
-                        gemini_notice = f"> ⚠️ **Gemini API Notice**: {gemini_err} — answered via Axiom + Kaggle Offline Core below.\n\n"
-                        if status_code in (400, 401, 403, 429) and not is_custom:
-                            GEMINI_KEY_EXHAUSTED = True
-
-                elif provider == "openai":
-                    try:
-                        from openai import AsyncOpenAI
-                        client = AsyncOpenAI(api_key=active_key, timeout=8.0, max_retries=0)
-                        stream = await client.chat.completions.create(
-                            model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
-                            messages=[{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
-                            stream=True,
-                            max_tokens=1100,
-                            temperature=0.25
-                        )
-
-                        async def openai_stream():
-                            nonlocal start_time
-                            async for chunk in stream:
-                                delta = chunk.choices[0].delta.content if chunk.choices and chunk.choices[0].delta else None
-                                if delta:
-                                    elapsed = round((time.time() - start_time) * 1000, 1)
-                                    yield f"data: {json.dumps({'chunk': delta, 'latency_ms': elapsed, 'source': 'OpenAI GPT-4o Mini Stream'})}\n\n"
-                            elapsed = round((time.time() - start_time) * 1000, 1)
-                            yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
-
-                        return StreamingResponse(openai_stream(), media_type="text/event-stream")
-                    except Exception as e:
-                        err_str = str(e).lower()
-                        if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str or "rate limit" in err_str:
-                            if not is_custom:
-                                OPENAI_KEY_EXHAUSTED = True
-
-            # 3. Direct Factual Intelligence & Q&A (<1ms)
-            fact_match = lookup_factual_knowledge(user_msg)
-            if fact_match:
-                response_text = format_curriculum_markdown(fact_match, mode)
-                source = "NOVA-AI v2.0 Verified Facts Engine (100% Accuracy)"
-            else:
-                # 4. Coding Implementation Solver & Local Academic Curriculum Knowledge Base
-                code_ans = match_coding_algorithm(user_msg)
-                if code_ans:
-                    response_text = code_ans
-                    source = "NOVA-AI v2.0 Code & Algorithm Engine"
+                    return StreamingResponse(gemini_stream(), media_type="text/event-stream")
                 else:
-                    matched = match_curriculum(user_msg)
-                    if matched:
-                        response_text = format_curriculum_markdown(matched, mode)
-                        source = "NOVA-AI v2.0 Academic Core (<1ms Verified)"
+                    status_code = g_res.get("status", 500)
+                    gemini_err = g_res.get("error", "Unknown Gemini error")
+                    gemini_notice = f"> ⚠️ **Gemini API Notice**: {gemini_err} — answered via Axiom + Kaggle Offline Core below.\n\n"
+                    if status_code in (400, 401, 403, 429) and not is_custom:
+                        GEMINI_KEY_EXHAUSTED = True
+
+            elif provider == "openai":
+                try:
+                    from openai import AsyncOpenAI
+                    client = AsyncOpenAI(api_key=active_key, timeout=8.0, max_retries=0)
+                    stream = await client.chat.completions.create(
+                        model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
+                        messages=[{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
+                        stream=True,
+                        max_tokens=1100,
+                        temperature=0.25
+                    )
+
+                    async def openai_stream():
+                        nonlocal start_time
+                        async for chunk in stream:
+                            delta = chunk.choices[0].delta.content if chunk.choices and chunk.choices[0].delta else None
+                            if delta:
+                                elapsed = round((time.time() - start_time) * 1000, 1)
+                                yield f"data: {json.dumps({'chunk': delta, 'latency_ms': elapsed, 'source': 'OpenAI GPT-4o Mini Stream'})}\n\n"
+                        elapsed = round((time.time() - start_time) * 1000, 1)
+                        yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
+
+                    return StreamingResponse(openai_stream(), media_type="text/event-stream")
+                except Exception as e:
+                    err_str = str(e).lower()
+                    if "insufficient_quota" in err_str or "credit_balance_exhausted" in err_str or "rate limit" in err_str:
+                        if not is_custom:
+                            OPENAI_KEY_EXHAUSTED = True
+
+        # 2. Offline / Fallback Pipeline (Identity -> Math Solver -> Verified Facts -> Code -> Curriculum -> Comparisons -> Kaggle -> Wikipedia)
+        if safety_match:
+            response_text = format_curriculum_markdown(safety_match, mode)
+            source = "AXIOM Ethical & Self-Identity Core"
+        else:
+            math_match = try_eval_math(user_msg)
+            if math_match:
+                response_text = format_curriculum_markdown(math_match, mode)
+                source = "NOVA-AI v2.0 Math & Physics Solver (Deterministic 100%)"
+            else:
+                # 3. Direct Factual Intelligence, Coding, Curriculum, Comparisons, Lexicon, Kaggle & Wikipedia
+                fact_match = lookup_factual_knowledge(user_msg)
+                if fact_match:
+                    response_text = format_curriculum_markdown(fact_match, mode)
+                    source = "NOVA-AI v2.0 Verified Facts Engine (100% Accuracy)"
+                else:
+                    code_ans = match_coding_algorithm(user_msg)
+                    if code_ans:
+                        response_text = code_ans
+                        source = "NOVA-AI v2.0 Code & Algorithm Engine"
                     else:
-                        # 4B. Smart Concept Comparison Engine (e.g. RAM vs ROM, SQL vs NoSQL)
-                        comp_ans = await resolve_smart_comparison(user_msg)
-                        if comp_ans:
-                            response_text = comp_ans
-                            source = "NOVA-AI v2.0 Comparative Reasoning Engine"
-                        # 4C. Dictionary & Lexicon Engine
-                        elif is_oed_overview_query(user_msg):
-                            response_text = get_oed_overview_markdown(mode)
-                            source = "NOVA-AI v2.0 Lexicon Intelligence"
-                        elif is_word_of_the_day_query(user_msg):
-                            response_text = get_word_of_the_day_markdown()
-                            source = "NOVA-AI v2.0 Word of the Day Core"
+                        matched = match_curriculum(user_msg)
+                        if matched:
+                            response_text = format_curriculum_markdown(matched, mode)
+                            source = "NOVA-AI v2.0 Academic Core (<1ms Verified)"
                         else:
-                            dict_word = extract_dictionary_word(user_msg, subject)
-                            if dict_word:
-                                dict_entry = await fetch_oxford_dictionary_entry(dict_word)
-                                if dict_entry:
-                                    response_text = format_oxford_markdown(dict_entry, user_msg, mode)
-                                    source = "NOVA-AI v2.0 Lexicon Intelligence"
-
-                        # 4D. Kaggle Q&A Dataset Retrieval Engine (SciQ + MMLU-CS + MMLU-STEM + SQuAD)
-                        if not response_text:
-                            k_hits = kaggle_engine.search(user_msg, top_k=3, min_score=0.45)
-                            if k_hits:
-                                response_text = format_kaggle_markdown(k_hits, user_msg)
-                                source = f"Kaggle Dataset Engine ({k_hits[0]['dataset']})"
-
-                        # 5. Live Encyclopedic Factual Knowledge Retrieval via Wikipedia
-                        if not response_text:
-                            wiki_data = await fetch_wikipedia_knowledge(user_msg)
-                            if wiki_data:
-                                response_text = format_wiki_markdown(wiki_data, user_msg, mode)
-                                source = "NOVA-AI v2.0 Encyclopedic Core (Wikipedia)"
+                            comp_ans = await resolve_smart_comparison(user_msg)
+                            if comp_ans:
+                                response_text = comp_ans
+                                source = "NOVA-AI v2.0 Comparative Reasoning Engine"
+                            elif is_oed_overview_query(user_msg):
+                                response_text = get_oed_overview_markdown(mode)
+                                source = "NOVA-AI v2.0 Lexicon Intelligence"
+                            elif is_word_of_the_day_query(user_msg):
+                                response_text = get_word_of_the_day_markdown()
+                                source = "NOVA-AI v2.0 Word of the Day Core"
                             else:
-                                # 6. Dynamic Domain Reasoning Fallback
-                                response_text = synthesize_rich_response(user_msg, subject, mode)
-                                source = "NOVA-AI v2.0 Dynamic Reasoning Engine"
+                                dict_word = extract_dictionary_word(user_msg, subject)
+                                if dict_word:
+                                    dict_entry = await fetch_oxford_dictionary_entry(dict_word)
+                                    if dict_entry:
+                                        response_text = format_oxford_markdown(dict_entry, user_msg, mode)
+                                        source = "NOVA-AI v2.0 Lexicon Intelligence"
+
+                            if not response_text:
+                                k_hits = kaggle_engine.search(user_msg, top_k=3, min_score=0.45)
+                                if k_hits:
+                                    response_text = format_kaggle_markdown(k_hits, user_msg)
+                                    source = f"Kaggle Dataset Engine ({k_hits[0]['dataset']})"
+
+                            if not response_text:
+                                wiki_data = await fetch_wikipedia_knowledge(user_msg)
+                                if wiki_data:
+                                    response_text = format_wiki_markdown(wiki_data, user_msg, mode)
+                                    source = "NOVA-AI v2.0 Encyclopedic Core (Wikipedia)"
+                                else:
+                                    response_text = synthesize_rich_response(user_msg, subject, mode)
+                                    source = "NOVA-AI v2.0 Dynamic Reasoning Engine"
 
     if gemini_notice and response_text:
         response_text = gemini_notice + response_text
@@ -4663,6 +4664,10 @@ async def create_note_endpoint(req: NoteCreateRequest):
     return await supabase_db.save_study_note(
         req.title, req.content, req.subject or "General", req.session_id or "default", req.supabase_url, req.supabase_key
     )
+
+@app.delete("/api/notes/{note_id}")
+async def delete_note_endpoint(note_id: int, session_id: str = "default"):
+    return await supabase_db.delete_study_note(note_id, session_id=session_id)
 
 @app.get("/api/datasets")
 async def list_datasets_endpoint():
