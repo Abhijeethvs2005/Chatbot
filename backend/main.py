@@ -804,49 +804,51 @@ def try_eval_math(query: str) -> Optional[Dict[str, Any]]:
                 "confidence": "100% Chemical Standard"
             }
 
-    # 10. Polynomial Differentiation
-    m_diff = re.search(r'(?:derivative of|d/dx\s*\(?)\s*([0-9xX\^\+\-\s\.\*]+)\)?', raw_lower)
+    # 10. Polynomial Differentiation (strictly pure polynomial expressions)
+    m_diff = re.search(r'(?:derivative of|d/dx\s*\(?)\s*([0-9xX\^\+\-\s\.\*]+)\)?\s*\??$', raw_lower)
     if m_diff:
         poly_str = m_diff.group(1).strip()
-        ans = differentiate_polynomial(poly_str)
-        return {
-            "title": f"Calculus Derivative: d/dx ({poly_str})",
-            "core": f"The derivative of $${poly_str}$$ with respect to $x$ is **$${ans}$$**.",
-            "formulas": [
-                r"\frac{d}{dx}[x^n] = n \cdot x^{n-1} \quad \text{(Power Rule)}",
-                f"\\frac{{d}}{{dx}} \\left( {poly_str} \\right) = {ans}"
-            ],
-            "steps": [
-                f"1. **Apply Power Rule**: Multiply each coefficient by its exponent, then decrement exponent by 1.",
-                f"2. **Differentiate Constants**: Constant terms have zero rate of change: \\frac{{d}}{{dx}}[c] = 0.",
-                f"3. **Result**: $$\mathbf{{\\frac{{d}}{{dx}}[{poly_str}] = {ans}}}$$"
-            ],
-            "analogy": "Differentiating a function gives its instantaneous slope at every point.",
-            "pitfalls": "Remember derivative of a constant term is 0!",
-            "confidence": "100% Deterministic Calculus Standard"
-        }
+        if any(ch.isdigit() or ch in "xX" for ch in poly_str):
+            ans = differentiate_polynomial(poly_str)
+            return {
+                "title": f"Calculus Derivative: d/dx ({poly_str})",
+                "core": f"The derivative of $${poly_str}$$ with respect to $x$ is **$${ans}$$**.",
+                "formulas": [
+                    r"\frac{d}{dx}[x^n] = n \cdot x^{n-1} \quad \text{(Power Rule)}",
+                    f"\\frac{{d}}{{dx}} \\left( {poly_str} \\right) = {ans}"
+                ],
+                "steps": [
+                    f"1. **Apply Power Rule**: Multiply each coefficient by its exponent, then decrement exponent by 1.",
+                    f"2. **Differentiate Constants**: Constant terms have zero rate of change: \\frac{{d}}{{dx}}[c] = 0.",
+                    f"3. **Result**: $$\mathbf{{\\frac{{d}}{{dx}}[{poly_str}] = {ans}}}$$"
+                ],
+                "analogy": "Differentiating a function gives its instantaneous slope at every point.",
+                "pitfalls": "Remember derivative of a constant term is 0!",
+                "confidence": "100% Deterministic Calculus Standard"
+            }
 
-    # 11. Polynomial Integration
-    m_integ = re.search(r'(?:integral of|integrate)\s*([0-9xX\^\+\-\s\.\*]+)', raw_lower)
+    # 11. Polynomial Integration (strictly pure polynomial expressions)
+    m_integ = re.search(r'(?:integral of|integrate)\s*([0-9xX\^\+\-\s\.\*]+)\s*(?:dx)?\s*\??$', raw_lower)
     if m_integ and not any(w in raw_lower for w in ["circuit", "system", "chip"]):
         poly_str = m_integ.group(1).strip()
-        ans = integrate_polynomial(poly_str)
-        return {
-            "title": f"Calculus Indefinite Integral: ∫ ({poly_str}) dx",
-            "core": f"The indefinite integral of $${poly_str}$$ is **$${ans}$$**.",
-            "formulas": [
-                r"\int x^n \, dx = \frac{x^{n+1}}{n+1} + C \quad (n \neq -1)",
-                f"\\int \\left( {poly_str} \\right) dx = {ans}"
-            ],
-            "steps": [
-                f"1. **Apply Reverse Power Rule**: Increment each power by 1 and divide by the new power.",
-                f"2. **Add Constant of Integration**: Always append + C for indefinite integrals.",
-                f"3. **Result**: $$\mathbf{{\\int ({poly_str}) \, dx = {ans}}}$$"
-            ],
-            "analogy": "Integration accumulates all slices of area under the curve to find total accumulation.",
-            "pitfalls": "Never forget the arbitrary constant of integration + C!",
-            "confidence": "100% Deterministic Calculus Standard"
-        }
+        if any(ch.isdigit() or ch in "xX" for ch in poly_str):
+            ans = integrate_polynomial(poly_str)
+            return {
+                "title": f"Calculus Indefinite Integral: ∫ ({poly_str}) dx",
+                "core": f"The indefinite integral of $${poly_str}$$ is **$${ans}$$**.",
+                "formulas": [
+                    r"\int x^n \, dx = \frac{x^{n+1}}{n+1} + C \quad (n \neq -1)",
+                    f"\\int \\left( {poly_str} \\right) dx = {ans}"
+                ],
+                "steps": [
+                    f"1. **Apply Reverse Power Rule**: Increment each power by 1 and divide by the new power.",
+                    f"2. **Add Constant of Integration**: Always append + C for indefinite integrals.",
+                    f"3. **Result**: $$\mathbf{{\\int ({poly_str}) \, dx = {ans}}}$$"
+                ],
+                "analogy": "Integration accumulates all slices of area under the curve to find total accumulation.",
+                "pitfalls": "Never forget the arbitrary constant of integration + C!",
+                "confidence": "100% Deterministic Calculus Standard"
+            }
 
     # 12. Linear Equation Solver: e.g. "solve 3x + 9 = 24", "5x - 15 = 35", "3x = 15"
     m_lin = re.search(r'(?:solve\s+)?([+-]?\s*\d*(?:\.\d+)?)\s*x(?:\s*([+-]\s*\d*(?:\.\d+)?))?\s*=\s*([+-]?\s*\d*(?:\.\d+)?)', raw_lower)
