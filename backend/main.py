@@ -3970,7 +3970,39 @@ async def ai_agent_endpoint(payload: AgentRequest):
         client_actions.append({"type": "open_quiz", "topic": quiz_topic})
 
     # Step 8: 3D Humanoid Avatar Orchestration
-    if any(w in goal_lower for w in ["science", "physics", "chem", "bio", "research", "lab", "experiment"]):
+    if any(w in goal_lower for w in ["tuxedo", "tux", "gala"]):
+        client_actions.append({"type": "set_outfit", "value": "tuxedo"})
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "avatar_chassis_controller",
+            "status": "completed",
+            "summary": "Equipped Noir Gala Tuxedo dress."
+        })
+    elif any(w in goal_lower for w in ["sherwani", "royal", "kurta", "traditional", "ethnic"]):
+        client_actions.append({"type": "set_outfit", "value": "royal"})
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "avatar_chassis_controller",
+            "status": "completed",
+            "summary": "Equipped Royal Imperial Sherwani dress."
+        })
+    elif any(w in goal_lower for w in ["trench", "detective", "overcoat"]):
+        client_actions.append({"type": "set_outfit", "value": "trench"})
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "avatar_chassis_controller",
+            "status": "completed",
+            "summary": "Equipped Classic Camel Trench Coat."
+        })
+    elif any(w in goal_lower for w in ["varsity", "bomber", "letterman"]):
+        client_actions.append({"type": "set_outfit", "value": "varsity"})
+        tool_traces.append({
+            "step": len(tool_traces) + 1,
+            "tool": "avatar_chassis_controller",
+            "status": "completed",
+            "summary": "Equipped Athletic Varsity Bomber Jacket."
+        })
+    elif any(w in goal_lower for w in ["science", "physics", "chem", "bio", "research", "lab", "experiment"]):
         client_actions.append({"type": "set_outfit", "value": "scientist"})
         tool_traces.append({
             "step": len(tool_traces) + 1,

@@ -575,6 +575,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Apply optional URL deep-link (?outfit=tuxedo&view=eyes) cleanly
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const reqOutfit = params.get("outfit");
+    const reqView = params.get("view");
+    if (reqOutfit && robot) {
+      const applied = robot.setOutfit(reqOutfit, false);
+      syncOutfitUI(applied);
+    }
+    if (reqView && robot) {
+      robot.setCameraView(reqView, true);
+    }
+  } catch (e) {
+    // Ignore malformed query string
+  }
+
   // Robot Interactive Actions & Gestures (Strictly Order-Wise: Hello -> High-Five -> Dance -> Salute -> Kiss -> Bye)
   const actionConfigs = [
     { id: "act-hello-btn", action: "hello" },
@@ -631,12 +647,10 @@ document.addEventListener("DOMContentLoaded", () => {
         window.AudioEngine.playClick();
       }
 
-      if (action === "outfit-suit") {
-        syncOutfitUI("suit");
-        if (robot) robot.setOutfit("suit");
-      } else if (action === "outfit-cyber") {
-        syncOutfitUI("cyber");
-        if (robot) robot.setOutfit("cyber");
+      if (action.startsWith("outfit-")) {
+        const nextOutfit = action.slice("outfit-".length);
+        syncOutfitUI(nextOutfit);
+        if (robot) robot.setOutfit(nextOutfit, true);
       } else if (action === "gesture-hello" || action === "gesture-wave") {
         const helloBtn = document.getElementById("act-hello-btn");
         if (helloBtn) helloBtn.click();
@@ -1253,6 +1267,46 @@ document.addEventListener("DOMContentLoaded", () => {
         label: "Disciplined Suit",
         spoken: "",
         feedback: "👔 Equipped: Disciplined Bespoke Suit"
+      };
+    }
+
+    if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:tuxedo|tux|gala|dinner\s*suit|bow\s*tie)\b/i.test(text)) {
+      if (robot) robot.setOutfit("tuxedo", true);
+      syncOutfitUI("tuxedo");
+      return {
+        label: "Gala Tuxedo",
+        spoken: "",
+        feedback: "🎩 Equipped: Noir Gala Tuxedo"
+      };
+    }
+
+    if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:royal|sherwani|kurta|ethnic|traditional)\b/i.test(text)) {
+      if (robot) robot.setOutfit("royal", true);
+      syncOutfitUI("royal");
+      return {
+        label: "Royal Sherwani",
+        spoken: "",
+        feedback: "👑 Equipped: Royal Imperial Sherwani"
+      };
+    }
+
+    if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:trench|trench\s*coat|detective|overcoat)\b/i.test(text)) {
+      if (robot) robot.setOutfit("trench", true);
+      syncOutfitUI("trench");
+      return {
+        label: "Camel Trench Coat",
+        spoken: "",
+        feedback: "🕵️ Equipped: Classic Camel Trench Coat"
+      };
+    }
+
+    if (/\b(?:wear|put on|equip|change to|switch to|dress in|show)?\s*(?:the\s*)?(?:varsity|bomber|letterman)\b/i.test(text)) {
+      if (robot) robot.setOutfit("varsity", true);
+      syncOutfitUI("varsity");
+      return {
+        label: "Varsity Bomber",
+        spoken: "",
+        feedback: "🏈 Equipped: Athletic Varsity Bomber Jacket"
       };
     }
 
