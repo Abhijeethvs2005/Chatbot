@@ -98,6 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const kaggleCountLabel = document.getElementById("kaggle-count-label");
 
   const sanitizeSecret = (s) => (s || "").trim().replace(/^["']|["']$/g, "").trim();
+  const isGeminiKey = (k) => !!k && (k.startsWith("AIza") || (k.startsWith("AQ.") && k.length > 20));
 
   let customApiKey = sanitizeSecret(localStorage.getItem("abhi_api_key"));
   let preferLiveAI = localStorage.getItem("abhi_prefer_live") !== "false";
@@ -186,7 +187,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateEngineUI() {
-    const isGeminiCustom = customApiKey && customApiKey.startsWith("AIza");
+    const isGeminiCustom = isGeminiKey(customApiKey);
     const isOpenAICustom = customApiKey && customApiKey.startsWith("sk-");
     const activeProvider = preferLiveAI
       ? (isGeminiCustom ? "gemini" : (isOpenAICustom ? "openai" : (serverHasGemini ? "gemini" : (serverHasOpenAI ? "openai" : ""))))
@@ -200,7 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (engineStatusBox) {
         engineStatusIcon.textContent = "🟢";
         engineStatusTitle.textContent = activeProvider === "gemini"
-          ? "Live Google Gemini AI Engine Active (Gemini 2.5 Flash)"
+          ? "Live Google Gemini AI Engine Active"
           : "Live OpenAI AI Engine Active (GPT-4o Mini)";
         engineStatusDesc.textContent = customApiKey
           ? "Connected via custom browser API key. Live unrestricted question understanding active."
@@ -219,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
         engineStatusTitle.textContent = "Sub-10ms Offline Academic & Math Engine Active";
         engineStatusDesc.textContent = (customApiKey || serverHasGemini || serverHasOpenAI)
           ? "Live AI routing is paused while the checkbox below is unchecked. Offline curriculum & Kaggle datasets active."
-          : "Instant curriculum + Kaggle dataset solver. Paste a Google Gemini key (AIza...) below for live AI understanding.";
+          : "Instant curriculum + Kaggle dataset solver. Paste a Google Gemini key (AIza... or AQ....) below for live AI understanding.";
         engineStatusBox.style.background = "rgba(56, 189, 248, 0.08)";
         engineStatusBox.style.borderColor = "rgba(56, 189, 248, 0.25)";
         engineStatusBox.style.color = "#38bdf8";
@@ -283,7 +284,7 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.setItem("abhi_supabase_key", supabaseKey);
       }
       updateEngineUI();
-      const label = val.startsWith("AIza") ? "Google Gemini" : "OpenAI";
+      const label = isGeminiKey(val) ? "Google Gemini" : "OpenAI";
       if (keyTestFeedback) {
         keyTestFeedback.style.display = "block";
         keyTestFeedback.style.background = val ? "rgba(34, 197, 94, 0.15)" : "rgba(100, 116, 139, 0.15)";
@@ -323,12 +324,12 @@ document.addEventListener("DOMContentLoaded", () => {
           keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
           keyTestFeedback.style.color = "#f87171";
-          keyTestFeedback.textContent = "Please enter a Google Gemini key (starts with 'AIza') or OpenAI key ('sk-') to test.";
+          keyTestFeedback.textContent = "Please enter a Google Gemini key ('AIza...' or 'AQ....') or OpenAI key ('sk-') to test.";
         }
         return;
       }
 
-      const providerLabel = val.startsWith("AIza") ? "Google Gemini" : "OpenAI";
+      const providerLabel = isGeminiKey(val) ? "Google Gemini" : "OpenAI";
       if (keyTestFeedback) {
         keyTestFeedback.style.display = "block";
         keyTestFeedback.style.background = "rgba(56, 189, 248, 0.1)";
@@ -366,14 +367,14 @@ document.addEventListener("DOMContentLoaded", () => {
         // Fallback: test directly via browser CORS (supports both Gemini & OpenAI)
         try {
           let directRes;
-          if (val.startsWith("AIza")) {
-            for (const mName of ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]) {
-              directRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(val)}`, {
+          if (isGeminiKey(val)) {
+            for (const mName of ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"]) {
+              directRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "X-goog-api-key": val },
                 body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with OK." }] }] })
               });
-              if (directRes.status !== 404) break;
+              if (![404, 429, 500, 502, 503, 504].includes(directRes.status)) break;
             }
           } else {
             directRes = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -2059,7 +2060,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const outEl = botMsgEl?.querySelector(".agent-final-output");
     if (!outEl) return;
     const headers = {};
-    if (customApiKey && customApiKey.startsWith("AIza")) {
+    if (isGeminiKey(customApiKey)) {
       headers["x-goog-api-key"] = customApiKey;
     }
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -2428,7 +2429,7 @@ document.addEventListener("DOMContentLoaded", () => {
       console.warn("Backend API not reachable, evaluating standalone fallback options:", err);
 
       // If user configured a Gemini API key, call Gemini REST directly from the browser
-      if (customApiKey && customApiKey.startsWith("AIza")) {
+      if (isGeminiKey(customApiKey)) {
         try {
           const directGeminiOk = await callDirectFromGemini(text, customApiKey, state.subject, state.mode, startTime);
           if (directGeminiOk) {
@@ -2543,19 +2544,19 @@ Always double check starting assumptions, sign conventions, and ensure units are
     }));
     contents.push({ role: "user", parts: [{ text: userMsg }] });
 
-    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
+    const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
     for (const modelName of models) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(key)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
       const genCfg = { temperature: 0.25, maxOutputTokens: 4096 };
       if (modelName.includes("2.5")) genCfg.thinkingConfig = { thinkingBudget: 512 };
       const payload = { systemInstruction: { parts: [{ text: sysPrompt }] }, contents, generationConfig: genCfg };
 
-      let res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      let res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-goog-api-key": key }, body: JSON.stringify(payload) });
       if (res.status === 400 && genCfg.thinkingConfig) {
         delete payload.generationConfig.thinkingConfig;
-        res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-goog-api-key": key }, body: JSON.stringify(payload) });
       }
-      if (res.status === 404 || res.status === 429) continue;
+      if ([404, 429, 500, 502, 503, 504].includes(res.status)) continue;
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         throw new Error(errJson?.error?.message || `HTTP ${res.status}`);
