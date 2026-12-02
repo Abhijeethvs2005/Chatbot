@@ -770,43 +770,49 @@ def try_eval_math(query: str) -> Optional[Dict[str, Any]]:
 
     # 7. Trigonometric Functions: e.g. "sin(30)", "cos(60)", "tan(45)", "sin(pi/2)"
     m_trig = re.search(r'(?:what is\s+)?(sin|cos|tan)\s*\(\s*([0-9\.\s\/\*piPI]+)\s*\)|(?:what is\s+)?(sin|cos|tan)\s+(\d+(?:\.\d+)?)\s*(?:deg|degrees)?', raw_lower)
-    if m_trig:
-        fn = m_trig.group(1) or m_trig.group(3)
-        arg_str = m_trig.group(2) or m_trig.group(4)
-        arg_str = arg_str.strip().lower()
-        
-        is_deg = True
-        if "pi" in arg_str:
-            is_deg = False
-            rad_val = math.pi
-            if "/" in arg_str:
-                parts = arg_str.split("/")
-                denom = float(re.search(r'\d+', parts[1]).group())
-                rad_val = math.pi / denom
-        else:
-            deg_val = float(arg_str)
-            rad_val = math.radians(deg_val)
+    if m_trig is not None:
+        fn = (m_trig.group(1) or m_trig.group(3) or "").lower()
+        arg_str = (m_trig.group(2) or m_trig.group(4) or "").strip().lower()
+        if fn and arg_str:
+            is_deg = True
+            rad_val: Optional[float] = None
+            if "pi" in arg_str:
+                is_deg = False
+                rad_val = math.pi
+                if "/" in arg_str:
+                    parts = arg_str.split("/", 1)
+                    denom_match = re.search(r'\d+(?:\.\d+)?', parts[1])
+                    if denom_match is not None:
+                        denom = float(denom_match.group())
+                        if denom != 0:
+                            rad_val = math.pi / denom
+            else:
+                try:
+                    rad_val = math.radians(float(arg_str))
+                except ValueError:
+                    rad_val = None
 
-        if fn == "sin":
-            val = math.sin(rad_val)
-        elif fn == "cos":
-            val = math.cos(rad_val)
-        elif fn == "tan":
-            val = math.tan(rad_val)
+            if rad_val is not None:
+                if fn == "sin":
+                    val = math.sin(rad_val)
+                elif fn == "cos":
+                    val = math.cos(rad_val)
+                else:
+                    val = math.tan(rad_val)
 
-        val_fmt = int(round(val)) if abs(val - round(val)) < 1e-6 else round(val, 4)
-        return {
-            "title": f"Trigonometry: {fn}({arg_str})",
-            "core": f"**{fn}({arg_str}) = {val_fmt}**.",
-            "formulas": [f"{fn}({arg_str}) = {val_fmt}"],
-            "steps": [
-                f"1. **Angle Mode**: Input angle is {arg_str} ({round(rad_val, 4)} radians).",
-                f"2. **Trigonometric Evaluation**: {fn}({round(rad_val, 4)}) = {val_fmt}."
-            ],
-            "analogy": "On the unit circle, cos(θ) gives horizontal x-coordinate and sin(θ) gives vertical y-coordinate.",
-            "pitfalls": "Always check whether your calculator is in Degree or Radian mode!",
-            "confidence": "100% Trigonometric Precision"
-        }
+                val_fmt = int(round(val)) if abs(val - round(val)) < 1e-6 else round(val, 4)
+                return {
+                    "title": f"Trigonometry: {fn}({arg_str})",
+                    "core": f"**{fn}({arg_str}) = {val_fmt}**.",
+                    "formulas": [f"{fn}({arg_str}) = {val_fmt}"],
+                    "steps": [
+                        f"1. **Angle Mode**: Input angle is {arg_str} ({round(rad_val, 4)} radians).",
+                        f"2. **Trigonometric Evaluation**: {fn}({round(rad_val, 4)}) = {val_fmt}."
+                    ],
+                    "analogy": "On the unit circle, cos(θ) gives horizontal x-coordinate and sin(θ) gives vertical y-coordinate.",
+                    "pitfalls": "Always check whether your calculator is in Degree or Radian mode!",
+                    "confidence": "100% Trigonometric Precision"
+                }
 
     # 8. Logarithms: e.g. "log(100)", "ln(e)", "log2(64)"
     m_log = re.search(r'(log10|log2|ln|log)\s*\(\s*([0-9\.\s\/eE]+)\s*\)|(?:log of|ln of)\s*(\d+(?:\.\d+)?)', raw_lower)
