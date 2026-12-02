@@ -399,7 +399,7 @@
 
     <!-- API Key Settings Modal -->
     <div id="settings-modal" class="modal-backdrop">
-      <div class="modal-box">
+      <div class="modal-box" style="max-height: 88vh; overflow-y: auto;">
         <div
           style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
           <h3 style="font-family: var(--font-mono); color: var(--accent);">⚙️ AI ENGINE SETTINGS</h3>
@@ -490,6 +490,35 @@
               <button id="test-voice-btn" class="btn-sm"
                 style="border-color: #a855f7; color: #c084fc; background: rgba(168, 85, 247, 0.1);">🔊 Test Male
                 Voice</button>
+            </div>
+          </div>
+
+          <!-- Supabase PostgreSQL & Kaggle Dataset Sync Settings -->
+          <div
+            style="margin-top: 14px; margin-bottom: 14px; padding: 12px; border-radius: 8px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-family: var(--font-mono); font-size: 11.5px; color: #34d399; font-weight: 600;">🗄️
+                SUPABASE DATABASE &amp; KAGGLE DATASETS</span>
+              <span id="db-status-label" style="font-size: 10.5px; color: #94a3b8; font-family: var(--font-mono);">SQLite + Kaggle Active</span>
+            </div>
+            <div style="margin-bottom: 8px;">
+              <label style="display: block; font-size: 10.5px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 4px;">SUPABASE PROJECT URL:</label>
+              <input type="text" id="supabase-url-input" placeholder="https://your-project-id.supabase.co"
+                style="width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border-color); padding: 7px 10px; border-radius: 6px; color: var(--text-main); font-family: var(--font-mono); font-size: 12px; outline: none;">
+            </div>
+            <div style="margin-bottom: 8px;">
+              <label style="display: block; font-size: 10.5px; font-family: var(--font-mono); color: var(--text-dim); margin-bottom: 4px;">SUPABASE ANON / SERVICE KEY:</label>
+              <input type="password" id="supabase-key-input" placeholder="eyJ... (Supabase anon or service_role key)"
+                style="width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border-color); padding: 7px 10px; border-radius: 6px; color: var(--text-main); font-family: var(--font-mono); font-size: 12px; outline: none;">
+            </div>
+            <div id="supabase-feedback"
+              style="display: none; margin-bottom: 8px; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-family: var(--font-mono);"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <span id="kaggle-count-label" style="font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);">📊 Kaggle Corpus: 546 Q&amp;A rows</span>
+              <div style="display: flex; gap: 6px;">
+                <button id="test-supabase-btn" class="btn-sm" style="border-color: #34d399; color: #34d399;">Test DB</button>
+                <button id="sync-kaggle-btn" class="btn-sm" style="border-color: #38bdf8; color: #38bdf8;">Sync Kaggle → DB</button>
+              </div>
             </div>
           </div>
 

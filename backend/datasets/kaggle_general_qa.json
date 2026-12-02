@@ -1,0 +1,802 @@
+[
+  {
+    "id": "squad_1",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which NFL team represented the AFC at Super Bowl 50?",
+    "answer": "Denver Broncos",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_2",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which NFL team represented the NFC at Super Bowl 50?",
+    "answer": "Carolina Panthers",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_3",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Where did Super Bowl 50 take place?",
+    "answer": "Santa Clara, California",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_4",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which NFL team won Super Bowl 50?",
+    "answer": "Denver Broncos",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_5",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What color was used to emphasize the 50th anniversary of the Super Bowl?",
+    "answer": "gold",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_6",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What was the theme of Super Bowl 50?",
+    "answer": "\"golden anniversary\"",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_7",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What day was the game played on?",
+    "answer": "February 7, 2016",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_8",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What is the AFC short for?",
+    "answer": "American Football Conference",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_9",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What was the theme of Super Bowl 50?",
+    "answer": "\"golden anniversary\"",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_10",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What does AFC stand for?",
+    "answer": "American Football Conference",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_11",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What day was the Super Bowl played on?",
+    "answer": "February 7, 2016",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_12",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who won Super Bowl 50?",
+    "answer": "Denver Broncos",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_13",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What venue did Super Bowl 50 take place in?",
+    "answer": "Levi's Stadium",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_14",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What city did Super Bowl 50 take place in?",
+    "answer": "Santa Clara",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_15",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "If Roman numerals were used, what would Super Bowl 50 have been called?",
+    "answer": "Super Bowl L",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_16",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Super Bowl 50 decided the NFL champion for what season?",
+    "answer": "2015",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_17",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What year did the Denver Broncos secure a Super Bowl title for the third time?",
+    "answer": "2015",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_18",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What city did Super Bowl 50 take place in?",
+    "answer": "Santa Clara",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_19",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What stadium did Super Bowl 50 take place in?",
+    "answer": "Levi's Stadium",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_20",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What was the final score of Super Bowl 50?",
+    "answer": "24\u201310",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_21",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What month, day and year did Super Bowl 50 take place?",
+    "answer": "February 7, 2016",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_22",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What year was Super Bowl 50?",
+    "answer": "2015",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_23",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What team was the AFC champion?",
+    "answer": "Denver Broncos",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_24",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What team was the NFC champion?",
+    "answer": "Carolina Panthers",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_25",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who won Super Bowl 50?",
+    "answer": "Denver Broncos",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_26",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Super Bowl 50 determined the NFL champion for what season?",
+    "answer": "2015",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_27",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which team won Super Bowl 50.",
+    "answer": "Denver Broncos",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_28",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Where was Super Bowl 50 held?",
+    "answer": "Santa Clara, California.",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_29",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "The name of the NFL championship game is?",
+    "answer": "Super Bowl",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_30",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What 2015 NFL team one the AFC playoff?",
+    "answer": "Denver Broncos",
+    "support": "Super Bowl 50 was an American football game to determine the champion of the National Football League (NFL) for the 2015 season. The American Football Conference (AFC) champion Denver Broncos defeated the National Football Conference (NFC) champion Carolina Panthers 24\u201310 to earn their third Super Bowl title. The game was played on February 7, 2016, at Levi's Stadium in the San Francisco Bay Area at Santa Clara, California. As this was the 50th Super Bowl, the league emphasized the \"golden anniversary\" with various gold-themed initiatives, as well as temporarily suspending the tradition of nam"
+  },
+  {
+    "id": "squad_31",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which Carolina Panthers player was named Most Valuable Player?",
+    "answer": "Cam Newton",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_32",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many appearances have the Denver Broncos made in the Super Bowl?",
+    "answer": "8",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_33",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What year was the Carolina Panthers franchise founded?",
+    "answer": "1995",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_34",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What team did the Panthers defeat?",
+    "answer": "Arizona Cardinals",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_35",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who did the Broncos prevent from going to the Super Bowl?",
+    "answer": "New England Patriots",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_36",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who did the Panthers beat in the NFC Championship Game?",
+    "answer": "Arizona Cardinals",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_37",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who lost to the Broncos in the AFC Championship?",
+    "answer": "New England Patriots",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_38",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who were the defending Super Bowl champions?",
+    "answer": "New England Patriots",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_39",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many teams have been in the Super Bowl eight times?",
+    "answer": "four",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_40",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was this season's NFL MVP?",
+    "answer": "Cam Newton",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_41",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What was the win/loss ratio in 2015 for the Carolina Panthers during their regular season?",
+    "answer": "15\u20131",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_42",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which Carolina Panthers team member was picked as the team's MVP in 2015?",
+    "answer": "Cam Newton",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_43",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What were the win/loss game stats for the Denver Bronco's regular season in 2015?",
+    "answer": "12\u20134",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_44",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many teams have played in the Super Bowl eight times?",
+    "answer": "4",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_45",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which team did not get a chance to defend their Super Bowl XLIX win in Super Bowl 50?",
+    "answer": "New England Patriots",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_46",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who is the quarterback for the Panthers?",
+    "answer": "Cam Newton",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_47",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who did Carolina beat in the NFC championship game?",
+    "answer": "Arizona Cardinals",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_48",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many times have the Panthers been in the Super Bowl?",
+    "answer": "2",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_49",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who did Denver beat in the AFC championship?",
+    "answer": "New England Patriots",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_50",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was the Most Valuable Player for the 2015 NFL season?",
+    "answer": "Cam Newton",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_51",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who did Denver beat in the 2015 AFC Championship game?",
+    "answer": "New England Patriots",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_52",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who did the Carolina Panthers beat in the 2015 NFC Championship game?",
+    "answer": "Arizona Cardinals",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_53",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was the 2015 NFL MVP?",
+    "answer": "Cam Newton",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_54",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who did the Panthers beat to become the NFC champs?",
+    "answer": "Arizona Cardinals",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_55",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What year did the Carolina Panthers form?",
+    "answer": "1995.",
+    "support": "The Panthers finished the regular season with a 15\u20131 record, and quarterback Cam Newton was named the NFL Most Valuable Player (MVP). They defeated the Arizona Cardinals 49\u201315 in the NFC Championship Game and advanced to their second Super Bowl appearance since the franchise was founded in 1995. The Broncos finished the regular season with a 12\u20134 record, and denied the New England Patriots a chance to defend their title from Super Bowl XLIX by defeating them 20\u201318 in the AFC Championship Game. They joined the Patriots, Dallas Cowboys, and Pittsburgh Steelers as one of four teams that have made"
+  },
+  {
+    "id": "squad_56",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was the Super Bowl 50 MVP?",
+    "answer": "Von Miller",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_57",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many fumbles did Von Miller force in Super Bowl 50?",
+    "answer": "2",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_58",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which team held the scoring lead throughout the entire game?",
+    "answer": "Broncos",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_59",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which Denver linebacker was named Super Bowl MVP?",
+    "answer": "linebacker Von Miller",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_60",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many solo tackles did Von Miller make at Super Bowl 50?",
+    "answer": "five solo tackles",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_61",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was limited by Denver's defense?",
+    "answer": "Newton was limited by Denver's defense",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_62",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many times was Cam Newton sacked?",
+    "answer": "seven",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_63",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who won the Super Bowl MVP?",
+    "answer": "Von Miller",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_64",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many turnovers did Cam Newton have?",
+    "answer": "three",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_65",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many fumbles did Von Miller force?",
+    "answer": "two",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_66",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was given the esteemed status of MVP for Super Bowl 50?",
+    "answer": "Von Miller",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_67",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What position does Von Miller play for the Denver Broncos?",
+    "answer": "linebacker",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_68",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What was the number of solo tackles that Von Miller had in Super Bowl 50?",
+    "answer": "5",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_69",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many forced fumbles did Von Miller have during the Super Bowl 50 game?",
+    "answer": "2",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_70",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who won the MVP for the Super Bowl?",
+    "answer": "Von Miller",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_71",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many tackles did Von Miller get during the game?",
+    "answer": "5",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_72",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many times was Cam Newton sacked in Super Bowl 50?",
+    "answer": "seven",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_73",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many times did the Denver defense force Newton into turnovers?",
+    "answer": "three",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_74",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which Newton turnover resulted in seven points for Denver?",
+    "answer": "a fumble",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_75",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was the Most Valuable Player of Super Bowl 50?",
+    "answer": "Von Miller",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_76",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What position does Von Miller play?",
+    "answer": "linebacker",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_77",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many times was the Panthers' quarterback sacked?",
+    "answer": "seven",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_78",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many times did the Broncos cause turnovers in the game?",
+    "answer": "three",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_79",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What Denver player caused two fumbles for the Panthers?",
+    "answer": "Von Miller",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_80",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How many tackles did Von Miller accomlish by himself in the game?",
+    "answer": "five",
+    "support": "The Broncos took an early lead in Super Bowl 50 and never trailed. Newton was limited by Denver's defense, which sacked him seven times and forced him into three turnovers, including a fumble which they recovered for a touchdown. Denver linebacker Von Miller was named Super Bowl MVP, recording five solo tackles, 2\u00bd sacks, and two forced fumbles."
+  },
+  {
+    "id": "squad_81",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which network broadcasted Super Bowl 50 in the U.S.?",
+    "answer": "CBS",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_82",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What was the average cost for a 30 second commercial during Super Bowl 50?",
+    "answer": "$5 million",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_83",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which group headlined the Super Bowl 50 halftime show?",
+    "answer": "Coldplay",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_84",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which performers joined the headliner during the Super Bowl 50 halftime show?",
+    "answer": "Beyonc\u00e9 and Bruno Mars",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_85",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "At which Super Bowl did Beyonce headline the halftime show?",
+    "answer": "Super Bowl XLVII",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_86",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was the broadcaster for Super Bowl 50 in the United States?",
+    "answer": "CBS",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_87",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What was the average cost of a 30-second commercial?",
+    "answer": "$5 million",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_88",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What halftime performer previously headlined Super Bowl XLVII?",
+    "answer": "Beyonc\u00e9",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_89",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What halftime performer previously headlined Super Bowl XLVIII?",
+    "answer": "Bruno Mars",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_90",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was the main performer at this year's halftime show?",
+    "answer": "Coldplay",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_91",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Which network broadcasted the 50th Super Bowl game?",
+    "answer": "CBS",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_92",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What was the average cost for a TV ad lasting 30 seconds during Super Bowl 50?",
+    "answer": "$5 million",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_93",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who was the male singer who performed as a special guest during Super Bowl 50?",
+    "answer": "Bruno Mars",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_94",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What ranking does the Super Bowl 50 halftime show have on the list of most watched TV broadcasts?",
+    "answer": "third",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_95",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What station aired the Super Bowl?",
+    "answer": "CBS",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_96",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "How much money did a 1/2 minute commercial cost?",
+    "answer": "$5 million",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_97",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What band headlined half-time during Super Bowl 50?",
+    "answer": "Coldplay",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_98",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "What two artists came out with Coldplay during the half-time show?",
+    "answer": "Beyonc\u00e9 and Bruno Mars",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_99",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who broadcast the Super Bowl on TV?",
+    "answer": "CBS",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  },
+  {
+    "id": "squad_100",
+    "dataset": "kaggle/stanford-squad-qa",
+    "category": "Super Bowl 50",
+    "question": "Who headlined the halftime show for Super Bowl 50?",
+    "answer": "Coldplay",
+    "support": "CBS broadcast Super Bowl 50 in the U.S., and charged an average of $5 million for a 30-second commercial during the game. The Super Bowl 50 halftime show was headlined by the British rock group Coldplay with special guest performers Beyonc\u00e9 and Bruno Mars, who headlined the Super Bowl XLVII and Super Bowl XLVIII halftime shows, respectively. It was the third-most watched U.S. broadcast ever."
+  }
+]

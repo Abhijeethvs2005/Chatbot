@@ -19,6 +19,16 @@ from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
 load_dotenv()
+for _env_candidate in (Path(__file__).resolve().parent.parent / ".env", Path("/Users/abhijeethvs/Desktop/Chatbot/.env")):
+    if _env_candidate.exists():
+        load_dotenv(dotenv_path=_env_candidate, override=False)
+
+try:
+    from backend.kaggle_engine import kaggle_engine, format_kaggle_markdown
+    from backend.supabase_db import supabase_db
+except ImportError:
+    from kaggle_engine import kaggle_engine, format_kaggle_markdown
+    from supabase_db import supabase_db
 
 try:
     from backend.oxford_engine import (
@@ -70,6 +80,29 @@ class ChatRequest(BaseModel):
     api_key: Optional[str] = None
     prefer_live: Optional[bool] = True
     stream: Optional[bool] = True
+    history: Optional[List[Dict[str, str]]] = None
+    session_id: Optional[str] = "default"
+    supabase_url: Optional[str] = None
+    supabase_key: Optional[str] = None
+
+class SupabaseTestRequest(BaseModel):
+    supabase_url: Optional[str] = None
+    supabase_key: Optional[str] = None
+
+class NoteCreateRequest(BaseModel):
+    title: str
+    content: str
+    subject: Optional[str] = "General"
+    session_id: Optional[str] = "default"
+    supabase_url: Optional[str] = None
+    supabase_key: Optional[str] = None
+
+class DatasetSearchRequest(BaseModel):
+    query: str
+    top_k: Optional[int] = 5
+
+class DatasetImportRequest(BaseModel):
+    slug: str
 
 class QuizRequest(BaseModel):
     topic: str
@@ -96,8 +129,11 @@ class AgentRequest(BaseModel):
 OPENAI_KEY_EXHAUSTED: bool = True
 GEMINI_KEY_EXHAUSTED: bool = False
 
+def _clean_secret(val: Optional[str]) -> str:
+    return (val or "").strip().strip('"').strip("'").strip()
+
 def detect_key_provider(key: str) -> Optional[str]:
-    k = (key or "").strip()
+    k = _clean_secret(key)
     if not k:
         return None
     if k.startswith("AIza") and "Your" not in k:
@@ -108,16 +144,16 @@ def detect_key_provider(key: str) -> Optional[str]:
 
 def resolve_live_ai_config(custom_key: Optional[str] = None):
     """Resolve active (provider, api_key, is_custom) prioritizing Gemini or custom user key."""
-    ck = (custom_key or "").strip()
+    ck = _clean_secret(custom_key)
     c_provider = detect_key_provider(ck)
     if c_provider:
         return (c_provider, ck, True)
 
-    env_gemini = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    env_gemini = _clean_secret(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY"))
     if detect_key_provider(env_gemini) == "gemini" and not GEMINI_KEY_EXHAUSTED:
         return ("gemini", env_gemini, False)
 
-    env_openai = (os.getenv("OPENAI_API_KEY") or "").strip()
+    env_openai = _clean_secret(os.getenv("OPENAI_API_KEY"))
     if detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED:
         return ("openai", env_openai, False)
 
@@ -128,18 +164,42 @@ async def call_gemini_generate(
     system_prompt: str,
     api_key: str,
     image_base64: Optional[str] = None,
-    timeout: float = 18.0,
+    timeout: float = 22.0,
+    history: Optional[List[Dict[str, str]]] = None,
+    rag_context: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Call Google Gemini generateContent REST API cleanly with fallback model list."""
+    """Call Google Gemini generateContent REST API with multi-turn memory, RAG grounding & thinking-budget safety."""
+    clean_key = _clean_secret(api_key)
     models = []
-    env_model = (os.getenv("GEMINI_MODEL") or "").strip()
+    env_model = _clean_secret(os.getenv("GEMINI_MODEL"))
     if env_model:
         models.append(env_model)
-    for fallback_m in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
+    for fallback_m in (
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+        "gemini-2.0-flash-lite",
+        "gemini-1.5-flash",
+        "gemini-1.5-pro",
+    ):
         if fallback_m not in models:
             models.append(fallback_m)
 
-    parts: List[Dict[str, Any]] = [{"text": user_prompt}]
+    contents: List[Dict[str, Any]] = []
+    if history:
+        for turn in history[-8:]:
+            role_raw = (turn.get("role") or "user").lower()
+            text_raw = (turn.get("content") or "").strip()
+            if not text_raw:
+                continue
+            g_role = "model" if role_raw in ("assistant", "model", "bot") else "user"
+            contents.append({"role": g_role, "parts": [{"text": text_raw[:3000]}]})
+
+    prompt_text = user_prompt
+    if rag_context:
+        prompt_text = f"[Verified Kaggle Dataset Grounding]\n{rag_context}\n\n[User Question]\n{user_prompt}"
+
+    parts: List[Dict[str, Any]] = [{"text": prompt_text}]
     if image_base64:
         mime_type = "image/jpeg"
         raw_b64 = image_base64.strip()
@@ -147,33 +207,48 @@ async def call_gemini_generate(
             header, raw_b64 = raw_b64.split(";base64,", 1)
             mime_type = header.replace("data:", "").strip() or "image/jpeg"
         parts.append({"inline_data": {"mime_type": mime_type, "data": raw_b64}})
-
-    body: Dict[str, Any] = {
-        "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {"temperature": 0.25, "maxOutputTokens": 1400},
-    }
-    if system_prompt:
-        body["systemInstruction"] = {"parts": [{"text": system_prompt}]}
+    contents.append({"role": "user", "parts": parts})
 
     last_err = "Unknown Gemini error"
+    last_status = 502
     async with httpx.AsyncClient(timeout=timeout) as client:
         for model_name in models:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-            resp = await client.post(
-                url,
-                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
-                json=body,
-            )
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={urllib.parse.quote(clean_key, safe='')}"
+            gen_cfg: Dict[str, Any] = {"temperature": 0.25, "maxOutputTokens": 4096}
+            if "2.5" in model_name:
+                gen_cfg["thinkingConfig"] = {"thinkingBudget": 512}
+
+            body: Dict[str, Any] = {"contents": contents, "generationConfig": gen_cfg}
+            if system_prompt:
+                body["systemInstruction"] = {"parts": [{"text": system_prompt}]}
+
+            try:
+                resp = await client.post(url, headers={"Content-Type": "application/json"}, json=body)
+                if resp.status_code == 400 and "thinking" in resp.text.lower() and "thinkingConfig" in gen_cfg:
+                    body["generationConfig"].pop("thinkingConfig", None)
+                    resp = await client.post(url, headers={"Content-Type": "application/json"}, json=body)
+            except Exception as req_err:
+                last_err = f"Network error reaching Gemini: {req_err}"
+                last_status = 504
+                continue
+
             if resp.status_code == 200:
                 data = resp.json()
                 candidates = data.get("candidates") or []
                 if candidates:
-                    c_parts = candidates[0].get("content", {}).get("parts", [])
-                    text = "".join(p.get("text", "") for p in c_parts if isinstance(p, dict)).strip()
+                    cand = candidates[0]
+                    c_parts = cand.get("content", {}).get("parts", [])
+                    text = "".join(p.get("text", "") for p in c_parts if isinstance(p, dict) and not p.get("thought")).strip()
+                    if not text:
+                        text = "".join(p.get("text", "") for p in c_parts if isinstance(p, dict)).strip()
                     if text:
                         return {"ok": True, "text": text, "model": model_name}
-                last_err = "Gemini returned an empty response."
-                return {"ok": False, "error": last_err, "status": 502}
+                    fin = cand.get("finishReason", "UNKNOWN")
+                    last_err = f"Gemini ({model_name}) returned empty content (finishReason={fin})."
+                else:
+                    block = (data.get("promptFeedback") or {}).get("blockReason")
+                    last_err = f"Gemini prompt blocked ({block})." if block else "Gemini returned no candidates."
+                continue
 
             err_json = {}
             try:
@@ -182,11 +257,12 @@ async def call_gemini_generate(
                 pass
             err_msg = (err_json.get("error", {}) or {}).get("message") or f"HTTP {resp.status_code}"
             last_err = err_msg
-            if resp.status_code == 404:
+            last_status = resp.status_code
+            if resp.status_code in (404, 429):
                 continue
             return {"ok": False, "error": err_msg, "status": resp.status_code}
 
-    return {"ok": False, "error": last_err, "status": 404}
+    return {"ok": False, "error": last_err, "status": last_status}
 
 @app.post("/api/test-key")
 async def test_key_endpoint(req: KeyTestRequest):
@@ -200,7 +276,7 @@ async def test_key_endpoint(req: KeyTestRequest):
         }
 
     if provider == "gemini":
-        res = await call_gemini_generate("Reply with OK.", "", key, timeout=10.0)
+        res = await call_gemini_generate("Reply with OK.", "", key, timeout=12.0)
         if res.get("ok"):
             GEMINI_KEY_EXHAUSTED = False
             return {
@@ -3886,6 +3962,8 @@ async def chat_endpoint(payload: ChatRequest):
 
     response_text = None
     source = ""
+    gemini_notice = ""
+    session_id = (payload.session_id or "default").strip() or "default"
 
     # 0. Safety Guardrail, Direct Call ("Axiom") & Self-Identity Architecture (Deterministic <0.1ms)
     safety_match = check_safety_and_self_identity(raw_user_msg)
@@ -3927,10 +4005,31 @@ async def chat_endpoint(payload: ChatRequest):
                 )
 
                 if provider == "gemini":
-                    g_res = await call_gemini_generate(user_msg, sys_prompt, active_key, timeout=18.0)
+                    rag_hits = kaggle_engine.search(user_msg, top_k=2, min_score=0.45)
+                    rag_ctx = None
+                    if rag_hits:
+                        rag_ctx = "\n".join(
+                            f"- [{h['dataset']}] Q: {h['question']} | A: {h['answer']} | Note: {h['support'][:240]}"
+                            for h in rag_hits
+                        )
+                    g_res = await call_gemini_generate(
+                        user_msg,
+                        sys_prompt,
+                        active_key,
+                        timeout=22.0,
+                        history=payload.history,
+                        rag_context=rag_ctx,
+                    )
                     if g_res.get("ok"):
                         gemini_text = g_res["text"]
                         gemini_model = g_res.get("model", "gemini-2.5-flash")
+                        src_label = f"Google Gemini ({gemini_model})"
+                        await supabase_db.save_chat_message(
+                            session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
+                        )
+                        await supabase_db.save_chat_message(
+                            session_id, "assistant", gemini_text, src_label, subject, mode, payload.supabase_url, payload.supabase_key
+                        )
 
                         async def gemini_stream():
                             nonlocal start_time
@@ -3938,7 +4037,7 @@ async def chat_endpoint(payload: ChatRequest):
                             words = gemini_text.split(" ")
                             for i in range(0, len(words), 5):
                                 chunk = " ".join(words[i:i+5]) + (" " if i + 5 < len(words) else "")
-                                yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': f'Google Gemini ({gemini_model})'})}\n\n"
+                                yield f"data: {json.dumps({'chunk': chunk, 'latency_ms': elapsed, 'source': src_label})}\n\n"
                                 await asyncio.sleep(0.008)
                             elapsed = round((time.time() - start_time) * 1000, 1)
                             yield f"data: {json.dumps({'done': True, 'latency_ms': elapsed})}\n\n"
@@ -3946,6 +4045,8 @@ async def chat_endpoint(payload: ChatRequest):
                         return StreamingResponse(gemini_stream(), media_type="text/event-stream")
                     else:
                         status_code = g_res.get("status", 500)
+                        gemini_err = g_res.get("error", "Unknown Gemini error")
+                        gemini_notice = f"> ⚠️ **Gemini API Notice**: {gemini_err} — answered via Axiom + Kaggle Offline Core below.\n\n"
                         if status_code in (400, 401, 403, 429) and not is_custom:
                             GEMINI_KEY_EXHAUSTED = True
 
@@ -4015,6 +4116,13 @@ async def chat_endpoint(payload: ChatRequest):
                                     response_text = format_oxford_markdown(dict_entry, user_msg, mode)
                                     source = "NOVA-AI v2.0 Lexicon Intelligence"
 
+                        # 4D. Kaggle Q&A Dataset Retrieval Engine (SciQ + MMLU-CS + MMLU-STEM + SQuAD)
+                        if not response_text:
+                            k_hits = kaggle_engine.search(user_msg, top_k=3, min_score=0.45)
+                            if k_hits:
+                                response_text = format_kaggle_markdown(k_hits, user_msg)
+                                source = f"Kaggle Dataset Engine ({k_hits[0]['dataset']})"
+
                         # 5. Live Encyclopedic Factual Knowledge Retrieval via Wikipedia
                         if not response_text:
                             wiki_data = await fetch_wikipedia_knowledge(user_msg)
@@ -4025,6 +4133,16 @@ async def chat_endpoint(payload: ChatRequest):
                                 # 6. Dynamic Domain Reasoning Fallback
                                 response_text = synthesize_rich_response(user_msg, subject, mode)
                                 source = "NOVA-AI v2.0 Dynamic Reasoning Engine"
+
+    if gemini_notice and response_text:
+        response_text = gemini_notice + response_text
+
+    await supabase_db.save_chat_message(
+        session_id, "user", raw_user_msg, "User", subject, mode, payload.supabase_url, payload.supabase_key
+    )
+    await supabase_db.save_chat_message(
+        session_id, "assistant", response_text or "", source or "Axiom Core", subject, mode, payload.supabase_url, payload.supabase_key
+    )
 
     # Streaming Response generator for smooth, high-speed delivery
     async def fast_stream():
@@ -4514,6 +4632,51 @@ async def ai_agent_endpoint(payload: AgentRequest):
         "latency_ms": elapsed
     }
 
+@app.get("/api/db/status")
+async def db_status():
+    return {
+        "supabase_configured": supabase_db.is_configured(),
+        "active_backend": "supabase" if supabase_db.is_configured() else "sqlite_local",
+        "local_counts": supabase_db.local_counts(),
+        "kaggle": kaggle_engine.stats(),
+    }
+
+@app.post("/api/db/test")
+async def db_test(req: SupabaseTestRequest):
+    return await supabase_db.test_connection(req.supabase_url, req.supabase_key)
+
+@app.post("/api/db/sync-kaggle")
+async def db_sync_kaggle(req: SupabaseTestRequest):
+    res = await supabase_db.sync_kaggle_records(kaggle_engine.records, req.supabase_url, req.supabase_key)
+    return res
+
+@app.get("/api/history")
+async def get_chat_history_endpoint(session_id: str = "default", limit: int = 30):
+    return await supabase_db.get_chat_history(session_id=session_id, limit=limit)
+
+@app.get("/api/notes")
+async def get_notes_endpoint(session_id: str = "default", limit: int = 40):
+    return await supabase_db.get_study_notes(session_id=session_id, limit=limit)
+
+@app.post("/api/notes")
+async def create_note_endpoint(req: NoteCreateRequest):
+    return await supabase_db.save_study_note(
+        req.title, req.content, req.subject or "General", req.session_id or "default", req.supabase_url, req.supabase_key
+    )
+
+@app.get("/api/datasets")
+async def list_datasets_endpoint():
+    return kaggle_engine.stats()
+
+@app.post("/api/datasets/search")
+async def search_datasets_endpoint(req: DatasetSearchRequest):
+    hits = kaggle_engine.search(req.query, top_k=req.top_k or 5, min_score=0.18)
+    return {"query": req.query, "count": len(hits), "results": hits}
+
+@app.post("/api/datasets/import")
+async def import_dataset_endpoint(req: DatasetImportRequest):
+    return await kaggle_engine.import_from_kaggle_api(req.slug)
+
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
     return Response(status_code=204)
@@ -4521,9 +4684,9 @@ async def favicon():
 @app.get("/health")
 @app.get("/api/health")
 async def health_check():
-    env_gemini = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    env_gemini = _clean_secret(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY"))
     has_gemini = bool(detect_key_provider(env_gemini) == "gemini" and not GEMINI_KEY_EXHAUSTED)
-    env_openai = (os.getenv("OPENAI_API_KEY") or "").strip()
+    env_openai = _clean_secret(os.getenv("OPENAI_API_KEY"))
     has_openai = bool(detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED)
     active_provider, _, _ = resolve_live_ai_config(None)
     return {
@@ -4531,10 +4694,15 @@ async def health_check():
         "name": "Axiom",
         "creator": "Abhijeeth V S",
         "owner": "Abhijeeth V S",
-        "version": "6.1.0",
+        "version": "6.2.0",
         "gemini_configured": has_gemini,
         "openai_configured": has_openai,
         "live_ai_configured": bool(has_gemini or has_openai),
+        "active_provider": active_provider,
+        "supabase_configured": supabase_db.is_configured(),
+        "database_backend": "supabase" if supabase_db.is_configured() else "sqlite_local",
+        "kaggle_records": len(kaggle_engine.records),
+        "kaggle_datasets": kaggle_engine.dataset_counts,
         "active_provider": active_provider,
         "features": [
             "Voice-Controlled Operation via Wake Command 'Hey Axiom' (Speech-to-Text & Spoken TTS Output)",
