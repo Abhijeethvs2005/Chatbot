@@ -2289,7 +2289,7 @@ def lookup_factual_knowledge(query: str) -> Optional[Dict[str, Any]]:
 
 
 # Comprehensive Multi-Domain Academic Curriculum Repository
-ACADEMIC_REPOSITORY = {
+ACADEMIC_REPOSITORY: Dict[str, Dict[str, Any]] = {
     # COMPUTER SCIENCE PROGRAMMING LANGUAGES
     "cs_languages_overview": {
         "title": "Languages of Computer Science: Low-Level, Systems & High-Level Paradigms",
@@ -3385,7 +3385,7 @@ def match_curriculum(query: str) -> Optional[Dict[str, Any]]:
 
     for key, data in ACADEMIC_REPOSITORY.items():
         score = 0
-        title_lower = data.get("title", "").lower()
+        title_lower = str(data.get("title", "")).lower()
         clean_key = key.replace("_", " ")
         if is_comparison and not any(w in title_lower for w in ("vs", "versus", "comparison")):
             continue
@@ -3396,8 +3396,8 @@ def match_curriculum(query: str) -> Optional[Dict[str, Any]]:
         if re.search(r'(?<!\w)' + re.escape(clean_key) + r'(?!\w)', q):
             score += len(clean_key) * 2 + 10
 
-        for kw in data["keywords"]:
-            kw_l = kw.lower()
+        for kw in (data.get("keywords") or []):
+            kw_l = str(kw).lower()
             if kw_l == q:
                 return data
             # Strict word-boundary check prevents 'ai' hitting 'brain' or 'c' hitting 'science'
