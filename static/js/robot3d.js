@@ -350,8 +350,8 @@ class Robot3D {
       skinCanvas.height = 1024;
       const sctx = skinCanvas.getContext ? skinCanvas.getContext("2d") : null;
       if (sctx) {
-        // Warm natural healthy human complexion (zero grey/porcelain cast)
-        sctx.fillStyle = "#d59a78";
+        // Healthy warm skin tone (lively youthful peach-tan glow)
+        sctx.fillStyle = "#dfb296";
         sctx.fillRect(0, 0, 1024, 1024);
 
         if (sctx.getImageData && sctx.putImageData) {
@@ -382,31 +382,31 @@ class Robot3D {
       faceCanvas.height = 1024;
       const fctx = faceCanvas.getContext ? faceCanvas.getContext("2d") : null;
       if (fctx) {
-        fctx.fillStyle = "#d59a78";
+        fctx.fillStyle = "#dfb296";
         fctx.fillRect(0, 0, 1024, 1024);
 
         // Soft warm subcutaneous glow on cheeks, nasal bridge, and chin
         const addWarmZone = (cx, cy, rad, color) => {
           const g = fctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
           g.addColorStop(0.0, color);
-          g.addColorStop(1.0, "rgba(213, 154, 120, 0.0)");
+          g.addColorStop(1.0, "rgba(223, 178, 150, 0.0)");
           fctx.fillStyle = g;
           fctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
         };
-        // Healthy warm malar cheek flush
-        addWarmZone(438, 520, 76, "rgba(204, 112, 86, 0.28)");
-        addWarmZone(586, 520, 76, "rgba(204, 112, 86, 0.28)");
+        // Healthy warm malar cheek glow
+        addWarmZone(436, 514, 72, "rgba(224, 128, 106, 0.24)");
+        addWarmZone(588, 514, 72, "rgba(224, 128, 106, 0.24)");
         // Nose dorsum warm vascular highlight & tip warmth
-        addWarmZone(512, 505, 38, "rgba(218, 134, 102, 0.22)");
+        addWarmZone(512, 502, 36, "rgba(232, 160, 126, 0.22)");
         // Alar wing creases & nostril shadow anchors for crisp front-view nose definition
-        addWarmZone(492, 535, 16, "rgba(148, 86, 62, 0.26)");
-        addWarmZone(532, 535, 16, "rgba(148, 86, 62, 0.26)");
-        // Subtle philtrum & orbital socket contour shading
-        addWarmZone(466, 456, 38, "rgba(142, 92, 74, 0.22)");
-        addWarmZone(558, 456, 38, "rgba(142, 92, 74, 0.22)");
-        addWarmZone(512, 560, 18, "rgba(155, 96, 72, 0.16)");
+        addWarmZone(493, 534, 14, "rgba(154, 92, 68, 0.22)");
+        addWarmZone(531, 534, 14, "rgba(154, 92, 68, 0.22)");
+        // Ultra-subtle upper eyelid crease & philtrum contour (zero dark under-eye rings)
+        addWarmZone(466, 444, 30, "rgba(160, 108, 86, 0.09)");
+        addWarmZone(558, 444, 30, "rgba(160, 108, 86, 0.09)");
+        addWarmZone(512, 558, 16, "rgba(162, 104, 80, 0.12)");
         // Soft sub-chin shadow transition
-        addWarmZone(512, 700, 130, "rgba(148, 96, 72, 0.22)");
+        addWarmZone(512, 706, 125, "rgba(158, 106, 82, 0.16)");
 
         this.texFaceSkin = new THREE.CanvasTexture(faceCanvas);
       }
@@ -1074,12 +1074,12 @@ class Robot3D {
       this.matIris.color.setHex(p.eyeColor || p.accent);
       this.matIris.emissive.setHex(p.glow);
     }
-    // Maintain natural biological human iris colors across all themes
+    // Maintain bright, expressive, rich biological human iris colors across all themes
     if (this.matHumanIris) {
-      this.matHumanIris.color.setHex(0x482a18);
+      this.matHumanIris.color.setHex(this.texIris ? 0xffffff : 0x6e4326);
     }
     if (this.matHumanIrisCollarette) {
-      this.matHumanIrisCollarette.color.setHex(0x6e3e1d);
+      this.matHumanIrisCollarette.color.setHex(0x8e5225);
     }
     if (this.leftEye && this.leftEye.userData.aperture) {
       this.leftEye.userData.aperture.material.color.setHex(p.accent);
@@ -1179,13 +1179,13 @@ class Robot3D {
       vy *= 1.11;
       vz *= 0.92;
 
-      // Taper lower face neatly into athletic male jawline & chin
+      // Taper lower face neatly into handsome youthful male jawline & chin
       if (vy < -0.04 && vz > -0.10) {
         const jawT = Math.min(1.0, (-0.04 - vy) / 0.42);
-        vx *= 1.0 - 0.34 * jawT * jawT;
-        // Gonial masculine jaw corner prominence around (|x|~0.22, y~-0.21, z~0.04)
-        const gonialMask = gauss(Math.abs(vx) - 0.21, vy + 0.21, 0.065, 0.065) * smoothstep(-0.08, 0.12, vz);
-        vx += Math.sign(vx) * 0.024 * gonialMask;
+        vx *= 1.0 - 0.37 * jawT * jawT;
+        // Subtle handsome gonial jaw angle
+        const gonialMask = gauss(Math.abs(vx) - 0.20, vy + 0.21, 0.060, 0.060) * smoothstep(-0.08, 0.12, vz);
+        vx += Math.sign(vx) * 0.018 * gonialMask;
       }
       // Pull submental floor cleanly up under chin toward neck
       if (vy < -0.32) {
@@ -1683,13 +1683,13 @@ class Robot3D {
     const lowerLipGroup = new THREE.Group();
     const lowerLipGeo = this._buildTaperedRibbon(
       [
-        [-0.062, 0.003, -0.005],
-        [-0.028, -0.006, 0.017],
-        [0.0, -0.008, 0.022],
-        [0.028, -0.006, 0.017],
-        [0.062, 0.003, -0.005]
+        [-0.062, 0.0055, -0.005],
+        [-0.028, -0.0055, 0.017],
+        [0.0, -0.0085, 0.022],
+        [0.028, -0.0055, 0.017],
+        [0.062, 0.0055, -0.005]
       ],
-      0.0035, 0.0115, 0.0035, 1.38, 18, 8
+      0.0032, 0.0112, 0.0032, 1.36, 18, 8
     );
     lowerLipGroup.add(new THREE.Mesh(lowerLipGeo, this.matLips));
     lowerMouthGroup.add(lowerLipGroup);
@@ -1697,29 +1697,29 @@ class Robot3D {
     this.lowerMouth = lowerMouthGroup;
     mouthRoot.add(lowerMouthGroup);
 
-    // 10e. Sculpted Cupid's Bow Upper Lip Meeting Lower Lip Cleanly at Rest
+    // 10e. Sculpted Cupid's Bow Upper Lip Meeting Lower Lip Cleanly with Subtle Friendly Smile
     const upperLipGroup = new THREE.Group();
     upperLipGroup.position.set(0, 0, 0);
     const upperLipGeo = this._buildTaperedRibbon(
       [
-        [-0.064, 0.003, -0.005],
+        [-0.064, 0.0055, -0.005],
         [-0.026, 0.009, 0.018],
         [-0.009, 0.012, 0.022],
         [0.0, 0.007, 0.023],
         [0.009, 0.012, 0.022],
         [0.026, 0.009, 0.018],
-        [0.064, 0.003, -0.005]
+        [0.064, 0.0055, -0.005]
       ],
-      0.0035, 0.010, 0.0035, 1.48, 22, 8
+      0.0032, 0.0095, 0.0032, 1.45, 22, 8
     );
     upperLipGroup.add(new THREE.Mesh(upperLipGeo, this.matLips));
     this.upperLip = upperLipGroup;
     mouthRoot.add(upperLipGroup);
 
-    // Subtle oral commissure smile dimples at mouth corners
-    [-0.064, 0.064].forEach((mx) => {
-      const corner = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 8), this.matSkinShadow);
-      corner.position.set(mx, 0.002, -0.005);
+    // Subtle oral commissure contours aligned seamlessly with lifted mouth corners
+    [-0.063, 0.063].forEach((mx) => {
+      const corner = new THREE.Mesh(new THREE.SphereGeometry(0.0020, 8, 8), this.matSkinShadow);
+      corner.position.set(mx, 0.0055, -0.007);
       mouthRoot.add(corner);
     });
 
@@ -1783,19 +1783,19 @@ class Robot3D {
     pupilObsidian.position.set(0, 0, 0.0024);
     irisHolder.add(pupilObsidian);
 
-    // Sharp natural catchlights on crystal cornea surface
+    // Sharp natural catchlights on crystal cornea surface (bright expressive sparkle)
     const catchlight1 = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0026, 10, 10),
+      new THREE.SphereGeometry(0.0032, 10, 10),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    catchlight1.position.set(0.007, 0.0075, 0.0045);
+    catchlight1.position.set(0.0072, 0.0078, 0.0046);
     irisHolder.add(catchlight1);
 
     const catchlight2 = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0014, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xe2f0ff })
+      new THREE.SphereGeometry(0.0017, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xeaf4ff })
     );
-    catchlight2.position.set(-0.006, -0.006, 0.0038);
+    catchlight2.position.set(-0.0062, -0.0062, 0.0038);
     irisHolder.add(catchlight2);
 
     // ── 3. GLOSSY CONVEX CORNEA DOME ──────────────────────────────────────
@@ -1814,10 +1814,10 @@ class Robot3D {
     cornea.rotation.x = Math.PI / 2;
     eyeGroup.add(cornea);
 
-    // ── 4. SCULPTED WRAPPING UPPER & LOWER EYELIDS (Normal relaxed human aperture) ──
-    const upperLidGeo = new THREE.SphereGeometry(0.0568, 30, 18, 0, Math.PI * 2, 0, Math.PI * 0.48);
+    // ── 4. SCULPTED WRAPPING UPPER & LOWER EYELIDS (Clean bright alert expression, zero eye bags) ──
+    const upperLidGeo = new THREE.SphereGeometry(0.0562, 30, 18, 0, Math.PI * 2, 0, Math.PI * 0.47);
     const eyelid = new THREE.Mesh(upperLidGeo, this.matSkin);
-    eyelid.rotation.x = -0.22; // Calm resting eyelid draping lightly across upper 15% of iris
+    eyelid.rotation.x = -0.26; // Bright alert eyelid draping lightly across top ~10% of iris
     eyeGroup.add(eyelid);
 
     const buildLashArc = (pts, rad) => this._buildTaperedRibbon(pts, rad * 0.45, rad, rad * 0.40, 1.25, 14, 6);
@@ -1825,13 +1825,13 @@ class Robot3D {
     const upperLidRim = new THREE.Mesh(
       this._buildTaperedRibbon(
         [
-          [isLeft ? 0.044 : -0.044, -0.002, 0.034],
-          [isLeft ? 0.022 : -0.022, 0.014, 0.051],
-          [0.0, 0.0175, 0.0545],
-          [isLeft ? -0.024 : 0.024, 0.014, 0.050],
+          [isLeft ? 0.044 : -0.044, -0.001, 0.034],
+          [isLeft ? 0.022 : -0.022, 0.0145, 0.051],
+          [0.0, 0.0185, 0.0545],
+          [isLeft ? -0.024 : 0.024, 0.0145, 0.050],
           [isLeft ? -0.046 : 0.046, 0.002, 0.032]
         ],
-        0.0028, 0.0042, 0.0025, 1.30, 16, 6
+        0.0024, 0.0036, 0.0022, 1.25, 16, 6
       ),
       this.matSkin
     );
@@ -1840,36 +1840,37 @@ class Robot3D {
     const upperLashLine = new THREE.Mesh(
       buildLashArc(
         [
-          [isLeft ? 0.042 : -0.042, -0.002, 0.036],
-          [isLeft ? 0.020 : -0.020, 0.0125, 0.0525],
-          [0.0, 0.0155, 0.0558],
-          [isLeft ? -0.022 : 0.022, 0.0125, 0.0515],
+          [isLeft ? 0.042 : -0.042, -0.001, 0.036],
+          [isLeft ? 0.020 : -0.020, 0.013, 0.0525],
+          [0.0, 0.0165, 0.0558],
+          [isLeft ? -0.022 : 0.022, 0.013, 0.0515],
           [isLeft ? -0.045 : 0.045, 0.002, 0.034]
         ],
-        0.0023
+        0.0022
       ),
       this.matEyelash
     );
     eyeGroup.add(upperLashLine);
 
+    // Flush slim lower eyelid margin (tucked tight to sclera without protruding under-eye bags)
     const lowerLidCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0558, 26, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.24),
+      new THREE.SphereGeometry(0.0542, 26, 10, 0, Math.PI * 2, Math.PI * 0.57, Math.PI * 0.13),
       this.matSkin
     );
-    lowerLidCap.scale.set(1.01, 1.0, 1.02);
-    lowerLidCap.rotation.x = 0.05;
+    lowerLidCap.scale.set(1.0, 1.0, 0.88);
+    lowerLidCap.rotation.x = 0.02;
     eyeGroup.add(lowerLidCap);
 
     const lowerLidRim = new THREE.Mesh(
       this._buildTaperedRibbon(
         [
-          [isLeft ? 0.043 : -0.043, -0.002, 0.036],
-          [isLeft ? 0.019 : -0.019, -0.0115, 0.051],
-          [0.0, -0.013, 0.054],
-          [isLeft ? -0.022 : 0.022, -0.011, 0.050],
-          [isLeft ? -0.044 : 0.044, -0.001, 0.034]
+          [isLeft ? 0.042 : -0.042, -0.002, 0.035],
+          [isLeft ? 0.018 : -0.018, -0.010, 0.049],
+          [0.0, -0.0115, 0.0518],
+          [isLeft ? -0.021 : 0.021, -0.0095, 0.0485],
+          [isLeft ? -0.043 : 0.043, -0.001, 0.033]
         ],
-        0.0032, 0.0046, 0.0028, 1.30, 14, 6
+        0.0018, 0.0026, 0.0016, 1.15, 14, 6
       ),
       this.matSkin
     );
@@ -4800,13 +4801,13 @@ class Robot3D {
         const t = blinkCycle / 0.14;
         blinkOpen = Math.max(0.0, 1.0 - Math.sin(t * Math.PI));
       }
-      let openAngle = -0.22; // Calm resting drape slightly grazing top ~15% of iris
+      let openAngle = -0.26; // Bright awake resting drape lightly grazing top ~10% of iris
       if (this.expression === "happy") {
-        openAngle = -0.10; // Warm smiling squint
+        openAngle = -0.14; // Warm charming smiling eye crinkle
       } else if (this.expression === "surprised") {
-        openAngle = -0.34; // Wide attentive gaze
+        openAngle = -0.36; // Wide attentive gaze
       } else if (this.expression === "thinking") {
-        openAngle = -0.17;
+        openAngle = -0.20;
       }
 
       const lidAngle = openAngle * blinkOpen + 0.34 * (1.0 - blinkOpen);

@@ -89,20 +89,98 @@ document.addEventListener("DOMContentLoaded", () => {
   const engineStatusTitle = document.getElementById("engine-status-title");
   const engineStatusDesc = document.getElementById("engine-status-desc");
   const preferLiveAiCheckbox = document.getElementById("prefer-live-ai-checkbox");
+  const supabaseUrlInput = document.getElementById("supabase-url-input");
+  const supabaseKeyInput = document.getElementById("supabase-key-input");
+  const testSupabaseBtn = document.getElementById("test-supabase-btn");
+  const syncKaggleBtn = document.getElementById("sync-kaggle-btn");
+  const supabaseFeedback = document.getElementById("supabase-feedback");
+  const dbStatusLabel = document.getElementById("db-status-label");
+  const kaggleCountLabel = document.getElementById("kaggle-count-label");
 
-  let customApiKey = localStorage.getItem("abhi_api_key") || "";
+  const sanitizeSecret = (s) => (s || "").trim().replace(/^["']|["']$/g, "").trim();
+
+  let customApiKey = sanitizeSecret(localStorage.getItem("abhi_api_key"));
   let preferLiveAI = localStorage.getItem("abhi_prefer_live") !== "false";
+  let supabaseUrl = sanitizeSecret(localStorage.getItem("abhi_supabase_url"));
+  let supabaseKey = sanitizeSecret(localStorage.getItem("abhi_supabase_key"));
   let serverHasOpenAI = false;
   let serverHasGemini = false;
+  let serverHasSupabase = false;
+  const conversationHistory = [];
 
   if (customApiKeyInput && customApiKey) {
     customApiKeyInput.value = customApiKey;
   }
+  if (supabaseUrlInput && supabaseUrl) supabaseUrlInput.value = supabaseUrl;
+  if (supabaseKeyInput && supabaseKey) supabaseKeyInput.value = supabaseKey;
   if (preferLiveAiCheckbox) {
     preferLiveAiCheckbox.checked = preferLiveAI;
     preferLiveAiCheckbox.addEventListener("change", () => {
       preferLiveAI = preferLiveAiCheckbox.checked;
       localStorage.setItem("abhi_prefer_live", preferLiveAI ? "true" : "false");
+    });
+  }
+
+  function showDbFeedback(ok, msg) {
+    if (!supabaseFeedback) return;
+    supabaseFeedback.style.display = "block";
+    supabaseFeedback.style.background = ok ? "rgba(34, 197, 94, 0.14)" : "rgba(239, 68, 68, 0.14)";
+    supabaseFeedback.style.border = ok ? "1px solid rgba(34, 197, 94, 0.35)" : "1px solid rgba(239, 68, 68, 0.35)";
+    supabaseFeedback.style.color = ok ? "#4ade80" : "#f87171";
+    supabaseFeedback.textContent = msg;
+  }
+
+  if (testSupabaseBtn) {
+    testSupabaseBtn.addEventListener("click", async () => {
+      const u = sanitizeSecret(supabaseUrlInput?.value);
+      const k = sanitizeSecret(supabaseKeyInput?.value);
+      supabaseUrl = u;
+      supabaseKey = k;
+      if (u) localStorage.setItem("abhi_supabase_url", u);
+      if (k) localStorage.setItem("abhi_supabase_key", k);
+      showDbFeedback(true, "⏳ Testing Supabase connection...");
+      try {
+        const res = await fetch("/api/db/test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ supabase_url: u || null, supabase_key: k || null })
+        });
+        const data = await res.json();
+        if (data.connected) {
+          serverHasSupabase = true;
+          if (dbStatusLabel) dbStatusLabel.textContent = "🟢 Supabase PostgreSQL Connected";
+          showDbFeedback(true, `✓ ${data.message}`);
+        } else {
+          showDbFeedback(false, `⚠️ ${data.error || "Supabase not configured"}`);
+        }
+      } catch (e) {
+        showDbFeedback(false, "❌ Backend offline while testing Supabase: " + e.message);
+      }
+    });
+  }
+
+  if (syncKaggleBtn) {
+    syncKaggleBtn.addEventListener("click", async () => {
+      const u = sanitizeSecret(supabaseUrlInput?.value);
+      const k = sanitizeSecret(supabaseKeyInput?.value);
+      if (u) { supabaseUrl = u; localStorage.setItem("abhi_supabase_url", u); }
+      if (k) { supabaseKey = k; localStorage.setItem("abhi_supabase_key", k); }
+      showDbFeedback(true, "⏳ Syncing Kaggle Q&A datasets to Supabase...");
+      try {
+        const res = await fetch("/api/db/sync-kaggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ supabase_url: u || null, supabase_key: k || null })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showDbFeedback(true, `✓ Uploaded ${data.uploaded} Kaggle dataset records into Supabase!`);
+        } else {
+          showDbFeedback(false, `⚠️ ${data.error || "Sync failed."}`);
+        }
+      } catch (e) {
+        showDbFeedback(false, "❌ Sync error: " + e.message);
+      }
     });
   }
 
@@ -152,6 +230,15 @@ document.addEventListener("DOMContentLoaded", () => {
     .then((data) => {
       if (data.gemini_configured) serverHasGemini = true;
       if (data.openai_configured) serverHasOpenAI = true;
+      if (data.supabase_configured) {
+        serverHasSupabase = true;
+        if (dbStatusLabel) dbStatusLabel.textContent = "🟢 Supabase PostgreSQL Connected";
+      } else if (dbStatusLabel) {
+        dbStatusLabel.textContent = "⚡ SQLite + Kaggle Ready (Add Supabase URL/Key)";
+      }
+      if (kaggleCountLabel && typeof data.kaggle_records === "number") {
+        kaggleCountLabel.textContent = `📊 Kaggle Corpus: ${data.kaggle_records} Q&A records indexed`;
+      }
       updateEngineUI();
     })
     .catch(() => {
@@ -175,9 +262,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (saveApiKeyBtn) {
     saveApiKeyBtn.addEventListener("click", () => {
-      const val = customApiKeyInput.value.trim();
+      const val = sanitizeSecret(customApiKeyInput.value);
       customApiKey = val;
+      customApiKeyInput.value = val;
       localStorage.setItem("abhi_api_key", val);
+      if (val) {
+        preferLiveAI = true;
+        localStorage.setItem("abhi_prefer_live", "true");
+        if (preferLiveAiCheckbox) preferLiveAiCheckbox.checked = true;
+      }
+      if (supabaseUrlInput) {
+        supabaseUrl = sanitizeSecret(supabaseUrlInput.value);
+        localStorage.setItem("abhi_supabase_url", supabaseUrl);
+      }
+      if (supabaseKeyInput) {
+        supabaseKey = sanitizeSecret(supabaseKeyInput.value);
+        localStorage.setItem("abhi_supabase_key", supabaseKey);
+      }
       updateEngineUI();
       const label = val.startsWith("AIza") ? "Google Gemini" : "OpenAI";
       alert(val ? `✓ ${label} API Key saved! Live AI Mode is now active.` : "API Key cleared. Reverted to Sub-10ms Offline Engine.");
@@ -206,7 +307,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (testApiKeyBtn) {
     testApiKeyBtn.addEventListener("click", async () => {
-      const val = customApiKeyInput.value.trim();
+      const val = sanitizeSecret(customApiKeyInput.value);
+      customApiKeyInput.value = val;
       if (!val) {
         if (keyTestFeedback) {
           keyTestFeedback.style.display = "block";
@@ -236,10 +338,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const data = await res.json();
         if (data.valid) {
+          customApiKey = val;
+          localStorage.setItem("abhi_api_key", val);
+          preferLiveAI = true;
+          localStorage.setItem("abhi_prefer_live", "true");
+          if (preferLiveAiCheckbox) preferLiveAiCheckbox.checked = true;
+          updateEngineUI();
           keyTestFeedback.style.background = "rgba(34, 197, 94, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(34, 197, 94, 0.3)";
           keyTestFeedback.style.color = "#4ade80";
-          keyTestFeedback.textContent = data.message || "✓ Key is valid and active!";
+          keyTestFeedback.textContent = (data.message || "✓ Key is valid and active!") + " (Auto-saved)";
         } else {
           keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
@@ -2173,7 +2281,11 @@ document.addEventListener("DOMContentLoaded", () => {
           mode: state.mode,
           api_key: customApiKey,
           prefer_live: preferLiveAI,
-          stream: true
+          stream: true,
+          history: conversationHistory.slice(-8),
+          session_id: "default",
+          supabase_url: supabaseUrl || null,
+          supabase_key: supabaseKey || null
         })
       });
 
@@ -2187,19 +2299,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
+      let sseBuffer = "";
       let firstChunkReceived = false;
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
 
-        const chunkStr = decoder.decode(value);
-        const lines = chunkStr.split("\n\n");
+        sseBuffer += decoder.decode(value, { stream: true });
+        const lines = sseBuffer.split("\n\n");
+        sseBuffer = lines.pop() || "";
 
         for (const line of lines) {
-          if (line.startsWith("data: ")) {
+          const trimmed = line.trim();
+          if (trimmed.startsWith("data: ")) {
             try {
-              const data = JSON.parse(line.slice(6));
+              const data = JSON.parse(trimmed.slice(6));
               if (!firstChunkReceived && data.latency_ms) {
                 firstChunkReceived = true;
                 updateLatencyBadge(data.latency_ms, data.source || "NOVA-AI v2.0 Turbo API");
@@ -2251,6 +2366,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       updateNeuralWaveform("idle", "NEURAL AUDIO ENGINE: READY");
+      if (fullText.trim()) {
+        conversationHistory.push({ role: "user", content: text });
+        conversationHistory.push({ role: "assistant", content: fullText.trim() });
+        if (conversationHistory.length > 16) conversationHistory.splice(0, conversationHistory.length - 16);
+      }
       addXP(10);
     } catch (err) {
       console.warn("Backend API not reachable, evaluating standalone fallback options:", err);
@@ -2365,26 +2485,32 @@ Always double check starting assumptions, sign conventions, and ensure units are
         : "Answer clearly, directly, and accurately, adapting depth naturally to what the user asked.";
     const sysPrompt = `You are Axiom, an intelligent, friendly, highly accurate 3D AI companion created by Abhijeeth V S. Understand the user's exact question intent and answer accurately. Subject: ${subject}. Mode: ${mode} (${modeHint}). Use clean Markdown, code blocks, and KaTeX ($...$) where helpful.`;
 
-    const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+    const contents = conversationHistory.slice(-8).map((turn) => ({
+      role: turn.role === "assistant" ? "model" : "user",
+      parts: [{ text: (turn.content || "").slice(0, 3000) }]
+    }));
+    contents.push({ role: "user", parts: [{ text: userMsg }] });
+
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
     for (const modelName of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(key)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: sysPrompt }] },
-          contents: [{ role: "user", parts: [{ text: userMsg }] }],
-          generationConfig: { temperature: 0.25, maxOutputTokens: 1400 }
-        })
-      });
-      if (res.status === 404) continue;
+      const genCfg = { temperature: 0.25, maxOutputTokens: 4096 };
+      if (modelName.includes("2.5")) genCfg.thinkingConfig = { thinkingBudget: 512 };
+      const payload = { systemInstruction: { parts: [{ text: sysPrompt }] }, contents, generationConfig: genCfg };
+
+      let res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (res.status === 400 && genCfg.thinkingConfig) {
+        delete payload.generationConfig.thinkingConfig;
+        res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      }
+      if (res.status === 404 || res.status === 429) continue;
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         throw new Error(errJson?.error?.message || `HTTP ${res.status}`);
       }
       const data = await res.json();
       const parts = data?.candidates?.[0]?.content?.parts || [];
-      const fullText = parts.map((p) => p?.text || "").join("").trim();
+      const fullText = (parts.filter((p) => !p?.thought).map((p) => p?.text || "").join("") || parts.map((p) => p?.text || "").join("")).trim();
       if (!fullText) continue;
 
       const elapsed = Math.round((performance.now() - startTime) * 10) / 10;
@@ -2394,6 +2520,8 @@ Always double check starting assumptions, sign conventions, and ensure units are
       contentDiv.innerHTML = markedParse(fullText);
       MathGrapher.renderMath(contentDiv);
       chatMessages.scrollTop = chatMessages.scrollHeight;
+      conversationHistory.push({ role: "user", content: userMsg });
+      conversationHistory.push({ role: "assistant", content: fullText });
       if (robot) robot.setExpression("idle");
       return true;
     }
