@@ -104,6 +104,13 @@ class DatasetSearchRequest(BaseModel):
 class DatasetImportRequest(BaseModel):
     slug: str
 
+class InteractionStartRequest(BaseModel):
+    input: str
+    agent: Optional[str] = "deep-research-preview-04-2026"
+    model: Optional[str] = None
+    background: Optional[bool] = True
+    api_key: Optional[str] = None
+
 class QuizRequest(BaseModel):
     topic: str
     difficulty: Optional[str] = "undergraduate"
@@ -4515,8 +4522,28 @@ async def ai_agent_endpoint(payload: AgentRequest):
         })
         synthesized_sections.append(format_curriculum_markdown(math_match, mode))
 
-    # Step 2.5: Live Google Gemini Agent Reasoning (when Gemini API key is active)
+    # Step 2.5: Live Google Gemini Agent Reasoning (or Deep Research Interactions API)
     live_provider, live_key, is_custom_key = resolve_live_ai_config(payload.api_key)
+    is_deep_research = bool(re.search(r'\bdeep\s+research\b', goal_lower))
+    if not synthesized_sections and live_provider == "gemini" and live_key and is_deep_research:
+        research_prompt = re.sub(r'^(?:ai\s+agent\s*[:,]?\s*)?(?:deep\s+research\s+(?:on|about|of)?\s*)?', '', goal, flags=re.IGNORECASE).strip() or goal
+        inter_res = await start_gemini_interaction(research_prompt, live_key, agent="deep-research-preview-04-2026", background=True)
+        if inter_res.get("ok") and inter_res.get("id"):
+            iid = inter_res["id"]
+            tool_traces.append({
+                "step": len(tool_traces) + 1,
+                "tool": "gemini_deep_research_interactions",
+                "status": "running",
+                "summary": f"Started Gemini Deep Research background interaction `{iid}` (agent: deep-research-preview-04-2026)."
+            })
+            client_actions.append({"type": "poll_interaction", "interaction_id": iid, "goal": research_prompt})
+            synthesized_sections.append(
+                f"### 🔬 Gemini Deep Research Task Started\n\n"
+                f"• **Interaction ID:** `{iid}`\n"
+                f"• **Agent:** `deep-research-preview-04-2026` (`Api-Revision: 2026-05-20`)\n"
+                f"• **Status:** `{inter_res.get('status', 'in_progress')}` — polling automatically for the complete research report..."
+            )
+
     if not synthesized_sections and live_provider == "gemini" and live_key and payload.prefer_live is not False:
         agent_sys = (
             f"You are Axiom, an intelligent, highly accurate AI Agent created by Abhijeeth V S. "
@@ -4743,6 +4770,126 @@ async def list_datasets_endpoint():
 async def search_datasets_endpoint(req: DatasetSearchRequest):
     hits = kaggle_engine.search(req.query, top_k=req.top_k or 5, min_score=0.18)
     return {"query": req.query, "count": len(hits), "results": hits}
+
+GEMINI_INTERACTIONS_API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+GEMINI_INTERACTIONS_REVISION = "2026-05-20"
+
+
+def _extract_interaction_text(data: Dict[str, Any]) -> str:
+    """Extract clean markdown text from Gemini Interactions API response payloads."""
+    chunks: List[str] = []
+    outputs = data.get("outputs")
+    if isinstance(outputs, list):
+        for item in outputs:
+            if not isinstance(item, dict):
+                continue
+            if isinstance(item.get("text"), str) and item["text"].strip():
+                chunks.append(item["text"].strip())
+            content = item.get("content")
+            if isinstance(content, str) and content.strip():
+                chunks.append(content.strip())
+            elif isinstance(content, dict) and isinstance(content.get("text"), str):
+                chunks.append(content["text"].strip())
+            elif isinstance(content, list):
+                for part in content:
+                    if isinstance(part, dict) and isinstance(part.get("text"), str):
+                        chunks.append(part["text"].strip())
+            for part in (item.get("parts") or []):
+                if isinstance(part, dict) and isinstance(part.get("text"), str):
+                    chunks.append(part["text"].strip())
+    if not chunks and isinstance(data.get("output"), str):
+        chunks.append(data["output"].strip())
+    if not chunks and isinstance(data.get("text"), str):
+        chunks.append(data["text"].strip())
+    return "\n\n".join(c for c in chunks if c).strip()
+
+
+async def start_gemini_interaction(
+    prompt: str,
+    api_key: str,
+    agent: Optional[str] = "deep-research-preview-04-2026",
+    model: Optional[str] = None,
+    background: bool = True,
+) -> Dict[str, Any]:
+    """Start a Gemini Interactions API task (e.g. Deep Research agent)."""
+    clean_key = _clean_secret(api_key)
+    headers = {
+        "Api-Revision": GEMINI_INTERACTIONS_REVISION,
+        "Content-Type": "application/json",
+        "x-goog-api-key": clean_key,
+    }
+    body: Dict[str, Any] = {"input": prompt, "background": bool(background)}
+    if model:
+        body["model"] = model
+    else:
+        body["agent"] = agent or "deep-research-preview-04-2026"
+
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.post(GEMINI_INTERACTIONS_API_URL, headers=headers, json=body)
+            data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+            if resp.status_code in (200, 201, 202):
+                return {
+                    "ok": True,
+                    "id": data.get("id") or data.get("name"),
+                    "status": data.get("status", "in_progress" if background else "completed"),
+                    "text": _extract_interaction_text(data),
+                    "raw": data,
+                }
+            err_msg = ((data.get("error") or {}).get("message")) if isinstance(data, dict) else ""
+            return {"ok": False, "status": resp.status_code, "error": err_msg or f"HTTP {resp.status_code}"}
+    except Exception as e:
+        return {"ok": False, "status": 502, "error": str(e)}
+
+
+async def poll_gemini_interaction(interaction_id: str, api_key: str) -> Dict[str, Any]:
+    """Poll a running Gemini Interactions API task by interaction ID."""
+    clean_key = _clean_secret(api_key)
+    safe_id = urllib.parse.quote(interaction_id.strip(), safe="")
+    headers = {
+        "Api-Revision": GEMINI_INTERACTIONS_REVISION,
+        "x-goog-api-key": clean_key,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.get(f"{GEMINI_INTERACTIONS_API_URL}/{safe_id}", headers=headers)
+            data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+            if resp.status_code == 200:
+                return {
+                    "ok": True,
+                    "id": data.get("id") or interaction_id,
+                    "status": data.get("status", "unknown"),
+                    "text": _extract_interaction_text(data),
+                    "raw": data,
+                }
+            err_msg = ((data.get("error") or {}).get("message")) if isinstance(data, dict) else ""
+            return {"ok": False, "status": resp.status_code, "error": err_msg or f"HTTP {resp.status_code}"}
+    except Exception as e:
+        return {"ok": False, "status": 502, "error": str(e)}
+
+
+@app.post("/api/interactions/start")
+async def interactions_start_endpoint(req: InteractionStartRequest):
+    provider, active_key, _ = resolve_live_ai_config(req.api_key)
+    if provider != "gemini" or not active_key:
+        return {"ok": False, "error": "Configure a valid Google Gemini API key (AIza...) first."}
+    return await start_gemini_interaction(
+        req.input,
+        active_key,
+        agent=req.agent,
+        model=req.model,
+        background=True if req.background is None else bool(req.background),
+    )
+
+
+@app.get("/api/interactions/{interaction_id}")
+async def interactions_poll_endpoint(interaction_id: str, request: Request, api_key: Optional[str] = None):
+    header_key = request.headers.get("x-goog-api-key")
+    provider, active_key, _ = resolve_live_ai_config(header_key or api_key)
+    if provider != "gemini" or not active_key:
+        return {"ok": False, "error": "Configure a valid Google Gemini API key (AIza...) first."}
+    return await poll_gemini_interaction(interaction_id, active_key)
+
 
 @app.post("/api/datasets/import")
 async def import_dataset_endpoint(req: DatasetImportRequest):
