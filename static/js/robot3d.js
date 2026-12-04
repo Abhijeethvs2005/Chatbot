@@ -4532,13 +4532,9 @@ class Robot3D {
     });
 
     window.addEventListener("mousemove", (e) => {
-      const rect = this.container.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      // Normalized coordinates (-1 to +1) for Head Inverse Kinematics
-      this.mouse.targetX = (x / rect.width) * 2 - 1;
-      this.mouse.targetY = -(y / rect.height) * 2 + 1;
+      // Robot keeps steady forward gaze (does not follow cursor)
+      this.mouse.targetX = 0;
+      this.mouse.targetY = 0;
 
       // Orbit Dragging
       if (this.isDragging) {
@@ -4758,19 +4754,19 @@ class Robot3D {
     }
     this.updateCameraPosition();
 
-    // 2. Mouse Damping for head IK
-    this.mouse.x += (this.mouse.targetX - this.mouse.x) * 0.08;
-    this.mouse.y += (this.mouse.targetY - this.mouse.y) * 0.08;
+    // 2. Keep steady forward-looking head & gaze (ignore cursor movement)
+    this.mouse.x = 0;
+    this.mouse.y = 0;
 
-    // 3. Compute Smooth Base Head Target (merged smoothly with action targets in Step 6 — no fighting)
-    let baseHeadTarget = { x: -this.mouse.y * 0.30, y: this.mouse.x * 0.45, z: 0 };
+    // 3. Compute Smooth Forward-Facing Base Head Target (merged smoothly with action targets in Step 6)
+    let baseHeadTarget = { x: 0, y: 0, z: 0 };
     if (this.headGroup && !this.isDragging) {
       if (this.expression === "thinking") {
-        baseHeadTarget = { x: -0.15 + Math.sin(time * 3.0) * 0.03, y: this.mouse.x * 0.25 + 0.16, z: 0.14 };
+        baseHeadTarget = { x: -0.06 + Math.sin(time * 2.4) * 0.018, y: 0, z: 0.05 };
       } else if (this.expression === "speaking") {
-        baseHeadTarget = { x: -this.mouse.y * 0.28 + Math.sin(time * 2.8) * 0.022, y: this.mouse.x * 0.40, z: Math.sin(time * 1.6) * 0.012 };
+        baseHeadTarget = { x: Math.sin(time * 2.8) * 0.022, y: 0, z: Math.sin(time * 1.6) * 0.012 };
       } else if (this.expression === "happy") {
-        baseHeadTarget = { x: -this.mouse.y * 0.22 + Math.sin(time * 3.2) * 0.02, y: this.mouse.x * 0.38, z: 0.03 };
+        baseHeadTarget = { x: Math.sin(time * 3.2) * 0.02, y: 0, z: 0.015 };
       }
 
       // Natural human hair micro-dynamics
@@ -4782,16 +4778,13 @@ class Robot3D {
     }
 
     if (this.leftEye && this.rightEye) {
-      const gx = this.mouse.x * 0.026;
-      const gy = this.mouse.y * 0.018;
-
       if (this.leftEye.userData.gazeGroup) {
-        this.leftEye.userData.gazeGroup.position.x = gx;
-        this.leftEye.userData.gazeGroup.position.y = gy;
+        this.leftEye.userData.gazeGroup.position.x = 0;
+        this.leftEye.userData.gazeGroup.position.y = 0;
       }
       if (this.rightEye.userData.gazeGroup) {
-        this.rightEye.userData.gazeGroup.position.x = gx;
-        this.rightEye.userData.gazeGroup.position.y = gy;
+        this.rightEye.userData.gazeGroup.position.x = 0;
+        this.rightEye.userData.gazeGroup.position.y = 0;
       }
 
       // Smooth Natural Eyelid Blinking & Calm Human Drape (rotation.x < 0 lifts lid slightly, > 0 closes down over iris)
