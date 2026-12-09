@@ -201,7 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function syncLiveWorldUI() {
     if (!liveWorldBtn) return;
     liveWorldBtn.classList.toggle("active", allowLiveWorld);
-    liveWorldBtn.textContent = allowLiveWorld ? "🌍 LIVE WORLD: ON" : "🌍 LIVE WORLD: OFF";
+    liveWorldBtn.textContent = allowLiveWorld ? "🌍 Live: ON" : "🌍 Live: OFF";
     liveWorldBtn.title = allowLiveWorld
       ? "Permission Granted: Real-Time World News, Weather & Live Updates (Click to pause)"
       : "Live World Updates Paused (Click to grant permission)";
@@ -232,15 +232,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const defaultWelcomeHtml = chatMessages ? chatMessages.innerHTML : "";
 
   const buildNewChatGreetingHtml = (titleLabel) => `
-    <div class="message bot-message">
+    <div class="message bot-message welcome-minimal">
       <div class="avatar bot-avatar">🤖</div>
       <div class="message-bubble">
-        <div class="sender-header">
-          <span class="sender-name">NOVA-AI v2.0</span>
-          <span class="model-tag">${escapeHtml(titleLabel)}</span>
+        <div class="sender-tag">
+          <span class="sender-name">AXIOM</span>
+          <span class="minimal-subtag">${escapeHtml(titleLabel)} · Isolated session</span>
         </div>
         <div class="message-content">
-          <p>Started a separate chat session (<strong>${escapeHtml(titleLabel)}</strong>). Its context and memory stay completely isolated from your other chats—ask anything!</p>
+          <p class="welcome-lead">New conversation ready. Ask anything or pick a topic.</p>
         </div>
       </div>
     </div>
@@ -408,9 +408,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (chatInput) chatInput.focus();
   }
 
-  // Restore active thread on page load
+  // Restore active thread on page load (refresh unchatted old welcome banners cleanly)
   (function initChatThreadsUI() {
     const activeThread = chatThreads.find((t) => t.id === activeChatId) || chatThreads[0];
+    if (
+      activeThread &&
+      (!Array.isArray(activeThread.history) || activeThread.history.length === 0) &&
+      typeof activeThread.messagesHtml === "string" &&
+      activeThread.messagesHtml.includes("AXIOM Operational Capabilities for Abhijeeth")
+    ) {
+      activeThread.messagesHtml = defaultWelcomeHtml;
+      persistChatThreads();
+    }
     conversationHistory.splice(0, conversationHistory.length, ...(Array.isArray(activeThread.history) ? activeThread.history : []));
     if (chatMessages && activeThread.messagesHtml) {
       chatMessages.innerHTML = activeThread.messagesHtml;
@@ -525,6 +534,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const activeProvider = preferLiveAI
       ? (isGeminiCustom ? "gemini" : (isOpenAICustom ? "openai" : (serverHasGemini ? "gemini" : (serverHasOpenAI ? "openai" : ""))))
       : "";
+
+    if (customApiKeyInput) {
+      customApiKeyInput.placeholder = !customApiKey && (serverHasGemini || serverHasOpenAI)
+        ? `✓ Backend .env ${serverHasGemini ? "Google Gemini" : "OpenAI"} key active (optional: paste override)`
+        : "AIza... / AQ.... (Gemini) or sk-... (OpenAI)";
+    }
 
     if (activeProvider) {
       if (apiStatusDot) {
@@ -726,7 +741,7 @@ document.addEventListener("DOMContentLoaded", () => {
     testApiKeyBtn.addEventListener("click", async () => {
       const val = sanitizeSecret(customApiKeyInput.value);
       customApiKeyInput.value = val;
-      if (!val) {
+      if (!val && !serverHasGemini && !serverHasOpenAI) {
         if (keyTestFeedback) {
           keyTestFeedback.style.display = "block";
           keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
@@ -737,7 +752,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const providerLabel = isGeminiKey(val) ? "Google Gemini" : "OpenAI";
+      const providerLabel = val ? (isGeminiKey(val) ? "Google Gemini" : "OpenAI") : (serverHasGemini ? "Server .env Google Gemini" : "Server .env OpenAI");
       if (keyTestFeedback) {
         keyTestFeedback.style.display = "block";
         keyTestFeedback.style.background = "rgba(56, 189, 248, 0.1)";
@@ -750,13 +765,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const res = await fetch("/api/test-key", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ api_key: val })
+          body: JSON.stringify({ api_key: val || null })
         });
 
         const data = await res.json();
         if (data.valid) {
-          customApiKey = val;
-          localStorage.setItem("abhi_api_key", val);
+          if (val) {
+            customApiKey = val;
+            localStorage.setItem("abhi_api_key", val);
+          } else {
+            serverHasGemini = Boolean(data.gemini_configured);
+            serverHasOpenAI = Boolean(data.openai_configured);
+          }
           preferLiveAI = true;
           localStorage.setItem("abhi_prefer_live", "true");
           if (preferLiveAiCheckbox) preferLiveAiCheckbox.checked = true;
@@ -764,7 +784,7 @@ document.addEventListener("DOMContentLoaded", () => {
           keyTestFeedback.style.background = "rgba(34, 197, 94, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(34, 197, 94, 0.3)";
           keyTestFeedback.style.color = "#4ade80";
-          keyTestFeedback.textContent = (data.message || "✓ Key is valid and active!") + " (Auto-saved)";
+          keyTestFeedback.textContent = (data.message || "✓ Key is valid and active!") + (val ? " (Auto-saved)" : "");
         } else {
           keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
@@ -1680,12 +1700,52 @@ document.addEventListener("DOMContentLoaded", () => {
   updateStats();
   renderNotesList();
 
-  // 4. Subject Selection
+  // 4. Subject Selection & Minimal Popovers
+  const activeSubjectLabel = document.getElementById("active-subject-label");
+  const popoverBindings = [
+    { btnId: "header-more-btn", popId: "header-more-popover" },
+    { btnId: "hud-outfit-toggle", popId: "hud-wardrobe-popover" },
+    { btnId: "hud-actions-toggle", popId: "hud-actions-popover" },
+    { btnId: "topics-toggle-btn", popId: "subject-tabs-popover" },
+    { btnId: "composer-tools-btn", popId: "composer-tools-popover" }
+  ];
+
+  function closeAllMinimalPopovers(exceptPopId = null) {
+    popoverBindings.forEach(({ btnId, popId }) => {
+      if (popId === exceptPopId) return;
+      const p = document.getElementById(popId);
+      const b = document.getElementById(btnId);
+      if (p) p.classList.add("hidden");
+      if (b) b.classList.remove("active");
+    });
+  }
+
+  popoverBindings.forEach(({ btnId, popId }) => {
+    const btn = document.getElementById(btnId);
+    const pop = document.getElementById(popId);
+    if (!btn || !pop) return;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = pop.classList.contains("hidden");
+      closeAllMinimalPopovers(willOpen ? popId : null);
+      pop.classList.toggle("hidden", !willOpen);
+      btn.classList.toggle("active", willOpen);
+    });
+    pop.addEventListener("click", (e) => e.stopPropagation());
+  });
+
+  document.addEventListener("click", () => closeAllMinimalPopovers());
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAllMinimalPopovers();
+  });
+
   subjectPills.forEach((pill) => {
     pill.addEventListener("click", () => {
       subjectPills.forEach((p) => p.classList.remove("active"));
       pill.classList.add("active");
       state.subject = pill.dataset.subject || "General";
+      if (activeSubjectLabel) activeSubjectLabel.textContent = state.subject;
+      closeAllMinimalPopovers();
       window.AudioEngine.playClick();
       if (state.subject === "Communication Skills" && robot) {
         robot.doAction("hello", null, null, { silent: true });
@@ -1702,6 +1762,7 @@ document.addEventListener("DOMContentLoaded", () => {
   quickPromptBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const prompt = btn.dataset.prompt;
+      closeAllMinimalPopovers();
       if (prompt) {
         chatInput.value = prompt;
         sendMessage();
@@ -3018,11 +3079,11 @@ In **${inferredSubject}**, answering **"${escapeHtml(text)}"** requires evaluati
     }));
     contents.push({ role: "user", parts: [{ text: userMsg }] });
 
-    const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+    const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"];
     for (const modelName of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
       const genCfg = { temperature: 0.35, maxOutputTokens: 4096 };
-      if (modelName.includes("2.5")) genCfg.thinkingConfig = { thinkingBudget: 512 };
+      if (modelName.includes("3.8")) genCfg.thinkingConfig = { thinkingLevel: "low" };
       const payload = { systemInstruction: { parts: [{ text: sysPrompt }] }, contents, generationConfig: genCfg };
 
       let res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-goog-api-key": key }, body: JSON.stringify(payload) });
