@@ -81,6 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const customApiKeyInput = document.getElementById("custom-api-key-input");
   const saveApiKeyBtn = document.getElementById("save-api-key-btn");
   const clearApiKeyBtn = document.getElementById("clear-api-key-btn");
+  const resetApiKeyBtn = document.getElementById("reset-api-key-btn");
   const testApiKeyBtn = document.getElementById("test-api-key-btn");
   const keyTestFeedback = document.getElementById("key-test-feedback");
   const apiStatusDot = document.getElementById("api-status-dot");
@@ -560,12 +561,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Check backend server status
+  // Check backend server status & auto-clear expired custom key when server key works
   fetch("/api/health")
     .then((r) => r.json())
-    .then((data) => {
-      if (data.gemini_configured) serverHasGemini = true;
-      if (data.openai_configured) serverHasOpenAI = true;
+    .then(async (data) => {
+      serverHasGemini = Boolean(data.gemini_configured);
+      serverHasOpenAI = Boolean(data.openai_configured);
       if (data.supabase_configured) {
         serverHasSupabase = true;
         if (dbStatusLabel) dbStatusLabel.textContent = "🟢 Supabase PostgreSQL Connected";
@@ -574,6 +575,26 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (kaggleCountLabel && typeof data.kaggle_records === "number") {
         kaggleCountLabel.textContent = `📊 Kaggle Corpus: ${data.kaggle_records} Q&A records indexed`;
+      }
+      if (customApiKey && (serverHasGemini || serverHasOpenAI)) {
+        try {
+          const checkRes = await fetch("/api/test-key", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ api_key: customApiKey })
+          });
+          const checkData = await checkRes.json().catch(() => ({}));
+          if (checkRes.ok && checkData.valid === false) {
+            customApiKey = "";
+            localStorage.removeItem("abhi_api_key");
+            if (customApiKeyInput) customApiKeyInput.value = "";
+            preferLiveAI = true;
+            localStorage.setItem("abhi_prefer_live", "true");
+            if (preferLiveAiCheckbox) preferLiveAiCheckbox.checked = true;
+          }
+        } catch (e) {
+          // ignore transient startup validation error
+        }
       }
       updateEngineUI();
     })
@@ -640,7 +661,62 @@ document.addEventListener("DOMContentLoaded", () => {
         keyTestFeedback.style.background = "rgba(100, 116, 139, 0.15)";
         keyTestFeedback.style.border = "1px solid rgba(100, 116, 139, 0.3)";
         keyTestFeedback.style.color = "#94a3b8";
-        keyTestFeedback.textContent = "Key removed. System returned to Sub-10ms Offline + Kaggle Engine.";
+        keyTestFeedback.textContent = (serverHasGemini || serverHasOpenAI)
+          ? "Custom browser key cleared. Using active backend environment API key."
+          : "Key removed. System returned to Sub-10ms Offline + Kaggle Engine.";
+      }
+      window.AudioEngine.playClick();
+    });
+  }
+
+  if (resetApiKeyBtn) {
+    resetApiKeyBtn.addEventListener("click", async () => {
+      customApiKey = "";
+      if (customApiKeyInput) customApiKeyInput.value = "";
+      localStorage.removeItem("abhi_api_key");
+      preferLiveAI = true;
+      localStorage.setItem("abhi_prefer_live", "true");
+      if (preferLiveAiCheckbox) preferLiveAiCheckbox.checked = true;
+
+      if (keyTestFeedback) {
+        keyTestFeedback.style.display = "block";
+        keyTestFeedback.style.background = "rgba(56, 189, 248, 0.1)";
+        keyTestFeedback.style.border = "1px solid rgba(56, 189, 248, 0.3)";
+        keyTestFeedback.style.color = "#38bdf8";
+        keyTestFeedback.textContent = "⏳ Resetting API key state & verifying backend .env key...";
+      }
+
+      try {
+        const res = await fetch("/api/reset-key", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        serverHasGemini = Boolean(data.gemini_configured);
+        serverHasOpenAI = Boolean(data.openai_configured);
+        updateEngineUI();
+        if (keyTestFeedback) {
+          if (data.valid) {
+            keyTestFeedback.style.background = "rgba(34, 197, 94, 0.15)";
+            keyTestFeedback.style.border = "1px solid rgba(34, 197, 94, 0.3)";
+            keyTestFeedback.style.color = "#4ade80";
+            keyTestFeedback.textContent = data.message || "✓ API key reset to active backend Gemini key!";
+          } else {
+            keyTestFeedback.style.background = "rgba(245, 158, 11, 0.15)";
+            keyTestFeedback.style.border = "1px solid rgba(245, 158, 11, 0.3)";
+            keyTestFeedback.style.color = "#fbbf24";
+            keyTestFeedback.textContent = data.error || data.message || "Key state cleared, but no active .env key responded.";
+          }
+        }
+      } catch (err) {
+        updateEngineUI();
+        if (keyTestFeedback) {
+          keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
+          keyTestFeedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
+          keyTestFeedback.style.color = "#f87171";
+          keyTestFeedback.textContent = "❌ Could not reach backend /api/reset-key: " + err.message;
+        }
       }
       window.AudioEngine.playClick();
     });
@@ -2724,9 +2800,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const botMsgElement = appendMessage("bot", "");
-      botMsgElement.dataset.rawAnswer = fullText;
       const contentDiv = botMsgElement.querySelector(".message-content");
       let fullText = "";
+      botMsgElement.dataset.rawAnswer = fullText;
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
