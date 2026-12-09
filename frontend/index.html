@@ -29,193 +29,161 @@
   </script>
 
   <!-- Robot System Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=6.7.0">
+  <link rel="stylesheet" href="/static/css/style.css?v=7.0.0">
 </head>
 
 <body class="theme-amber">
   <div class="app-shell">
-    <!-- Top Mecha Navigation Bar -->
+    <!-- Minimalist Navigation Bar -->
     <header class="robot-header">
       <div class="brand-badge">
         <span class="brand-title">AXIOM</span>
-        <span class="system-tag">Voice Command: <strong>"Hey Axiom"</strong> • AI Companion</span>
+        <span class="system-tag">Minimal Studio • "Hey Axiom"</span>
       </div>
 
-      <!-- Theme Switcher -->
-      <div class="theme-selector" title="Switch 3D Robot System Theme">
-        <span
-          style="font-size: 11px; font-family: var(--font-mono); color: var(--text-dim); margin-right: 4px;">THEME:</span>
-        <div class="theme-pill" data-theme="cyber_cyan" title="Cyber Cyan Mecha"></div>
-        <div class="theme-pill active" data-theme="amber_hazard" title="Amber Industrial Hazard (Default Orange)"></div>
-        <div class="theme-pill" data-theme="quantum_violet" title="Quantum Void Nebula"></div>
-        <div class="theme-pill" data-theme="cleanroom_white" title="Cleanroom Surgical White"></div>
-        <div class="theme-pill" data-theme="matrix_emerald" title="Emerald Matrix Digital"></div>
-      </div>
-
-      <!-- Center Telemetry & Pomodoro Widget -->
-      <div class="header-telemetry">
-        <div class="pomo-widget">
-          <span>⏱️ FOCUS:</span>
-          <span id="pomo-display" class="pomo-time">25:00</span>
-          <button id="pomo-toggle" class="pomo-btn">▶ START</button>
-          <button id="pomo-reset" class="pomo-btn">↺</button>
-        </div>
-
-        <div style="font-size: 12px; font-family: var(--font-mono); display: flex; gap: 10px;">
-          <span>🔥 <strong id="streak-counter" style="color: var(--accent);">4 Days</strong></span>
-          <span>⚡ <strong id="xp-counter" style="color: var(--accent);">120 XP</strong></span>
-        </div>
-      </div>
-
-      <!-- Controls -->
-      <div style="display: flex; align-items: center; gap: 8px;">
+      <!-- Minimalist Controls -->
+      <div class="header-actions">
         <button id="scan-question-header-btn" class="btn-sm scan-glow-btn"
-          title="Scan or Upload Question / Mathematical Formula with Camera">📷 SCAN QUESTION</button>
+          title="Scan or Upload Question / Mathematical Formula">📷 Scan</button>
         <button id="voice-assistant-master-btn" class="btn-sm voice-assistant-glow-btn"
-          title="Grant Microphone Access &amp; Activate Full Voice Assistant">🎙️ VOICE ASSISTANT</button>
-        <button id="settings-btn" class="btn-sm" title="Configure AI Engine &amp; API Key">⚙️ API KEY <span
-            id="api-status-dot"
-            style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#64748b; margin-left:4px; vertical-align:middle;"></span></button>
-        <button id="sound-toggle-btn" class="btn-sm active" title="Robot Servo &amp; Audio SFX: ON">🔊 SFX</button>
-        <button id="voice-toggle-btn" class="btn-sm" title="Speech Synthesis (TTS): OFF / ON">🗣️ VOICE:
-          OFF</button>
-        <button id="notes-toggle-btn" class="btn-sm">🎒 NOTES</button>
-        <button id="maker-notes-btn" class="btn-sm">🛠️ SYSTEM</button>
+          title="Activate Hands-Free Voice Assistant ('Hey Axiom')">🎙️ Voice</button>
+        <button id="notes-toggle-btn" class="btn-sm" title="Saved Revision Notes">🎒 Notes</button>
+        <button id="settings-btn" class="btn-sm" title="AI Engine &amp; API Key Settings">⚙️ <span
+            id="api-status-dot" class="status-dot"></span></button>
+        <div class="popover-anchor">
+          <button id="header-more-btn" class="btn-sm icon-only-btn" title="Themes, Focus Timer, Audio &amp; System">⋯</button>
+          <div id="header-more-popover" class="minimal-popover header-popover hidden">
+            <div class="popover-section">
+              <span class="popover-label">APPEARANCE</span>
+              <div class="theme-selector" title="Switch Theme">
+                <div class="theme-pill" data-theme="cyber_cyan" title="Cyber Cyan"></div>
+                <div class="theme-pill active" data-theme="amber_hazard" title="Amber Studio"></div>
+                <div class="theme-pill" data-theme="quantum_violet" title="Violet"></div>
+                <div class="theme-pill" data-theme="cleanroom_white" title="Slate Blue"></div>
+                <div class="theme-pill" data-theme="matrix_emerald" title="Emerald"></div>
+              </div>
+            </div>
+            <div class="popover-section">
+              <span class="popover-label">FOCUS TIMER</span>
+              <div class="pomo-widget">
+                <span id="pomo-display" class="pomo-time">25:00</span>
+                <button id="pomo-toggle" class="pomo-btn">▶</button>
+                <button id="pomo-reset" class="pomo-btn">↺</button>
+              </div>
+            </div>
+            <div class="popover-section row-between">
+              <span class="mini-stat">🔥 <strong id="streak-counter">4 Days</strong></span>
+              <span class="mini-stat">⚡ <strong id="xp-counter">120 XP</strong></span>
+            </div>
+            <div class="popover-section row-gap">
+              <button id="sound-toggle-btn" class="btn-sm active" title="Robot Servo &amp; Audio SFX">🔊 SFX</button>
+              <button id="voice-toggle-btn" class="btn-sm" title="Speech Synthesis (TTS)">🗣️ Voice: OFF</button>
+              <button id="maker-notes-btn" class="btn-sm" title="System Architecture">ℹ️ System</button>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
-    <!-- Main Viewport: 3D Robot HUD + Study Terminal -->
+    <!-- Main Viewport: Minimalist 3D Robot Canvas + Editorial Chat -->
     <main class="main-stage-split">
-      <!-- Left: 3D Robot System Stage & Animated Frame -->
+      <!-- Left: Quiet 3D Robot Studio Stage -->
       <section class="robot-hud-stage" id="robot-hud-stage">
-        <!-- Holographic Chamfered Sci-Fi Frame Overlay -->
-        <div class="holo-frame-overlay">
-          <!-- 4 Glowing Sci-Fi Corner Brackets -->
-          <div class="holo-corner top-left"></div>
-          <div class="holo-corner top-right"></div>
-          <div class="holo-corner bottom-left"></div>
-          <div class="holo-corner bottom-right"></div>
+        <div class="sr-only-minimal" aria-hidden="true">
+          <span id="frame-system-status">AXIOM STUDIO</span>
+          <span id="frame-telemetry-coords">0.00 | 0.00</span>
+          <span id="frame-fps-counter">60</span>
         </div>
 
-        <!-- Telemetry Badges (Top Left) -->
-        <div class="hud-top-telemetry">
-          <div class="hud-telemetry-badge">
-            <span class="hud-pulse"></span>
-            <span id="frame-system-status">3D FRAME: AMBER HAZARD CORE ONLINE</span>
-          </div>
-          <div class="hud-telemetry-badge" style="font-size: 10px;">
-            <span id="frame-telemetry-coords">TARGET: X: 0.00 | Y: 0.00 | Z: 4.20</span>
-          </div>
-        </div>
-
-        <!-- Subsystem Diagnostics (Top Right) -->
-        <div class="hud-subsystems">
-          <div class="subsystem-node">FRAME FPS: <span id="frame-fps-counter">60</span></div>
-          <div class="subsystem-node">CORE REACTOR: <span>98.4%</span></div>
-          <div class="subsystem-node">HOLO GYRO: <span id="frame-gyro-counter">SYNCED</span></div>
-          <div class="subsystem-node">STAGE LIGHTS: <span id="frame-lights-status">ACTIVE</span></div>
-        </div>
-
-        <!-- Wardrobe / Outfits Selector -->
-        <div class="hud-wardrobe-bar">
-          <span class="wardrobe-label">👗 DRESS:</span>
-          <button class="outfit-pill active" data-outfit="suit"
-            title="Disciplined Bespoke Tailored Suit, Shoulder Epaulettes, Gold Crest, Crisp Poplin Shirt, Silk Tie, Belt &amp; Oxford Shoes">👔
-            Suit</button>
-          <button class="outfit-pill" data-outfit="tuxedo"
-            title="Noir Gala Tuxedo with Satin Shawl Lapels, Pleated Wingtip Shirt, Satin Bow Tie &amp; Cummerbund">🎩
-            Tuxedo</button>
-          <button class="outfit-pill" data-outfit="royal"
-            title="Royal Ivory Imperial Sherwani with Antique Gold Zari Buttons, Brooch &amp; Crimson Silk Stole">👑
-            Sherwani</button>
-          <button class="outfit-pill" data-outfit="trench"
-            title="Classic Camel Gabardine Double-Breasted Trench Coat, Charcoal Turtleneck &amp; Belted Cinch">🕵️
-            Trench</button>
-          <button class="outfit-pill" data-outfit="varsity"
-            title="Crimson Wool &amp; Cream Leather Varsity Bomber Jacket, Gold Crest &amp; Black Chinos">🏈
-            Varsity</button>
-          <button class="outfit-pill" data-outfit="cyber"
-            title="Next-Gen 2026 Cyber Android V2.0 Armor Plates, Quantum Arc Reactor &amp; Glowing Waveguides">⚡
-            Cyber V2</button>
-          <button class="outfit-pill" data-outfit="student"
-            title="Navy Uniform Blazer, White Collared Shirt, Red Tie &amp; Academic Shield Crest">🎓 Student</button>
-          <button class="outfit-pill" data-outfit="scientist"
-            title="White Lab Coat, ID Badge, Stethoscope, Pens &amp; Smart Spectacles">🥼 Scientist</button>
-          <button class="outfit-pill" data-outfit="hoodie"
-            title="Streetwear Hoodie, Pouch, Drawstrings, Neon Symbol &amp; Denim Jeans">🧥 Hoodie</button>
-          <button class="outfit-pill" data-outfit="astronaut"
-            title="Pressurized Lunar EVA Suit, Mission Patch, O2 Valves &amp; Backpack">🚀 Astro</button>
-        </div>
-
-        <!-- 3D Orbit & Zoom Control Hint -->
+        <!-- Subtle Orbit Hint -->
         <div class="hud-control-hint">
-          <span>🖱️ Drag to Rotate 360° • Scroll to Zoom</span>
+          <span>Drag to rotate · Scroll to zoom</span>
         </div>
 
         <!-- Three.js 3D Canvas -->
         <div id="robot-viewport"></div>
 
-        <!-- Floating Voice Command Live HUD Toast -->
+        <!-- Floating Voice Command Live Toast -->
         <div id="voice-toast" class="voice-toast hidden">
           <span class="voice-toast-dot"></span>
-          <span class="voice-toast-text" id="voice-toast-text">🎙️ Say "Hey Axiom" • "Hey Axiom, wear suit" • "Hey
-            Axiom, salute"...</span>
+          <span class="voice-toast-text" id="voice-toast-text">Say "Hey Axiom"…</span>
         </div>
 
-        <!-- Unified Stepped HUD Deck (Interactive Actions Tier & Viewport Controls Tier) -->
+        <!-- Minimalist Floating Bottom Dock + On-Demand Popover Trays -->
         <div class="hud-stepped-deck" id="hud-stepped-deck">
-          <!-- Robot Interactive Actions & Gestures Tier -->
-          <div class="hud-actions-bar">
-            <button class="action-btn" id="act-hello-btn" title="Friendly Wave Greeting &amp; Cheerful Glow">👋
-              Hello</button>
-            <button class="action-btn" id="act-hifi-btn" title="Interactive High-Five - Lift hand and tap to slap!">✋
-              High-Five</button>
-            <button class="action-btn" id="act-dance-btn"
-              title="Michael Jackson Signature Dance Moves &amp; Billie Jean Groove!">🕺🏻 Dance</button>
-            <button class="action-btn" id="act-salute-btn" title="Military / Mecha Salute Standing at Attention">🫡
-              Salute</button>
-            <button class="action-btn" id="act-kiss-btn" title="Sweeping Flying Kiss with Floating 3D Glowing Hearts">💋
-              Flying Kiss</button>
-            <button class="action-btn" id="act-bye-btn" title="Warm Farewell Wave with Gentle Head Tilt">👋 Bye</button>
+          <!-- On-demand Outfit Tray -->
+          <div class="hud-wardrobe-bar hidden" id="hud-wardrobe-popover">
+            <span class="wardrobe-label">Outfit</span>
+            <button class="outfit-pill active" data-outfit="suit" title="Tailored Suit">👔 Suit</button>
+            <button class="outfit-pill" data-outfit="tuxedo" title="Tuxedo">🎩 Tuxedo</button>
+            <button class="outfit-pill" data-outfit="royal" title="Royal Sherwani">👑 Sherwani</button>
+            <button class="outfit-pill" data-outfit="trench" title="Trench Coat">🕵️ Trench</button>
+            <button class="outfit-pill" data-outfit="varsity" title="Varsity Jacket">🏈 Varsity</button>
+            <button class="outfit-pill" data-outfit="cyber" title="Cyber Armor V2">⚡ Cyber</button>
+            <button class="outfit-pill" data-outfit="student" title="Student Blazer">🎓 Student</button>
+            <button class="outfit-pill" data-outfit="scientist" title="Scientist Lab Coat">🥼 Scientist</button>
+            <button class="outfit-pill" data-outfit="hoodie" title="Hoodie">🧥 Hoodie</button>
+            <button class="outfit-pill" data-outfit="astronaut" title="Astronaut EVA">🚀 Astro</button>
           </div>
 
-          <!-- Viewport & Camera Navigation -->
-          <div class="hud-bottom-bar">
-            <span class="hud-deck-tag">VIEWPORT</span>
-            <button class="hud-btn voice-cmd-btn" id="voice-cmd-btn"
-              title="Toggle Hands-Free Voice Command Operation (speak commands to control robot)">🎙️ VOICE CMD</button>
-            <button class="hud-btn overdrive-btn" id="overdrive-btn" title="Trigger high-speed thinking mode">⚡
-              OVERDRIVE</button>
-            <button class="hud-btn" id="cam-command-btn" title="Full chassis &amp; body view">🎥 FULL</button>
-            <button class="hud-btn" id="cam-orbit-btn" title="Toggle 360° cinematic orbit mode">🔄 ORBIT</button>
-            <button class="hud-btn" id="cam-reset-btn" title="Reset camera view">↺ RESET</button>
+          <!-- On-demand Actions & View Tray -->
+          <div class="hud-actions-bar hidden" id="hud-actions-popover">
+            <button class="action-btn" id="act-hello-btn" title="Wave Hello">👋 Hello</button>
+            <button class="action-btn" id="act-hifi-btn" title="High-Five">✋ High-Five</button>
+            <button class="action-btn" id="act-dance-btn" title="Dance">🕺🏻 Dance</button>
+            <button class="action-btn" id="act-salute-btn" title="Salute">🫡 Salute</button>
+            <button class="action-btn" id="act-kiss-btn" title="Flying Kiss">💋 Kiss</button>
+            <button class="action-btn" id="act-bye-btn" title="Wave Bye">👋 Bye</button>
+            <span class="dock-sep"></span>
+            <button class="hud-btn overdrive-btn" id="overdrive-btn" title="Overdrive Mode">⚡ Pulse</button>
+            <button class="hud-btn" id="cam-command-btn" title="Full Chassis View">🎥 Full</button>
+          </div>
+
+          <!-- Always-Visible Slim Capsule -->
+          <div class="hud-bottom-bar minimal-capsule">
+            <button class="hud-btn" id="hud-outfit-toggle" title="Change Robot Outfit">👔 Outfit ▾</button>
+            <button class="hud-btn" id="hud-actions-toggle" title="Gestures &amp; Camera">👋 Actions ▾</button>
+            <span class="dock-sep"></span>
+            <button class="hud-btn voice-cmd-btn" id="voice-cmd-btn" title="Hands-Free Voice Command">🎙️</button>
+            <button class="hud-btn" id="cam-orbit-btn" title="360° Orbit">🔄</button>
+            <button class="hud-btn" id="cam-reset-btn" title="Reset Camera">↺</button>
           </div>
         </div>
       </section>
 
-      <!-- Right: AI Study & Tutoring Terminal -->
+      <!-- Right: Minimalist Editorial Chat Workspace -->
       <section class="study-terminal">
-        <!-- Terminal Header: Subjects & ELI5 Switch -->
+        <!-- Multi-Chat Session Strip -->
+        <div class="chat-sessions-bar" id="chat-sessions-bar">
+          <div class="chat-threads-list" id="chat-threads-list"></div>
+          <div class="chat-thread-actions">
+            <button id="new-chat-btn" class="new-chat-btn" title="New chat">＋ New</button>
+            <button id="delete-chat-btn" class="delete-chat-btn" title="Delete current chat">🗑️</button>
+          </div>
+        </div>
+
+        <!-- Minimal Topic & Live Options Strip -->
         <div class="terminal-nav">
-          <div class="subject-tabs">
-            <button class="subject-pill active" data-subject="General">🌐 ALL DISCIPLINES</button>
-            <button class="subject-pill" data-subject="Communication Skills">🗣️ COMMUNICATION</button>
-            <button class="subject-pill" data-subject="Vocabulary">📚 VOCABULARY</button>
-            <button class="subject-pill" data-subject="Mathematics">📐 MATHEMATICS</button>
-            <button class="subject-pill" data-subject="Physics">⚛️ PHYSICS</button>
-            <button class="subject-pill" data-subject="Computer Science">💻 COMP SCI</button>
-            <button class="subject-pill" data-subject="Biology">🧬 BIOLOGY</button>
-            <button class="subject-pill" data-subject="Chemistry">🧪 CHEMISTRY</button>
-            <button class="subject-pill" data-subject="Study Strategy">📝 STRATEGY</button>
+          <div class="popover-anchor">
+            <button id="topics-toggle-btn" class="btn-sm topic-dropdown-btn" title="Select Discipline">🎯 Topic: <span id="active-subject-label">General</span> ▾</button>
+            <div class="subject-tabs hidden" id="subject-tabs-popover">
+              <button class="subject-pill active" data-subject="General">🌐 All Disciplines</button>
+              <button class="subject-pill" data-subject="Communication Skills">🗣️ Communication</button>
+              <button class="subject-pill" data-subject="Vocabulary">📚 Vocabulary</button>
+              <button class="subject-pill" data-subject="Mathematics">📐 Mathematics</button>
+              <button class="subject-pill" data-subject="Physics">⚛️ Physics</button>
+              <button class="subject-pill" data-subject="Computer Science">💻 Computer Science</button>
+              <button class="subject-pill" data-subject="Biology">🧬 Biology</button>
+              <button class="subject-pill" data-subject="Chemistry">🧪 Chemistry</button>
+              <button class="subject-pill" data-subject="Study Strategy">📝 Strategy</button>
+            </div>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="terminal-nav-right">
             <button id="live-world-btn" class="hud-btn live-world-btn active"
-              title="Permission for Real-Time World News, Weather & Live Updates (Active)">🌍 LIVE WORLD: ON</button>
-            <button id="edu-resources-btn" class="hud-btn"
-              style="padding: 5px 12px; font-size: 11px; background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent);"
-              title="Open Curated Educational Resource Cheat Sheets & Study Roadmaps">📚 RESOURCES</button>
-            <div class="eli5-control" title="Explain Like I'm 5 (Intuitive Student Analogies)">
+              title="Permission for Real-Time World News, Weather &amp; Live Updates">🌍 Live: ON</button>
+            <button id="edu-resources-btn" class="hud-btn" title="Study Cheat Sheets &amp; Roadmaps">📚 Library</button>
+            <div class="eli5-control" title="Explain Like I'm 5">
               <span>ELI5</span>
               <label class="switch">
                 <input type="checkbox" id="eli5-toggle">
@@ -225,169 +193,102 @@
           </div>
         </div>
 
-        <!-- Multi-Chat Thread Switcher -->
-        <div class="chat-sessions-bar" id="chat-sessions-bar">
-          <div class="chat-threads-list" id="chat-threads-list"></div>
-          <div class="chat-thread-actions">
-            <button id="new-chat-btn" class="new-chat-btn" title="Start a separate new chat">＋ New Chat</button>
-            <button id="delete-chat-btn" class="delete-chat-btn" title="Delete current chat">🗑️ Delete Chat</button>
-          </div>
-        </div>
-
-        <!-- Chat Log Stream -->
+        <!-- Centered Minimal Chat Stream -->
         <div id="chat-messages" class="terminal-chat">
-          <div class="message bot-message">
+          <div class="message bot-message welcome-minimal">
             <div class="avatar bot-avatar">🤖</div>
             <div class="message-bubble">
               <div class="sender-tag">
-                <span class="sender-name">AXIOM // Autonomous Quantum Core</span>
-                <span style="color: #22c55e; font-size: 10px; font-weight: 700;">[OWNER: ABHIJEETH V S • WAKE: "HEY
-                  AXIOM"]</span>
+                <span class="sender-name">AXIOM</span>
+                <span class="minimal-subtag">Voice · Diagrams · Live World</span>
               </div>
               <div class="message-content">
-                <div class="topic-header">
-                  <span class="badge accuracy-badge"
-                    style="background: rgba(147, 51, 234, 0.2); border-color: #a855f7; color: #c084fc;">👑 Owner &amp;
-                    Creator Recognized</span>
-                  <h3>Welcome Back, Abhijeeth! Axiom System Online 👋</h3>
+                <p class="welcome-lead">Hello <strong>Abhijeeth</strong>. Ask anything, sketch a diagram, generate a concept video, scan a problem, or say <em>"Hey Axiom"</em>.</p>
+                <div class="minimal-starters">
+                  <button class="quick-prompt starter-chip" data-prompt="Explain Bayes' Theorem with a clear diagram and intuitive example">📐 Bayes' Theorem</button>
+                  <button class="quick-prompt starter-chip" data-prompt="How do Transformers and Self-Attention work in LLMs?">💻 Transformers &amp; AI</button>
+                  <button class="quick-prompt starter-chip" data-prompt="What are today's latest world news headlines?">🌍 World News</button>
                 </div>
-                <p>Welcome to your personal cybernetic laboratory, <strong>Abhijeeth V S</strong>! All humanoid
-                  biomechanics, facial kinematics, voice recognition, and academic quantum cores are fully operational
-                  and waiting for your command. Speak <strong>"Hey Axiom"</strong> anytime hands-free!</p>
-                <br>
-                <div class="analogy-box">
-                  <div class="box-title">⚡ Axiom Operational Capabilities for Abhijeeth:</div>
-                  <ul style="padding-left: 20px; margin-top: 6px;">
-                    <li><strong>🎙️ Voice Command Operation (Call: <em>"Hey Axiom"</em>):</strong> Speak <em>"Hey
-                        Axiom"</em> to wake me up! You can give direct commands like: <em>"Hey Axiom, wear suit"</em>,
-                      <em>"Hey Axiom, salute"</em>, <em>"Hey Axiom, explain Bayes' Theorem"</em>, or <em>"Hey Axiom,
-                        wave hello"</em>.</li>
-                    <li><strong>NOVA-X Cyber Android Chassis:</strong> Sleek aerodynamic ceramic composite armor shells,
-                      pulsating multi-ring quantum singularity arc reactor with magnetic containment torus, glowing neon
-                      waveguides, and mag-lev hover boots.</li>
-                    <li><strong>Anatomical Facial Realism:</strong> Handsome masculine human facial anatomy with
-                      photorealistic cornea reflections, crystalline iris depth, pupil dilation, articulated lips,
-                      teeth, tongue, and modern quiff hair.</li>
-                    <li><strong>Complete Wardrobe System:</strong> Seamlessly transform between ⚡ Cyber Android V2, 👔
-                      Disciplined Suit, 🎓 Student Uniform, 🥼 Scientist Lab Coat, 🧥 Streetwear Hoodie, and 🚀
-                      Astronaut Suit.</li>
-                    <li><strong>Interactive Gestures &amp; SFX:</strong> Tap <strong>✋ High-Five</strong>, <strong>👋
-                        Hello</strong>, <strong>👋 Bye</strong>, <strong>💋 Flying Kiss</strong>, or <strong>🫡
-                        Salute</strong>!</li>
-                    <li><strong>Next-Gen Multimodal Terminal:</strong> Real-time neural audio frequency visualizer,
-                      quick action chips, and sub-10ms KaTeX STEM knowledge core.</li>
-                  </ul>
-                </div>
-                <p style="font-size: 12.5px; color: var(--text-dim); margin-top: 8px;">Click <strong>🎙️ VOICE
-                    ASSISTANT</strong> in the header to grant microphone access, then say <strong>"Hey Axiom"</strong>!
-                </p>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Quick Prompts Bar -->
-        <div class="quick-prompts-row">
-          <button class="quick-prompt"
-            data-prompt="Explain Bayes' Theorem with formula and medical diagnosis example">📐 Bayes' Theorem</button>
-          <button class="quick-prompt" data-prompt="What is Einstein's Special Relativity and Time Dilation?">⚛️ Special
-            Relativity</button>
-          <button class="quick-prompt" data-prompt="How do Transformers and Self-Attention work in LLMs?">💻
-            Transformers & AI</button>
-          <button class="quick-prompt" data-prompt="Explain CRISPR-Cas9 precision gene editing mechanism">🧬 CRISPR Gene
-            Editing</button>
-          <button class="quick-prompt" data-prompt="What is Le Chatelier's Principle in Chemical Equilibrium?">🧪 Le
-            Chatelier's Shift</button>
-          <button class="quick-prompt"
-            data-prompt="How does Spaced Repetition conquer the Ebbinghaus Forgetting Curve?">🧠 Spaced
-            Repetition</button>
-          <button class="quick-prompt" data-prompt="Define serendipity with etymology and pronunciation">📖 Define
-            Serendipity</button>
-          <button class="quick-prompt"
-            data-prompt="Give me the Word of the Day with full pronunciation, definitions, and word history">✨ Word of
-            the Day</button>
-          <button class="quick-prompt" data-prompt="Teach me the 7 C's of Effective Communication with examples">🗣️ 7
-            C's Communication</button>
-          <button class="quick-prompt" data-prompt="How do I answer interview questions using the STAR Method?">💼 STAR
-            Interview Method</button>
-          <button class="quick-prompt" data-prompt="Explain Derivatives and the Chain Rule in Calculus">📐 Chain
-            Rule</button>
-          <button class="quick-prompt" data-prompt="How does Newton's Third Law work? Give me an analogy">⚛️ Newton's
-            3rd Law</button>
-          <button class="quick-prompt" data-prompt="Why is QuickSort average O(n log n) but worst-case O(n^2)?">💻
-            QuickSort Proof</button>
-          <button class="quick-prompt" data-prompt="How does DNA Polymerase replicate DNA?">🧬 DNA Replication</button>
-          <button class="quick-prompt" data-prompt="What is Gibbs Free Energy and spontaneity?">🧪 Gibbs Free
-            Energy</button>
-          <button class="quick-prompt" data-prompt="Explain the Feynman Technique for exam revision">🧠 Feynman
-            Technique</button>
-        </div>
-
-        <!-- Input Console -->
+        <!-- Minimalist Floating Composer -->
         <div class="terminal-input-bar">
-          <!-- Neural Audio Waveform Visualizer -->
+          <!-- Neural Waveform (only visible while listening/speaking) -->
           <div id="neural-waveform" class="neural-waveform idle">
             <div class="waveform-header">
               <span class="waveform-dot"></span>
-              <span class="waveform-label" id="waveform-label">NEURAL AUDIO ENGINE: READY</span>
+              <span class="waveform-label" id="waveform-label">READY</span>
             </div>
             <div class="waveform-bars" id="waveform-bars">
               <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
               <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
               <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
-              <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
-              <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
-              <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
             </div>
           </div>
 
-          <!-- Glassmorphism Quick Action Chips (Order-Wise Flow) -->
-          <div class="chat-quick-actions">
-            <button class="quick-chip active" data-action="outfit-suit" title="Equip Disciplined Bespoke Suit">👔
-              Suit</button>
-            <button class="quick-chip" data-action="outfit-tuxedo" title="Equip Noir Gala Tuxedo">🎩
-              Tuxedo</button>
-            <button class="quick-chip" data-action="outfit-royal" title="Equip Royal Imperial Sherwani">👑
-              Royal</button>
-            <button class="quick-chip" data-action="outfit-trench" title="Equip Classic Camel Trench Coat">🕵️
-              Trench</button>
-            <button class="quick-chip" data-action="outfit-varsity" title="Equip Athletic Varsity Bomber Jacket">🏈
-              Varsity</button>
-            <button class="quick-chip" data-action="outfit-cyber" title="Equip Next-Gen Cyber Android V2.0">⚡ V2
-              Cyber</button>
-            <button class="quick-chip" data-action="gesture-hello" title="Friendly Wave Greeting">👋 Hello</button>
-            <button class="quick-chip" data-action="gesture-hifi" title="Interactive High-Five">✋ High-Five</button>
-            <button class="quick-chip" data-action="gesture-dance" title="Perform Michael Jackson Dance Moves">🕺🏻
-              Dance</button>
-            <button class="quick-chip" data-action="gesture-salute" title="Salute at Attention">🫡 Salute</button>
-            <button class="quick-chip" data-action="gesture-kiss" title="Flying Kiss with 3D Glowing Hearts">💋
-              Kiss</button>
-            <button class="quick-chip" data-action="gesture-bye" title="Warm Farewell Wave">👋 Bye</button>
-            <button class="quick-chip search-chip" data-action="google-search"
-              title="Search Google Search Engine for Science &amp; Topics">🔍 Google Search</button>
-            <button class="quick-chip science-chip" data-action="basic-science"
-              title="Learn Basic Science Concepts &amp; Scientific Method">🔬 Basic Science</button>
-            <button class="quick-chip agent-chip" data-action="ai-agent" id="quick-agent-btn"
-              title="Toggle Autonomous AI Agent Mode (Multi-Step Planning &amp; Tool Execution)">🤖 AI Agent</button>
-            <button class="quick-chip scan-chip" data-action="scan-question"
-              title="Optical Question Scanner: Scan or Upload Problem">📷 Scan Question</button>
-            <button class="quick-chip voice-cmd-chip" data-action="voice-toggle" id="quick-voice-btn"
-              title="Allow Microphone &amp; Start Voice Command Operation (Say 'Hey Axiom')">🎙️ Voice Command</button>
+          <!-- Collapsible Tools & Quick Prompts Drawer -->
+          <div id="composer-tools-popover" class="composer-tools-popover hidden">
+            <div class="popover-section">
+              <span class="popover-label">QUICK ACTIONS</span>
+              <div class="chat-quick-actions">
+                <button class="quick-chip agent-chip" data-action="ai-agent" id="quick-agent-btn">🤖 AI Agent</button>
+                <button class="quick-chip voice-cmd-chip" data-action="voice-toggle" id="quick-voice-btn">🎙️ Hey Axiom</button>
+                <button class="quick-chip scan-chip" data-action="scan-question">📷 Scan Question</button>
+                <button class="quick-chip search-chip" data-action="google-search">🔍 Search</button>
+                <button class="quick-chip science-chip" data-action="basic-science">🔬 Science</button>
+                <button class="quick-chip active" data-action="outfit-suit">👔 Suit</button>
+                <button class="quick-chip" data-action="outfit-tuxedo">🎩 Tuxedo</button>
+                <button class="quick-chip" data-action="outfit-royal">👑 Royal</button>
+                <button class="quick-chip" data-action="outfit-trench">🕵️ Trench</button>
+                <button class="quick-chip" data-action="outfit-varsity">🏈 Varsity</button>
+                <button class="quick-chip" data-action="outfit-cyber">⚡ Cyber</button>
+                <button class="quick-chip" data-action="gesture-hello">👋 Hello</button>
+                <button class="quick-chip" data-action="gesture-hifi">✋ High-Five</button>
+                <button class="quick-chip" data-action="gesture-dance">🕺🏻 Dance</button>
+                <button class="quick-chip" data-action="gesture-salute">🫡 Salute</button>
+                <button class="quick-chip" data-action="gesture-kiss">💋 Kiss</button>
+                <button class="quick-chip" data-action="gesture-bye">👋 Bye</button>
+              </div>
+            </div>
+            <div class="popover-section">
+              <span class="popover-label">SUGGESTED PROMPTS</span>
+              <div class="quick-prompts-row">
+                <button class="quick-prompt" data-prompt="Explain Bayes' Theorem with formula and medical diagnosis example">📐 Bayes' Theorem</button>
+                <button class="quick-prompt" data-prompt="What is Einstein's Special Relativity and Time Dilation?">⚛️ Relativity</button>
+                <button class="quick-prompt" data-prompt="How do Transformers and Self-Attention work in LLMs?">💻 Transformers</button>
+                <button class="quick-prompt" data-prompt="Explain CRISPR-Cas9 precision gene editing mechanism">🧬 CRISPR</button>
+                <button class="quick-prompt" data-prompt="What is Le Chatelier's Principle in Chemical Equilibrium?">🧪 Equilibrium</button>
+                <button class="quick-prompt" data-prompt="How does Spaced Repetition conquer the Ebbinghaus Forgetting Curve?">🧠 Spaced Repetition</button>
+                <button class="quick-prompt" data-prompt="Define serendipity with etymology and pronunciation">📖 Serendipity</button>
+                <button class="quick-prompt" data-prompt="Give me the Word of the Day with full pronunciation, definitions, and word history">✨ Word of the Day</button>
+                <button class="quick-prompt" data-prompt="Teach me the 7 C's of Effective Communication with examples">🗣️ 7 C's</button>
+                <button class="quick-prompt" data-prompt="How do I answer interview questions using the STAR Method?">💼 STAR Method</button>
+                <button class="quick-prompt" data-prompt="Explain Derivatives and the Chain Rule in Calculus">📐 Chain Rule</button>
+                <button class="quick-prompt" data-prompt="How does Newton's Third Law work? Give me an analogy">⚛️ 3rd Law</button>
+                <button class="quick-prompt" data-prompt="Why is QuickSort average O(n log n) but worst-case O(n^2)?">💻 QuickSort</button>
+                <button class="quick-prompt" data-prompt="How does DNA Polymerase replicate DNA?">🧬 DNA</button>
+                <button class="quick-prompt" data-prompt="What is Gibbs Free Energy and spontaneity?">🧪 Gibbs Free Energy</button>
+                <button class="quick-prompt" data-prompt="Explain the Feynman Technique for exam revision">🧠 Feynman</button>
+              </div>
+            </div>
           </div>
 
           <div class="input-box">
-            <button id="scan-input-btn" class="input-icon-btn scan-icon-btn"
-              title="Scan Question with Camera or Photo">📷</button>
-            <button id="mic-btn" class="input-icon-btn" title="Speak via microphone">🎤</button>
+            <button id="composer-tools-btn" class="input-icon-btn" title="Quick Tools &amp; Prompts">✨</button>
+            <button id="scan-input-btn" class="input-icon-btn" title="Scan Question">📷</button>
+            <button id="mic-btn" class="input-icon-btn" title="Speak">🎤</button>
             <input type="text" id="chat-input"
-              placeholder="Ask any question, scan textbook problem, or solve math... (e.g. 'explain Bayes Theorem' or tap 📷)"
+              placeholder="Message Axiom…"
               autocomplete="off">
-            <button id="send-btn" class="send-action-btn" title="Send Query">➔</button>
+            <button id="send-btn" class="send-action-btn" title="Send">↑</button>
           </div>
 
           <div class="telemetry-footer">
-            <div id="latency-badge">⚡ <strong>1.8 ms</strong> • AXIOM Quantum Core Synced</div>
-            <div>AXIOM-AI • Voice Command: "Hey Axiom"</div>
+            <div id="latency-badge">Axiom Ready</div>
+            <div>"Hey Axiom"</div>
           </div>
         </div>
       </section>
@@ -913,7 +814,7 @@
   <script src="/static/js/mathgraph.js?v=6.5.0"></script>
   <script src="/static/js/robot3d.js?v=6.6.0"></script>
   <script src="/static/js/videoplayer.js?v=1.0.0"></script>
-  <script src="/static/js/app.js?v=7.3.0"></script>
+  <script src="/static/js/app.js?v=7.6.0"></script>
 </body>
 
 </html>
