@@ -121,6 +121,9 @@ class QuizRequest(BaseModel):
 class KeyTestRequest(BaseModel):
     api_key: str
 
+class KeyResetRequest(BaseModel):
+    api_key: Optional[str] = None
+
 class ScanQuestionRequest(BaseModel):
     image_base64: Optional[str] = None
     question_text: Optional[str] = None
@@ -137,8 +140,20 @@ class AgentRequest(BaseModel):
     allow_live_world: Optional[bool] = True
 
 # Live AI Key state tracking
-OPENAI_KEY_EXHAUSTED: bool = True
+OPENAI_KEY_EXHAUSTED: bool = False
 GEMINI_KEY_EXHAUSTED: bool = False
+
+def _reload_env_keys() -> None:
+    """Reload API keys from .env files and clear cached exhaustion state."""
+    global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
+    for env_var in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GEMINI_API_KEY", "GEMINI_MODEL", "OPENAI_API_KEY"):
+        os.environ.pop(env_var, None)
+    load_dotenv(override=True)
+    for _env_candidate in (Path("/Users/abhijeethvs/Desktop/Chatbot/.env"), Path(__file__).resolve().parent.parent / ".env"):
+        if _env_candidate.exists():
+            load_dotenv(dotenv_path=_env_candidate, override=True)
+    GEMINI_KEY_EXHAUSTED = False
+    OPENAI_KEY_EXHAUSTED = False
 
 def _clean_secret(val: Optional[str]) -> str:
     return (val or "").strip().strip('"').strip("'").strip()
@@ -343,9 +358,84 @@ async def test_key_endpoint(req: KeyTestRequest):
         OPENAI_KEY_EXHAUSTED = False
         return {"valid": True, "provider": "openai", "message": "✓ OpenAI API Key is valid and active with available credits!"}
     err_msg = res.get("error", "OpenAI validation failed.")
-    if "insufficient_quota" in err_msg.lower() or "credit_balance_exhausted" in err_msg.lower():
-        return {"valid": False, "provider": "openai", "error": "Quota exhausted / No credits remaining on this OpenAI account."}
+    if "insufficient_quota" in err_msg.lower() or "credit_balance_exhausted" in err_msg.lower() or "expired" in err_msg.lower():
+        return {"valid": False, "provider": "openai", "error": err_msg[:140]}
     return {"valid": False, "provider": "openai", "error": err_msg[:140]}
+
+
+@app.post("/api/reset-key")
+async def reset_key_endpoint(req: Optional[KeyResetRequest] = None):
+    """Reset AI key exhaustion flags, reload .env keys, and verify the active key."""
+    global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
+    _reload_env_keys()
+
+    custom_key = _clean_secret(req.api_key if req else None)
+    provider, active_key, is_custom = resolve_live_ai_config(custom_key or None)
+    if not provider or not active_key:
+        return {
+            "ok": False,
+            "valid": False,
+            "provider": None,
+            "active_provider": None,
+            "gemini_configured": False,
+            "openai_configured": False,
+            "message": "Cleared stale key state. No active Gemini or OpenAI key found in .env — Offline + Kaggle Engine active.",
+        }
+
+    if provider == "gemini":
+        res = await call_gemini_generate("Reply with OK.", "", active_key, timeout=12.0)
+        if res.get("ok"):
+            GEMINI_KEY_EXHAUSTED = False
+            model = res.get("model", "gemini-3.5-flash-lite")
+            return {
+                "ok": True,
+                "valid": True,
+                "provider": "gemini",
+                "model": model,
+                "is_custom": is_custom,
+                "active_provider": "gemini",
+                "gemini_configured": True,
+                "openai_configured": False,
+                "message": f"✓ API key reset & verified! Active Google Gemini ({model}).",
+            }
+        if res.get("status") in (401, 403) and not is_custom:
+            GEMINI_KEY_EXHAUSTED = True
+        return {
+            "ok": False,
+            "valid": False,
+            "provider": "gemini",
+            "active_provider": None,
+            "gemini_configured": False,
+            "openai_configured": False,
+            "error": res.get("error", "Gemini key verification failed."),
+        }
+
+    res = await call_openai_chat([{"role": "user", "content": "ping"}], active_key, max_tokens=3, timeout=6.0)
+    if res.get("ok"):
+        OPENAI_KEY_EXHAUSTED = False
+        return {
+            "ok": True,
+            "valid": True,
+            "provider": "openai",
+            "model": res.get("model", "gpt-4o-mini"),
+            "is_custom": is_custom,
+            "active_provider": "openai",
+            "gemini_configured": False,
+            "openai_configured": True,
+            "message": "✓ API key reset & verified! Active OpenAI (gpt-4o-mini).",
+        }
+    err_msg = res.get("error", "OpenAI validation failed.")
+    if not is_custom:
+        OPENAI_KEY_EXHAUSTED = True
+    return {
+        "ok": False,
+        "valid": False,
+        "provider": "openai",
+        "active_provider": None,
+        "gemini_configured": False,
+        "openai_configured": False,
+        "error": err_msg[:160],
+    }
 
 # Safe Mathematical Arithmetic & Algebra Evaluator
 _BIN_OPS: Dict[Type[ast.operator], Callable[[float, float], float]] = {
@@ -4679,7 +4769,7 @@ async def scan_question_endpoint(req: ScanQuestionRequest):
                 "latency_ms": elapsed,
                 "source": f"Axiom Optical Vision Core ({g_res.get('model', 'gemini-2.5-flash')})"
             }
-        elif g_res.get("status") in (400, 401, 403, 429) and not is_custom:
+        elif g_res.get("status") in (401, 403) and not is_custom:
             GEMINI_KEY_EXHAUSTED = True
 
     if provider == "openai" and active_key and req.image_base64:
