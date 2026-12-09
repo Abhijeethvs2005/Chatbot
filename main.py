@@ -5365,13 +5365,21 @@ async def favicon():
 @app.get("/health")
 @app.get("/api/health")
 async def health_check():
+    db_ping = await supabase_db.ping(timeout=3.0)
+    db_ok = bool(db_ping.get("database_connected"))
+    vector_ok = len(kaggle_engine.records) > 0
     env_gemini = _clean_secret(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY"))
     has_gemini = detect_key_provider(env_gemini) == "gemini" and not GEMINI_KEY_EXHAUSTED
     env_openai = _clean_secret(os.getenv("OPENAI_API_KEY"))
     has_openai = detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED
     active_provider, _, _ = resolve_live_ai_config(None)
     return {
-        "status": "operational",
+        "status": "healthy" if db_ok else "degraded",
+        "database_connected": db_ok,
+        "sqlite_connected": bool(db_ping.get("sqlite_connected")),
+        "supabase_configured": bool(db_ping.get("supabase_connected")) if supabase_db.is_configured() else False,
+        "database_backend": db_ping.get("backend", "sqlite_local"),
+        "vector_store_ready": vector_ok,
         "name": "Axiom",
         "creator": "Abhijeeth V S",
         "owner": "Abhijeeth V S",
@@ -5380,8 +5388,6 @@ async def health_check():
         "openai_configured": has_openai,
         "live_ai_configured": has_gemini or has_openai,
         "active_provider": active_provider,
-        "supabase_configured": supabase_db.is_configured(),
-        "database_backend": "supabase" if supabase_db.is_configured() else "sqlite_local",
         "kaggle_records": len(kaggle_engine.records),
         "kaggle_datasets": kaggle_engine.dataset_counts,
         "features": [

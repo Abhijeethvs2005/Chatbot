@@ -104,6 +104,7 @@ class SupabaseDatabase:
         self,
         override_url: Optional[str] = None,
         override_key: Optional[str] = None,
+        timeout: float = 8.0,
     ) -> Dict[str, Any]:
         url, key = self.resolve_credentials(override_url, override_key)
         if not url or not key:
@@ -114,7 +115,7 @@ class SupabaseDatabase:
             }
 
         try:
-            async with httpx.AsyncClient(timeout=8.0) as client:
+            async with httpx.AsyncClient(timeout=timeout) as client:
                 resp = await client.get(
                     f"{url}/rest/v1/chat_messages?select=id&limit=1",
                     headers=self._headers(key),
@@ -146,6 +147,34 @@ class SupabaseDatabase:
                 }
         except Exception as e:
             return {"connected": False, "backend": "supabase", "error": str(e)}
+
+    async def ping(self, timeout: float = 3.0) -> Dict[str, Any]:
+        """Run an actual health ping against SQLite and configured Supabase backend."""
+        sqlite_ok = False
+        try:
+            with sqlite3.connect(self.sqlite_path, timeout=2.0) as conn:
+                conn.execute("SELECT 1").fetchone()
+            sqlite_ok = True
+        except Exception:
+            sqlite_ok = False
+
+        if not self.is_configured():
+            return {
+                "database_connected": sqlite_ok,
+                "sqlite_connected": sqlite_ok,
+                "supabase_connected": False,
+                "backend": "sqlite_local" if sqlite_ok else "unavailable",
+            }
+
+        supa_res = await self.test_connection(timeout=timeout)
+        supa_ok = bool(supa_res.get("connected"))
+        return {
+            "database_connected": supa_ok,
+            "sqlite_connected": sqlite_ok,
+            "supabase_connected": supa_ok,
+            "backend": "supabase" if supa_ok else "supabase_degraded",
+            "error": None if supa_ok else supa_res.get("error"),
+        }
 
     async def save_chat_message(
         self,
