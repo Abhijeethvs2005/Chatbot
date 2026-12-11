@@ -56,6 +56,24 @@
 
 ---
 
+## 🔑 Open-Source BYOK & Gemini Model Setup
+
+AXIOM ships **zero hardcoded secrets** (`.env` is gitignored). Any contributor or user can connect their own model in seconds:
+
+1. **Copy `.env.example` to `.env`** (or configure directly in the browser under **⚙️ API Key Settings**):
+   ```bash
+   cp .env.example .env
+   ```
+2. **Connect Google Gemini (Recommended)**:
+   - Create a free API key at [Google AI Studio](https://aistudio.google.com/apikey).
+   - Set `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env` (default `gemini-3.5-flash-lite`; also supports `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`, and `gemini-3.8-flash`), or pick the model directly inside **⚙️ Settings**.
+3. **Or Use an Open-Source / Compatible Endpoint (Ollama, Groq, OpenRouter)**:
+   - Point `OPENAI_BASE_URL` (or the **Open-Source Base URL** field in ⚙️ Settings) to any OpenAI-compatible server such as local Ollama (`http://localhost:11434/v1` with `llama3.2` / `qwen2.5`), Groq (`gsk_...`), or OpenRouter (`sk-or-...`).
+4. **Offline Mode Built-In**:
+   - Even with no API key configured, Axiom still answers deterministic math, coding algorithms, Oxford lexicon queries, Kaggle RAG (`546` records), and live Wikipedia / weather / news lookups.
+
+---
+
 ## 🚀 Quick Start Guide
 
 ### Step 1: Launch
