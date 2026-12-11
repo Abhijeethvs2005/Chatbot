@@ -79,6 +79,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const settingsBtn = document.getElementById("settings-btn");
   const closeSettingsBtn = document.getElementById("close-settings-btn");
   const customApiKeyInput = document.getElementById("custom-api-key-input");
+  const geminiModelSelect = document.getElementById("gemini-model-select");
+  const customBaseUrlInput = document.getElementById("custom-base-url-input");
+  const customModelInput = document.getElementById("custom-model-input");
   const saveApiKeyBtn = document.getElementById("save-api-key-btn");
   const clearApiKeyBtn = document.getElementById("clear-api-key-btn");
   const resetApiKeyBtn = document.getElementById("reset-api-key-btn");
@@ -182,11 +185,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const isGeminiKey = (k) => !!k && (k.startsWith("AIza") || (k.startsWith("AQ.") && k.length > 20));
 
   let customApiKey = sanitizeSecret(localStorage.getItem("abhi_api_key"));
+  let selectedGeminiModel = sanitizeSecret(localStorage.getItem("abhi_gemini_model")) || "gemini-3.5-flash-lite";
+  let customBaseUrl = sanitizeSecret(localStorage.getItem("abhi_base_url"));
+  let customModel = sanitizeSecret(localStorage.getItem("abhi_model"));
   let preferLiveAI = localStorage.getItem("abhi_prefer_live") !== "false";
   let supabaseUrl = sanitizeSecret(localStorage.getItem("abhi_supabase_url"));
   let supabaseKey = sanitizeSecret(localStorage.getItem("abhi_supabase_key"));
   let serverHasOpenAI = false;
   let serverHasGemini = false;
+  let serverActiveModel = selectedGeminiModel;
   let serverHasSupabase = false;
   const conversationHistory = [];
 
@@ -454,6 +461,16 @@ document.addEventListener("DOMContentLoaded", () => {
   if (customApiKeyInput && customApiKey) {
     customApiKeyInput.value = customApiKey;
   }
+  if (geminiModelSelect) {
+    geminiModelSelect.value = selectedGeminiModel;
+    geminiModelSelect.addEventListener("change", () => {
+      selectedGeminiModel = geminiModelSelect.value || "gemini-3.5-flash-lite";
+      localStorage.setItem("abhi_gemini_model", selectedGeminiModel);
+      updateEngineUI();
+    });
+  }
+  if (customBaseUrlInput && customBaseUrl) customBaseUrlInput.value = customBaseUrl;
+  if (customModelInput && customModel) customModelInput.value = customModel;
   if (supabaseUrlInput && supabaseUrl) supabaseUrlInput.value = supabaseUrl;
   if (supabaseKeyInput && supabaseKey) supabaseKeyInput.value = supabaseKey;
   if (preferLiveAiCheckbox) {
@@ -530,15 +547,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateEngineUI() {
     const isGeminiCustom = isGeminiKey(customApiKey);
-    const isOpenAICustom = customApiKey && customApiKey.startsWith("sk-");
+    const isOpenAICustom = (customApiKey && (customApiKey.startsWith("sk-") || customApiKey.startsWith("gsk_") || customApiKey.startsWith("hf_"))) || !!customBaseUrl;
     const activeProvider = preferLiveAI
       ? (isGeminiCustom ? "gemini" : (isOpenAICustom ? "openai" : (serverHasGemini ? "gemini" : (serverHasOpenAI ? "openai" : ""))))
       : "";
+    const activeModelLabel = activeProvider === "gemini"
+      ? (selectedGeminiModel || serverActiveModel || "gemini-3.5-flash-lite")
+      : (customModel || "OpenAI / Open-Source");
 
     if (customApiKeyInput) {
       customApiKeyInput.placeholder = !customApiKey && (serverHasGemini || serverHasOpenAI)
-        ? `✓ Backend .env ${serverHasGemini ? "Google Gemini" : "OpenAI"} key active (optional: paste override)`
-        : "AIza... / AQ.... (Gemini) or sk-... (OpenAI)";
+        ? `✓ Backend .env ${serverHasGemini ? `Google Gemini (${serverActiveModel || selectedGeminiModel})` : "OpenAI"} active (optional override)`
+        : "AIza... / AQ.... (Gemini), sk-... (OpenAI), gsk_... (Groq)";
     }
 
     if (activeProvider) {
@@ -549,11 +569,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (engineStatusBox) {
         engineStatusIcon.textContent = "🟢";
         engineStatusTitle.textContent = activeProvider === "gemini"
-          ? "Live Google Gemini AI Engine Active"
-          : "Live OpenAI AI Engine Active (GPT-4o Mini)";
-        engineStatusDesc.textContent = customApiKey
-          ? "Connected via custom browser API key. Live unrestricted question understanding active."
-          : "Connected via backend environment API key. Live unrestricted question understanding active.";
+          ? `Connected: Google Gemini (${activeModelLabel})`
+          : `Connected: ${customBaseUrl ? "Open-Source Endpoint" : "OpenAI"} (${activeModelLabel})`;
+        engineStatusDesc.textContent = (customApiKey || customBaseUrl)
+          ? "Connected via custom BYOK / Open-Source configuration. Live question understanding active."
+          : "Connected via backend .env API key. Live unrestricted question understanding active.";
         engineStatusBox.style.background = "rgba(34, 197, 94, 0.08)";
         engineStatusBox.style.borderColor = "rgba(34, 197, 94, 0.25)";
         engineStatusBox.style.color = "#4ade80";
@@ -582,6 +602,13 @@ document.addEventListener("DOMContentLoaded", () => {
     .then(async (data) => {
       serverHasGemini = Boolean(data.gemini_configured);
       serverHasOpenAI = Boolean(data.openai_configured);
+      if (data.active_model) {
+        serverActiveModel = data.active_model;
+        if (!localStorage.getItem("abhi_gemini_model") && data.active_provider === "gemini") {
+          selectedGeminiModel = data.active_model;
+          if (geminiModelSelect) geminiModelSelect.value = selectedGeminiModel;
+        }
+      }
       if (data.supabase_configured) {
         serverHasSupabase = true;
         if (dbStatusLabel) dbStatusLabel.textContent = "🟢 Supabase PostgreSQL Connected";
@@ -638,7 +665,19 @@ document.addEventListener("DOMContentLoaded", () => {
       customApiKey = val;
       customApiKeyInput.value = val;
       localStorage.setItem("abhi_api_key", val);
-      if (val) {
+      if (geminiModelSelect) {
+        selectedGeminiModel = geminiModelSelect.value || "gemini-3.5-flash-lite";
+        localStorage.setItem("abhi_gemini_model", selectedGeminiModel);
+      }
+      if (customBaseUrlInput) {
+        customBaseUrl = sanitizeSecret(customBaseUrlInput.value);
+        localStorage.setItem("abhi_base_url", customBaseUrl);
+      }
+      if (customModelInput) {
+        customModel = sanitizeSecret(customModelInput.value);
+        localStorage.setItem("abhi_model", customModel);
+      }
+      if (val || customBaseUrl) {
         preferLiveAI = true;
         localStorage.setItem("abhi_prefer_live", "true");
         if (preferLiveAiCheckbox) preferLiveAiCheckbox.checked = true;
@@ -652,13 +691,13 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.setItem("abhi_supabase_key", supabaseKey);
       }
       updateEngineUI();
-      const label = isGeminiKey(val) ? "Google Gemini" : "OpenAI";
+      const label = isGeminiKey(val) ? `Google Gemini (${selectedGeminiModel})` : (customBaseUrl ? "Open-Source LLM" : "OpenAI");
       if (keyTestFeedback) {
         keyTestFeedback.style.display = "block";
-        keyTestFeedback.style.background = val ? "rgba(34, 197, 94, 0.15)" : "rgba(100, 116, 139, 0.15)";
-        keyTestFeedback.style.border = val ? "1px solid rgba(34, 197, 94, 0.3)" : "1px solid rgba(100, 116, 139, 0.3)";
-        keyTestFeedback.style.color = val ? "#4ade80" : "#94a3b8";
-        keyTestFeedback.textContent = val ? `✓ ${label} API Key saved! Live AI Mode is active.` : "API Key cleared. Offline + Kaggle Engine active.";
+        keyTestFeedback.style.background = (val || customBaseUrl) ? "rgba(34, 197, 94, 0.15)" : "rgba(100, 116, 139, 0.15)";
+        keyTestFeedback.style.border = (val || customBaseUrl) ? "1px solid rgba(34, 197, 94, 0.3)" : "1px solid rgba(100, 116, 139, 0.3)";
+        keyTestFeedback.style.color = (val || customBaseUrl) ? "#4ade80" : "#94a3b8";
+        keyTestFeedback.textContent = (val || customBaseUrl) ? `✓ ${label} saved! Live AI Mode is active.` : "Custom key cleared. Using backend .env / Offline Core.";
       }
       settingsModal.classList.remove("open");
       window.AudioEngine.playClick();
@@ -668,8 +707,14 @@ document.addEventListener("DOMContentLoaded", () => {
   if (clearApiKeyBtn) {
     clearApiKeyBtn.addEventListener("click", () => {
       customApiKey = "";
+      customBaseUrl = "";
+      customModel = "";
       customApiKeyInput.value = "";
+      if (customBaseUrlInput) customBaseUrlInput.value = "";
+      if (customModelInput) customModelInput.value = "";
       localStorage.removeItem("abhi_api_key");
+      localStorage.removeItem("abhi_base_url");
+      localStorage.removeItem("abhi_model");
       updateEngineUI();
       if (keyTestFeedback) {
         keyTestFeedback.style.display = "block";
@@ -705,7 +750,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const res = await fetch("/api/reset-key", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({})
+          body: JSON.stringify({ gemini_model: selectedGeminiModel || null })
         });
         const data = await res.json();
         serverHasGemini = Boolean(data.gemini_configured);
@@ -741,31 +786,42 @@ document.addEventListener("DOMContentLoaded", () => {
     testApiKeyBtn.addEventListener("click", async () => {
       const val = sanitizeSecret(customApiKeyInput.value);
       customApiKeyInput.value = val;
-      if (!val && !serverHasGemini && !serverHasOpenAI) {
+      if (geminiModelSelect) {
+        selectedGeminiModel = geminiModelSelect.value || "gemini-3.5-flash-lite";
+        localStorage.setItem("abhi_gemini_model", selectedGeminiModel);
+      }
+      const bUrl = sanitizeSecret(customBaseUrlInput?.value);
+      const cMdl = sanitizeSecret(customModelInput?.value);
+      if (!val && !bUrl && !serverHasGemini && !serverHasOpenAI) {
         if (keyTestFeedback) {
           keyTestFeedback.style.display = "block";
           keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
           keyTestFeedback.style.color = "#f87171";
-          keyTestFeedback.textContent = "Please enter a Google Gemini key ('AIza...' or 'AQ....') or OpenAI key ('sk-') to test.";
+          keyTestFeedback.textContent = "Please enter a Google Gemini key ('AIza...' or 'AQ....'), OpenAI/Groq key, or Open-Source Base URL.";
         }
         return;
       }
 
-      const providerLabel = val ? (isGeminiKey(val) ? "Google Gemini" : "OpenAI") : (serverHasGemini ? "Server .env Google Gemini" : "Server .env OpenAI");
+      const providerLabel = val ? (isGeminiKey(val) ? `Google Gemini (${selectedGeminiModel})` : (bUrl ? "Open-Source LLM" : "OpenAI")) : (bUrl ? "Open-Source Endpoint" : (serverHasGemini ? `Server .env Google Gemini (${selectedGeminiModel})` : "Server .env OpenAI"));
       if (keyTestFeedback) {
         keyTestFeedback.style.display = "block";
         keyTestFeedback.style.background = "rgba(56, 189, 248, 0.1)";
         keyTestFeedback.style.border = "1px solid rgba(56, 189, 248, 0.3)";
         keyTestFeedback.style.color = "#38bdf8";
-        keyTestFeedback.textContent = `⏳ Testing API key with ${providerLabel} servers...`;
+        keyTestFeedback.textContent = `⏳ Testing connection to ${providerLabel}...`;
       }
 
       try {
         const res = await fetch("/api/test-key", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ api_key: val || null })
+          body: JSON.stringify({
+            api_key: val || null,
+            gemini_model: selectedGeminiModel || null,
+            base_url: bUrl || null,
+            model: cMdl || null
+          })
         });
 
         const data = await res.json();
@@ -777,6 +833,8 @@ document.addEventListener("DOMContentLoaded", () => {
             serverHasGemini = Boolean(data.gemini_configured);
             serverHasOpenAI = Boolean(data.openai_configured);
           }
+          if (bUrl) { customBaseUrl = bUrl; localStorage.setItem("abhi_base_url", bUrl); }
+          if (cMdl) { customModel = cMdl; localStorage.setItem("abhi_model", cMdl); }
           preferLiveAI = true;
           localStorage.setItem("abhi_prefer_live", "true");
           if (preferLiveAiCheckbox) preferLiveAiCheckbox.checked = true;
@@ -784,7 +842,7 @@ document.addEventListener("DOMContentLoaded", () => {
           keyTestFeedback.style.background = "rgba(34, 197, 94, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(34, 197, 94, 0.3)";
           keyTestFeedback.style.color = "#4ade80";
-          keyTestFeedback.textContent = (data.message || "✓ Key is valid and active!") + (val ? " (Auto-saved)" : "");
+          keyTestFeedback.textContent = (data.message || "✓ Key is valid and active!") + ((val || bUrl) ? " (Auto-saved)" : "");
         } else {
           keyTestFeedback.style.background = "rgba(239, 68, 68, 0.15)";
           keyTestFeedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
@@ -1470,7 +1528,10 @@ document.addEventListener("DOMContentLoaded", () => {
           question_text: questionPrompt,
           subject: state.subject,
           mode: state.mode,
-          api_key: customApiKey
+          api_key: customApiKey,
+          gemini_model: selectedGeminiModel || null,
+          base_url: customBaseUrl || null,
+          model: customModel || null
         })
       });
 
@@ -2592,7 +2653,10 @@ document.addEventListener("DOMContentLoaded", () => {
           mode: state.mode,
           api_key: customApiKey || null,
           prefer_live: preferLiveAI,
-          allow_live_world: allowLiveWorld
+          allow_live_world: allowLiveWorld,
+          gemini_model: selectedGeminiModel || null,
+          base_url: customBaseUrl || null,
+          model: customModel || null
         })
       });
 
@@ -2852,7 +2916,10 @@ document.addEventListener("DOMContentLoaded", () => {
           session_id: activeChatId || "default",
           allow_live_world: allowLiveWorld,
           supabase_url: supabaseUrl || null,
-          supabase_key: supabaseKey || null
+          supabase_key: supabaseKey || null,
+          gemini_model: selectedGeminiModel || null,
+          base_url: customBaseUrl || null,
+          model: customModel || null
         })
       });
 
@@ -3079,7 +3146,8 @@ In **${inferredSubject}**, answering **"${escapeHtml(text)}"** requires evaluati
     }));
     contents.push({ role: "user", parts: [{ text: userMsg }] });
 
-    const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"];
+    const baseModels = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"];
+    const models = selectedGeminiModel ? [selectedGeminiModel, ...baseModels.filter((m) => m !== selectedGeminiModel)] : baseModels;
     for (const modelName of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
       const genCfg = { temperature: 0.35, maxOutputTokens: 4096 };

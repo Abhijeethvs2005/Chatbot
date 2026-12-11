@@ -21,9 +21,9 @@ from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
 load_dotenv()
-for _env_candidate in (Path(__file__).resolve().parent.parent / ".env", Path("/Users/abhijeethvs/Desktop/Chatbot/.env")):
-    if _env_candidate.exists():
-        load_dotenv(dotenv_path=_env_candidate, override=False)
+_PROJECT_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+if _PROJECT_ENV_PATH.exists():
+    load_dotenv(dotenv_path=_PROJECT_ENV_PATH, override=False)
 
 try:
     from backend.kaggle_engine import kaggle_engine, format_kaggle_markdown
@@ -87,10 +87,16 @@ class ChatRequest(BaseModel):
     allow_live_world: Optional[bool] = True
     supabase_url: Optional[str] = None
     supabase_key: Optional[str] = None
+    gemini_model: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
 
 class SupabaseTestRequest(BaseModel):
     supabase_url: Optional[str] = None
     supabase_key: Optional[str] = None
+    gemini_model: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
 
 class NoteCreateRequest(BaseModel):
     title: str
@@ -99,6 +105,9 @@ class NoteCreateRequest(BaseModel):
     session_id: Optional[str] = "default"
     supabase_url: Optional[str] = None
     supabase_key: Optional[str] = None
+    gemini_model: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
 
 class DatasetSearchRequest(BaseModel):
     query: str
@@ -120,9 +129,15 @@ class QuizRequest(BaseModel):
 
 class KeyTestRequest(BaseModel):
     api_key: Optional[str] = None
+    gemini_model: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
 
 class KeyResetRequest(BaseModel):
     api_key: Optional[str] = None
+    gemini_model: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
 
 class ScanQuestionRequest(BaseModel):
     image_base64: Optional[str] = None
@@ -130,6 +145,9 @@ class ScanQuestionRequest(BaseModel):
     subject: Optional[str] = "General"
     mode: Optional[str] = "standard"
     api_key: Optional[str] = None
+    gemini_model: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
 
 class AgentRequest(BaseModel):
     goal: str
@@ -138,52 +156,92 @@ class AgentRequest(BaseModel):
     api_key: Optional[str] = None
     prefer_live: Optional[bool] = True
     allow_live_world: Optional[bool] = True
+    gemini_model: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
 
-# Live AI Key state tracking
+# Live AI Key & Model configuration
 OPENAI_KEY_EXHAUSTED: bool = False
 GEMINI_KEY_EXHAUSTED: bool = False
+AVAILABLE_GEMINI_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.8-flash",
+    "gemini-flash-latest",
+)
 
 def _reload_env_keys() -> None:
-    """Reload API keys from .env files and clear cached exhaustion state."""
+    """Reload API keys and model config from .env and clear cached exhaustion state."""
     global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
-    for env_var in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GEMINI_API_KEY", "GEMINI_MODEL", "OPENAI_API_KEY"):
+    for env_var in (
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GOOGLE_GEMINI_API_KEY",
+        "GEMINI_MODEL",
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "LLM_BASE_URL",
+        "CHAT_MODEL",
+    ):
         os.environ.pop(env_var, None)
     load_dotenv(override=True)
-    for _env_candidate in (Path("/Users/abhijeethvs/Desktop/Chatbot/.env"), Path(__file__).resolve().parent.parent / ".env"):
-        if _env_candidate.exists():
-            load_dotenv(dotenv_path=_env_candidate, override=True)
+    if _PROJECT_ENV_PATH.exists():
+        load_dotenv(dotenv_path=_PROJECT_ENV_PATH, override=True)
     GEMINI_KEY_EXHAUSTED = False
     OPENAI_KEY_EXHAUSTED = False
 
 def _clean_secret(val: Optional[str]) -> str:
     return (val or "").strip().strip('"').strip("'").strip()
 
-def detect_key_provider(key: str) -> Optional[str]:
+def _clean_base_url(raw: Optional[str]) -> str:
+    url = _clean_secret(raw).rstrip("/")
+    if url.startswith(("http://", "https://")):
+        return url
+    return ""
+
+def detect_key_provider(key: str, custom_base_url: Optional[str] = None) -> Optional[str]:
     k = _clean_secret(key)
+    b_url = _clean_base_url(custom_base_url) or _clean_base_url(os.getenv("OPENAI_BASE_URL") or os.getenv("LLM_BASE_URL"))
+    if b_url and (not k or not (k.startswith("AIza") or (k.startswith("AQ.") and len(k) > 20))):
+        return "openai"
     if not k:
         return None
     if (k.startswith("AIza") or (k.startswith("AQ.") and len(k) > 20)) and "Your" not in k and "actual" not in k.lower():
         return "gemini"
-    if k.startswith("sk-") and not k.startswith("sk-proj-Your"):
+    if (
+        (k.startswith("sk-") and not k.startswith("sk-proj-Your"))
+        or k.startswith("gsk_")
+        or k.startswith("hf_")
+    ):
         return "openai"
     return None
 
-def resolve_live_ai_config(custom_key: Optional[str] = None):
-    """Resolve active (provider, api_key, is_custom) prioritizing Gemini or custom user key."""
+def resolve_live_ai_config(custom_key: Optional[str] = None, custom_base_url: Optional[str] = None):
+    """Resolve active (provider, api_key, is_custom) across BYOK Gemini, OpenAI, or Open-Source endpoints."""
     ck = _clean_secret(custom_key)
-    c_provider = detect_key_provider(ck)
+    b_url = _clean_base_url(custom_base_url)
+    c_provider = detect_key_provider(ck, b_url)
     if c_provider:
-        return (c_provider, ck, True)
+        return (c_provider, ck or "ollama", True)
 
     env_gemini = _clean_secret(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or os.getenv("GOOGLE_GEMINI_API_KEY"))
     if detect_key_provider(env_gemini) == "gemini" and not GEMINI_KEY_EXHAUSTED:
         return ("gemini", env_gemini, False)
 
     env_openai = _clean_secret(os.getenv("OPENAI_API_KEY"))
-    if detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED:
-        return ("openai", env_openai, False)
+    env_base = _clean_base_url(os.getenv("OPENAI_BASE_URL") or os.getenv("LLM_BASE_URL"))
+    if (detect_key_provider(env_openai, env_base) == "openai") and not OPENAI_KEY_EXHAUSTED:
+        return ("openai", env_openai or "ollama", False)
 
     return (None, None, False)
+
+def resolve_gemini_models(preferred_model: Optional[str] = None) -> List[str]:
+    models: List[str] = []
+    for candidate in (_clean_secret(preferred_model), _clean_secret(os.getenv("GEMINI_MODEL")), *AVAILABLE_GEMINI_MODELS):
+        if candidate and candidate not in models:
+            models.append(candidate)
+    return models
 
 async def call_gemini_generate(
     user_prompt: str,
@@ -194,21 +252,11 @@ async def call_gemini_generate(
     history: Optional[List[Dict[str, str]]] = None,
     rag_context: Optional[str] = None,
     temperature: float = 0.35,
+    preferred_model: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Call Google Gemini generateContent REST API with multi-turn memory, RAG grounding & thinking-budget safety."""
     clean_key = _clean_secret(api_key)
-    models = []
-    env_model = _clean_secret(os.getenv("GEMINI_MODEL"))
-    if env_model:
-        models.append(env_model)
-    for fallback_m in (
-        "gemini-3.5-flash-lite",
-        "gemini-flash-lite-latest",
-        "gemini-3.8-flash",
-        "gemini-flash-latest",
-    ):
-        if fallback_m not in models:
-            models.append(fallback_m)
+    models = resolve_gemini_models(preferred_model)
 
     contents: List[Dict[str, Any]] = []
     if history:
@@ -304,21 +352,31 @@ async def call_openai_chat(
     max_tokens: int = 1100,
     temperature: float = 0.25,
     timeout: float = 15.0,
+    base_url: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Call OpenAI Chat Completions REST API directly via httpx without requiring the openai SDK package."""
-    clean_key = _clean_secret(api_key)
-    mdl = model or os.getenv("CHAT_MODEL", "gpt-4o-mini")
+    """Call OpenAI or any OpenAI-compatible open-source endpoint (Ollama, Groq, OpenRouter, vLLM) via httpx."""
+    clean_key = _clean_secret(api_key) or "ollama"
+    mdl = _clean_secret(model) or os.getenv("CHAT_MODEL", "gpt-4o-mini")
+    b_url = _clean_base_url(base_url) or _clean_base_url(os.getenv("OPENAI_BASE_URL") or os.getenv("LLM_BASE_URL"))
+    if not b_url:
+        if clean_key.startswith("gsk_"):
+            b_url = "https://api.groq.com/openai/v1"
+        elif clean_key.startswith("sk-or-"):
+            b_url = "https://openrouter.ai/api/v1"
+        else:
+            b_url = "https://api.openai.com/v1"
+    endpoint = b_url if b_url.endswith("/chat/completions") else f"{b_url}/chat/completions"
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(
-                "https://api.openai.com/v1/chat/completions",
+                endpoint,
                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {clean_key}"},
                 json={"model": mdl, "messages": messages, "max_tokens": max_tokens, "temperature": temperature},
             )
             if resp.status_code == 200:
                 data = resp.json()
                 text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-                return {"ok": True, "text": text.strip(), "model": mdl}
+                return {"ok": True, "text": text.strip(), "model": mdl, "base_url": b_url}
             err_msg = ""
             try:
                 err_msg = ((resp.json().get("error") or {}).get("message")) or f"HTTP {resp.status_code}"
@@ -328,18 +386,25 @@ async def call_openai_chat(
     except Exception as e:
         return {"ok": False, "error": str(e), "status": 502}
 
-async def _verify_and_report_key(custom_key: Optional[str] = None, mark_exhausted: bool = False) -> Dict[str, Any]:
-    """Validate a custom or .env AI API key and return unified status metadata."""
+async def _verify_and_report_key(
+    custom_key: Optional[str] = None,
+    mark_exhausted: bool = False,
+    preferred_model: Optional[str] = None,
+    custom_base_url: Optional[str] = None,
+    custom_model: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Validate a custom, .env, or open-source endpoint configuration and return unified status metadata."""
     global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
     cleaned = _clean_secret(custom_key)
-    if cleaned and not detect_key_provider(cleaned):
+    cleaned_base = _clean_base_url(custom_base_url)
+    if cleaned and not detect_key_provider(cleaned, cleaned_base):
         return {
             "ok": False,
             "valid": False,
-            "error": "Invalid API key format. Paste a Google Gemini key (starts with 'AIza' or 'AQ.') or OpenAI key (starts with 'sk-').",
+            "error": "Invalid API key format. Paste a Google Gemini key ('AIza...' / 'AQ.'), OpenAI/OpenRouter/Groq key ('sk-' / 'gsk_'), or set an Open-Source Base URL.",
         }
 
-    provider, active_key, is_custom = resolve_live_ai_config(cleaned or None)
+    provider, active_key, is_custom = resolve_live_ai_config(cleaned or None, cleaned_base or None)
     if not provider or not active_key:
         return {
             "ok": False,
@@ -348,12 +413,12 @@ async def _verify_and_report_key(custom_key: Optional[str] = None, mark_exhauste
             "active_provider": None,
             "gemini_configured": False,
             "openai_configured": False,
-            "error": "No active Gemini or OpenAI key configured in .env or browser settings.",
-            "message": "No active Gemini or OpenAI key found in .env — Offline + Kaggle Engine active.",
+            "error": "No active Gemini, OpenAI, or Open-Source endpoint configured in .env or browser settings.",
+            "message": "No active API key configured — paste your own key (BYOK) or use Offline + Kaggle Engine.",
         }
 
     if provider == "gemini":
-        res = await call_gemini_generate("Reply with OK.", "", active_key, timeout=12.0)
+        res = await call_gemini_generate("Reply with OK.", "", active_key, timeout=12.0, preferred_model=preferred_model)
         if res.get("ok"):
             GEMINI_KEY_EXHAUSTED = False
             model = res.get("model", "gemini-3.5-flash-lite")
@@ -367,7 +432,7 @@ async def _verify_and_report_key(custom_key: Optional[str] = None, mark_exhauste
                 "active_provider": "gemini",
                 "gemini_configured": True,
                 "openai_configured": False,
-                "message": f"✓ {label} API Key is valid and active ({model})!",
+                "message": f"✓ Connected {label} ({model})!",
             }
         if mark_exhausted and res.get("status") in (401, 403) and not is_custom:
             GEMINI_KEY_EXHAUSTED = True
@@ -381,22 +446,29 @@ async def _verify_and_report_key(custom_key: Optional[str] = None, mark_exhauste
             "error": res.get("error", "Gemini validation failed."),
         }
 
-    res = await call_openai_chat([{"role": "user", "content": "ping"}], active_key, max_tokens=3, timeout=6.0)
+    res = await call_openai_chat(
+        [{"role": "user", "content": "ping"}],
+        active_key,
+        model=custom_model,
+        max_tokens=3,
+        timeout=8.0,
+        base_url=cleaned_base or None,
+    )
     if res.get("ok"):
         OPENAI_KEY_EXHAUSTED = False
-        label = "Custom OpenAI" if is_custom else "Server .env OpenAI"
+        used_model = res.get("model", "gpt-4o-mini")
         return {
             "ok": True,
             "valid": True,
             "provider": "openai",
-            "model": res.get("model", "gpt-4o-mini"),
+            "model": used_model,
             "is_custom": is_custom,
             "active_provider": "openai",
             "gemini_configured": False,
             "openai_configured": True,
-            "message": f"✓ {label} API Key is valid and active with available credits!",
+            "message": f"✓ Connected ({used_model} via {res.get('base_url')})!",
         }
-    err_msg = res.get("error", "OpenAI validation failed.")
+    err_msg = res.get("error", "API endpoint validation failed.")
     if mark_exhausted and not is_custom:
         OPENAI_KEY_EXHAUSTED = True
     return {
@@ -412,14 +484,26 @@ async def _verify_and_report_key(custom_key: Optional[str] = None, mark_exhauste
 
 @app.post("/api/test-key")
 async def test_key_endpoint(req: Optional[KeyTestRequest] = None):
-    return await _verify_and_report_key(req.api_key if req else None, mark_exhausted=False)
+    return await _verify_and_report_key(
+        req.api_key if req else None,
+        mark_exhausted=False,
+        preferred_model=req.gemini_model if req else None,
+        custom_base_url=req.base_url if req else None,
+        custom_model=req.model if req else None,
+    )
 
 
 @app.post("/api/reset-key")
 async def reset_key_endpoint(req: Optional[KeyResetRequest] = None):
     """Reset AI key exhaustion flags, reload .env keys, and verify the active key."""
     _reload_env_keys()
-    return await _verify_and_report_key(req.api_key if req else None, mark_exhausted=True)
+    return await _verify_and_report_key(
+        req.api_key if req else None,
+        mark_exhausted=True,
+        preferred_model=req.gemini_model if req else None,
+        custom_base_url=req.base_url if req else None,
+        custom_model=req.model if req else None,
+    )
 
 # Safe Mathematical Arithmetic & Algebra Evaluator
 _BIN_OPS: Dict[Type[ast.operator], Callable[[float, float], float]] = {
@@ -4429,7 +4513,7 @@ async def chat_endpoint(payload: ChatRequest):
     session_id = (payload.session_id or "default").strip() or "default"
 
     # Check configured live provider early so live Gemini handles math word problems, Chain Rule calculus, & general Q&A directly
-    provider, active_key, is_custom = resolve_live_ai_config(payload.api_key)
+    provider, active_key, is_custom = resolve_live_ai_config(payload.api_key, payload.base_url)
     live_active = bool(provider and active_key and payload.prefer_live is not False)
 
     # 0. Safety Guardrail (Always enforce restricted ethical guardrails first)
@@ -4482,6 +4566,7 @@ async def chat_endpoint(payload: ChatRequest):
                         history=payload.history,
                         rag_context=rag_ctx,
                         temperature=0.15 if has_exact_math else 0.35,
+                        preferred_model=payload.gemini_model,
                     )
                     if g_res.get("ok"):
                         gemini_text = g_res["text"]
@@ -4525,9 +4610,11 @@ async def chat_endpoint(payload: ChatRequest):
                     o_res = await call_openai_chat(
                         [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
                         cand_key,
+                        model=payload.model,
                         max_tokens=1100,
                         temperature=0.25,
-                        timeout=12.0,
+                        timeout=14.0,
+                        base_url=payload.base_url,
                     )
                     if o_res.get("ok") and o_res.get("text"):
                         openai_text = o_res["text"]
@@ -4728,7 +4815,7 @@ async def scan_question_endpoint(req: ScanQuestionRequest):
     global OPENAI_KEY_EXHAUSTED, GEMINI_KEY_EXHAUSTED
     start_time = time.time()
 
-    provider, active_key, is_custom = resolve_live_ai_config(req.api_key)
+    provider, active_key, is_custom = resolve_live_ai_config(req.api_key, req.base_url)
     vision_prompt = (
         "You are Axiom, an expert AI tutor with 100% precision. "
         "1. Carefully understand or transcribe the exact question, problem statement, or formula visible in this image/text.\n"
@@ -4744,6 +4831,7 @@ async def scan_question_endpoint(req: ScanQuestionRequest):
             active_key,
             image_base64=req.image_base64,
             timeout=20.0,
+            preferred_model=req.gemini_model,
         )
         if g_res.get("ok"):
             elapsed = round((time.time() - start_time) * 1000, 1)
@@ -4930,7 +5018,7 @@ async def ai_agent_endpoint(payload: AgentRequest):
         synthesized_sections.append(format_curriculum_markdown(math_match, mode))
 
     # Step 2.5: Live Google Gemini Agent Reasoning (or Deep Research Interactions API)
-    live_provider, live_key, is_custom_key = resolve_live_ai_config(payload.api_key)
+    live_provider, live_key, is_custom_key = resolve_live_ai_config(payload.api_key, payload.base_url)
     is_deep_research = bool(re.search(r'\bdeep\s+research\b', goal_lower))
     if not synthesized_sections and live_provider == "gemini" and live_key and is_deep_research:
         research_prompt = re.sub(r'^(?:ai\s+agent\s*[:,]?\s*)?(?:deep\s+research\s+(?:on|about|of)?\s*)?', '', goal, flags=re.IGNORECASE).strip() or goal
@@ -4983,6 +5071,7 @@ async def ai_agent_endpoint(payload: AgentRequest):
                 timeout=20.0,
                 rag_context=rag_ctx,
                 temperature=0.15 if has_exact_math else 0.35,
+                preferred_model=payload.gemini_model,
             )
             if g_res.get("ok"):
                 tool_traces.append({
@@ -5357,6 +5446,8 @@ async def health_check():
     env_openai = _clean_secret(os.getenv("OPENAI_API_KEY"))
     has_openai = detect_key_provider(env_openai) == "openai" and not OPENAI_KEY_EXHAUSTED
     active_provider, _, _ = resolve_live_ai_config(None)
+    active_gemini_models = resolve_gemini_models()
+    active_model = active_gemini_models[0] if active_provider == "gemini" else (_clean_secret(os.getenv("CHAT_MODEL")) or "gpt-4o-mini")
     return {
         "status": "healthy" if db_ok else "degraded",
         "database_connected": db_ok,
@@ -5372,6 +5463,9 @@ async def health_check():
         "openai_configured": has_openai,
         "live_ai_configured": has_gemini or has_openai,
         "active_provider": active_provider,
+        "active_model": active_model,
+        "available_gemini_models": list(AVAILABLE_GEMINI_MODELS),
+        "byok_open_source": True,
         "kaggle_records": len(kaggle_engine.records),
         "kaggle_datasets": kaggle_engine.dataset_counts,
         "features": [
